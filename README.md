@@ -18,7 +18,8 @@ deploy        production: Dockerfiles, Caddy, docker-compose, backups -> see dep
 cp .env.example .env
 docker compose -f infra/docker-compose.yml up -d      # optional; sqlite is the dev default
 pnpm install
-(cd apps/api && uv sync && uv run python manage.py migrate)
+(cd apps/api && uv sync)
+pnpm migrate        # reads .env, so it migrates the same database `pnpm api` serves
 pnpm api            # http://localhost:8000/api/docs
 pnpm dev            # shop :3000, admin :5173
 pnpm gen:api        # regenerate TS client after changing API

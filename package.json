@@ -7,7 +7,8 @@
     "build": "turbo run build",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
-    "api": "cd apps/api && uv run python manage.py runserver",
+    "api": "cd apps/api && if [ -f ../../.env ]; then uv run --env-file ../../.env python manage.py runserver; else uv run python manage.py runserver; fi",
+    "migrate": "cd apps/api && if [ -f ../../.env ]; then uv run --env-file ../../.env python manage.py migrate; else uv run python manage.py migrate; fi",
     "gen:api": "cd apps/api && uv run python manage.py export_openapi_schema --api config.api.api --output ../../packages/api-client/openapi.json && pnpm --filter @maehai/api-client generate"
   },
   "devDependencies": {
