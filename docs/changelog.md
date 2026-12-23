@@ -1,0 +1,32 @@
+# Nhật ký thay đổi
+
+Mới nhất ở trên. Mỗi dòng: thay đổi gì, kèm link spec hoặc ghi chú nếu có. Cách ghi: [README.md](README.md).
+Các mục trước 23/12/2026 được tóm tắt lại từ git, bắt đầu từ 13/10/2026; cũ hơn thì xem `git log`.
+
+## 23/12/2026
+- Tài liệu: thêm chỗ lưu kế hoạch, ghi chú và nhật ký này ([ghi chú](notes/2026-12-23-cau-truc-tai-lieu.md)).
+
+## 20/10/2026
+- Phát triển: `pnpm api` và `pnpm migrate` đọc `.env` nếu có.
+
+## 19/10/2026
+- Shop: hỏi khách đồng ý rồi mới đo hành vi; đơn hàng lưu nguồn truy cập ([spec](specs/web-analytics.md), giai đoạn 1).
+- Shop: trang điều khoản và bảo mật có mục lục, đánh dấu chỗ `[ระบุ]` còn thiếu.
+- Quản trị: đơn hàng hiện dạng thẻ trên màn hình hẹp, việc cần làm lên đầu; danh sách trống có nút bắt đầu.
+
+## 16/10/2026
+- Shop: ảnh sản phẩm có bản nhỏ 400 px và font tự lưu, trang tải nhẹ hơn trên điện thoại.
+
+## 15/10/2026
+- Sản phẩm: thêm trường thành phần (ส่วนผสม).
+- Shop: chỉnh đầu trang và ảnh lớn cho màn hình 900–1199 px.
+
+## 14/10/2026
+- Shop: giao diện mới cho trang chủ, giỏ hàng, thanh toán và theo dõi đơn.
+- Shop: link thêm bạn LINE lấy từ `NEXT_PUBLIC_LINE_OA_ID`.
+- Kho: nhận hàng chuyển kho trên điện thoại; cài đặt kho chia theo tab ([spec](specs/inventory.md)).
+
+## 13/10/2026
+- Chiến dịch theo dịp lễ: đặt lịch giao diện, video, lịch chiến dịch, đếm lượt bấm nút ([spec](specs/campaigns.md)).
+- Kho: bảng tồn hiện hàng đang chuyển.
+- Quản trị: xem ảnh sản phẩm ngay trong trang, chọn ảnh trước khi lưu sản phẩm.

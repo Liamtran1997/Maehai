@@ -11,6 +11,7 @@ packages/api-client  Typed client generated from the API's OpenAPI
 packages/config      Shared tsconfig / tailwind preset
 infra         docker-compose for local development (postgres, redis)
 deploy        production: Dockerfiles, Caddy, docker-compose, backups -> see deploy/README.md
+docs          specs, plans, notes, changelog -> see docs/README.md
 ```
 
 ## Quick start

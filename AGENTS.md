@@ -8,3 +8,16 @@ Read `docs/README.md` inside that installed package first, then read the relevan
 
 This block is written and re-added by `turbo` before repository-scoped commands when an AI agent is detected. In the Turborepo source repository, its template is defined in `crates/turborepo-cli/src/cli/agent_guidance.rs`. Removing the managed block while updates are enabled means a later qualifying invocation will add it again. Set `"agentGuidance": false` in the root `turbo.json` or `turbo.jsonc` to opt out; this does not remove an existing block. Keep the block committed with your work to avoid an uncommitted change on the next agent invocation.
 <!-- END:turborepo-agent-rules -->
+
+# Project documents
+
+Specs, plans, notes and the changelog live in `docs/`; `docs/README.md` explains the layout. Write them in Vietnamese, keeping Thai UI terms as they appear in the product.
+
+These paths override the superpowers defaults. Do not create `docs/superpowers/`.
+
+- **Specs / design docs** (brainstorming): `docs/specs/<topic>.md`, no date in the name. One file per topic: if one exists, update it instead of adding another. Keep the `Trạng thái: … Cập nhật: DD/MM/YYYY` line under the title current.
+- **Implementation plans** (writing-plans): `docs/plans/YYYY-MM-DD-<feature>.md`, linking the spec they implement.
+- **Notes**: `docs/notes/YYYY-MM-DD-<topic>.md` for decisions, findings and incidents whose reason is not obvious from the code.
+- **Changelog**: when a change is noticeable to customers, staff or operators, add one line at the top of `docs/changelog.md` under today's date, in the same commit as the code. Skip refactors and test-only changes.
+
+Small fixes need no spec or plan. Read the related spec before changing a feature that has one.

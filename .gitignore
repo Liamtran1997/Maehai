@@ -27,3 +27,6 @@ e2e/playwright-report/
 
 # payment slips kept on disk in local development
 apps/api/private_media/
+
+# superpowers working files (mockups, task progress); specs and plans go in docs/
+.superpowers/

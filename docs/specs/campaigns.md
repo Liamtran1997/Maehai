@@ -1,6 +1,6 @@
 # Spec: Chiến dịch theo dịp lễ (แคมเปญ / เทศกาล)
 
-Trạng thái: **kế hoạch, chưa triển khai**. Cập nhật: 13/10/2026 (đã có câu trả lời của chủ tiệm, xem mục 13).
+Trạng thái: **giai đoạn 1–3 đã triển khai** (13/10/2026); giai đoạn 4 làm khi cần. Cập nhật: 23/12/2026 (đã có câu trả lời của chủ tiệm, xem mục 13).
 
 Mục tiêu: vào các dịp lễ trong năm, nhân viên tự đổi giao diện hiển thị cho khách ở trang chủ (màu, banner, video, thanh thông báo, nhóm sản phẩm nổi bật) từ trang quản trị, **đặt lịch trước**, tự bật và tự tắt đúng giờ, không cần sửa code hay deploy lại.
 
