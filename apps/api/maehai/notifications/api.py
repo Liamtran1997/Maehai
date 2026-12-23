@@ -1,5 +1,6 @@
 """LINE webhook. Customers connect LINE to an order by sending the prefilled message from the order page."""
 import json
+import logging
 import re
 
 from django.conf import settings
@@ -11,6 +12,8 @@ from maehai.orders.models import Order
 
 from . import texts
 from .line import verify_signature
+
+log = logging.getLogger(__name__)
 
 router = Router(tags=["line"])
 
@@ -76,6 +79,5 @@ def webhook(request):
             try:
                 _handle_message(ev, client)
             except Exception:  # one bad event must not make LINE retry the whole batch forever
-                import logging
-                logging.getLogger(__name__).exception("LINE webhook event failed")
+                log.exception("LINE webhook event failed")
     return HttpResponse(status=200)

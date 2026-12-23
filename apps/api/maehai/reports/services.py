@@ -5,10 +5,12 @@ in Asia/Bangkok time. Cancelled or unpaid orders never count as sales.
 """
 from datetime import date, datetime, timedelta
 
-from django.db.models import Count, Sum
+from django.db.models import Count, F, Sum
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 
+from maehai.catalog.models import ProductVariant, Promotion
+from maehai.coupons.models import Coupon, CouponRedemption
 from maehai.inventory.models import Document
 from maehai.inventory.services import low_stock_count
 from maehai.orders.models import Order, OrderItem, OrderStatus
@@ -58,8 +60,6 @@ def summary(days: int = 7) -> dict:
 
 
 def _ship_name():
-    from django.db.models import F
-
     return F("order__shipping_method__name")
 
 
@@ -81,8 +81,6 @@ COUNTED_STATUSES = ("paid", "packing", "shipped", "done")   # money is in: paid,
 
 
 def _variant_ids(promo) -> list[int]:
-    from maehai.catalog.models import Promotion, ProductVariant
-
     qs = ProductVariant.objects.filter(is_active=True)
     if promo.scope == Promotion.Scope.PRODUCTS:
         qs = qs.filter(product__in=promo.products.all())
@@ -92,8 +90,6 @@ def _variant_ids(promo) -> list[int]:
 
 
 def _units(variant_ids, start, end) -> int:
-    from maehai.orders.models import OrderItem
-
     return OrderItem.objects.filter(variant_id__in=variant_ids, order__status__in=COUNTED_STATUSES,
                                     order__created_at__gte=start, order__created_at__lt=end).aggregate(q=Sum("quantity"))["q"] or 0
 
@@ -105,10 +101,6 @@ def campaign_report(days: int = 30) -> dict:
     for the same products. The change between the two is the lift. Only paid orders count.
     Coupons: uses, goods sold with them, discount given, and cancelled uses (which give the use back).
     """
-    from maehai.catalog.models import Promotion
-    from maehai.coupons.models import Coupon, CouponRedemption
-    from maehai.orders.models import Order, OrderItem
-
     now = timezone.now()
     start, end, _ = _window(days)
     promotions = []

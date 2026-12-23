@@ -5,6 +5,7 @@ import { EmptyState } from "../components/EmptyState";
 import { ErrorNotice } from "../components/Notice";
 import { api, bahtToSatang, unwrap, type Coupon, type CouponIn } from "../lib/api";
 import { useAuth } from "../lib/auth";
+import { fromLocalInput, showDateTime, toLocalInput } from "../lib/datetime";
 
 const STATE: Record<string, { label: string; cls: string; glyph: string }> = {
   running: { label: "ใช้ได้", cls: "done", glyph: "●" },
@@ -14,13 +15,6 @@ const STATE: Record<string, { label: string; cls: string; glyph: string }> = {
   off: { label: "ปิดอยู่", cls: "cancel", glyph: "✕" },
 };
 
-const toLocalInput = (iso?: string | null) => {
-  if (!iso) return "";
-  const d = new Date(iso);
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-};
-const fromLocalInput = (v: string) => (v ? new Date(v).toISOString() : null);
-const show = (iso?: string | null) => (iso ? new Date(iso).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" }) : "ไม่กำหนด");
 const baht = (satang: number) => String(satang / 100);
 
 type Form = {
@@ -117,7 +111,7 @@ export function Coupons() {
                   <td>{c.label}{c.min_subtotal_satang > 0 && <><br /><span className="xs ink-muted">ขั้นต่ำ {formatTHB(c.min_subtotal_satang, { hideZeroSatang: true })}</span></>}</td>
                   <td className="r">{c.used_count}{c.usage_limit ? ` / ${c.usage_limit}` : ""}</td>
                   <td className="r">{formatTHB(c.discount_given_satang, { hideZeroSatang: true })}</td>
-                  <td className="xs">{show(c.starts_at)}<br />ถึง {show(c.ends_at)}</td>
+                  <td className="xs">{showDateTime(c.starts_at)}<br />ถึง {showDateTime(c.ends_at)}</td>
                   <td><span className={`mh-status mh-status--${STATE[c.state].cls}`} data-glyph={STATE[c.state].glyph}>{STATE[c.state].label}</span></td>
                   <td className="mh-row" style={{ gap: 8 }}>
                     {canManage && <button className="mh-btn mh-btn--secondary mh-btn--sm" aria-label={`แก้ไขโค้ด ${c.code}`} onClick={() => open(fromCoupon(c))}>แก้ไข</button>}
@@ -181,7 +175,7 @@ export function Coupons() {
                     {history.data?.map((r) => (
                       <tr key={r.order_number}>
                         <td><a className="mh-code" href={`${import.meta.env.BASE_URL}orders/${r.order_number}`}>{r.order_number}</a>{r.released && <><br /><span className="xs ink-muted">ยกเลิก คืนสิทธิ์แล้ว</span></>}</td>
-                        <td className="num">{r.phone}</td><td className="r">{formatTHB(r.discount_satang)}</td><td className="xs">{show(r.created_at)}</td>
+                        <td className="num">{r.phone}</td><td className="r">{formatTHB(r.discount_satang)}</td><td className="xs">{showDateTime(r.created_at)}</td>
                       </tr>
                     ))}
                   </tbody>

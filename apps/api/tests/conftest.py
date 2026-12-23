@@ -77,3 +77,16 @@ def place(client, order_payload, seeded):
     def go(**over):
         return client.post("/api/orders", order_payload(**over), content_type="application/json")
     return go
+
+
+@pytest.fixture
+def stocked(seeded, staff_client):
+    """Track both items; Srinarong has 5 pepper + 5 naem, Changsanit has 5 naem and no pepper."""
+    from maehai.catalog.models import ProductVariant
+    from tests.warehouse import NAEM, PEPPER, stock_in
+
+    ProductVariant.objects.filter(sku__in=[PEPPER, NAEM]).update(track_stock=True)
+    stock_in(staff_client, "srinarong", PEPPER, 5)
+    stock_in(staff_client, "srinarong", NAEM, 5)
+    stock_in(staff_client, "changsanit", NAEM, 5)
+    return staff_client

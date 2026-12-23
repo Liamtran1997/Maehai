@@ -1,0 +1,46 @@
+import { formatTHB } from "@maehai/ui";
+import { bahtToSatang, type AdminProduct, type ProductImage, type ProductIn } from "../../lib/api";
+
+export type VariantForm = { sku: string; label: string; price: string; weight: string; existing: boolean };
+export type Form = Omit<ProductIn, "variants"> & { variants: VariantForm[]; id?: number; images?: ProductImage[] };
+
+export const BANDS = [{ v: "yellow", l: "ยางเหลือง" }, { v: "red", l: "ยางแดง" }, { v: "green", l: "ยางเขียว" }];
+export const BADGES = [{ v: "", l: "ไม่มี" }, { v: "best_seller", l: "ขายดี" }, { v: "new", l: "ใหม่" }];
+
+export const blankVariant = (): VariantForm => ({ sku: "", label: "", price: "", weight: "", existing: false });
+export const blank = (category: string): Form => ({
+  category_slug: category, slug: "", name: "", name_en: "", subtitle: "", description: "", ingredients: "", bands: [], badge: "",
+  fda_number: "", storage_note: "", is_active: true, is_featured: false, sort_order: 0, variants: [blankVariant()],
+});
+export const fromProduct = (p: AdminProduct): Form => ({
+  id: p.id, images: p.images, category_slug: p.category.slug, slug: p.slug, name: p.name, name_en: p.name_en,
+  subtitle: p.subtitle, description: p.description, ingredients: p.ingredients, bands: p.bands, badge: p.badge, fda_number: p.fda_number,
+  storage_note: p.storage_note, is_active: p.is_active, is_featured: p.is_featured, sort_order: p.sort_order,
+  variants: p.variants.map((v) => ({ sku: v.sku, label: v.label, price: String(v.price_satang / 100), weight: v.weight_grams ? String(v.weight_grams) : "", existing: true })),
+});
+
+/** Validates the form and builds the API payload, or returns a message for staff. */
+export function toPayload(f: Form): ProductIn | string {
+  if (!f.name.trim()) return "กรอกชื่อสินค้า";
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(f.slug)) return "slug ใช้ตัวอักษรอังกฤษพิมพ์เล็ก ตัวเลข และขีดกลางเท่านั้น เช่น moo-yo-garlic";
+  const variants: ProductIn["variants"] = [];
+  for (const v of f.variants) {
+    const price = bahtToSatang(v.price);
+    if (!v.label.trim() || !v.sku.trim()) return "ทุกขนาดต้องมีชื่อขนาดและรหัส SKU";
+    if (price === null || price === 0) return `ราคาของขนาด “${v.label}” ไม่ถูกต้อง`;
+    const w = v.weight.trim() ? parseInt(v.weight, 10) : null;
+    if (w !== null && (!Number.isFinite(w) || w <= 0)) return `น้ำหนักของขนาด “${v.label}” ไม่ถูกต้อง`;
+    variants.push({ label: v.label.trim(), sku: v.sku.trim(), price_satang: price, weight_grams: w, is_active: true });
+  }
+  const { id: _id, images: _imgs, variants: _v, ...rest } = f;
+  return { ...rest, variants };
+}
+
+/** One line under the product name: category, number of sizes, and the price range the shop shows. */
+export function formSummary(f: Form, categoryName: string) {
+  const prices = f.variants.map((v) => bahtToSatang(v.price)).filter((n): n is number => n !== null && n > 0);
+  const money = (n: number) => formatTHB(n, { hideZeroSatang: true });
+  const lo = Math.min(...prices), hi = Math.max(...prices);
+  const range = prices.length === 0 ? "ยังไม่มีราคา" : lo === hi ? money(lo) : `${money(lo)} ถึง ${money(hi)}`;
+  return `หมวด ${categoryName} · ${f.variants.length} ขนาด · ${range}`;
+}

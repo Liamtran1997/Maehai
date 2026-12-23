@@ -12,9 +12,8 @@ from maehai.inventory import services
 from maehai.inventory.models import OnlineSale, StockLevel, StockMovement
 from maehai.notifications.models import Outbox
 from maehai.orders.models import Order
-from tests.test_inventory import NAEM, PEPPER, adjust, api_post, level, order_for, paid_packing, set_status, stocked  # noqa: F401
-
-from tests.warehouse import stock_in
+from tests.test_inventory import adjust, api_post, level, order_for, paid_packing, set_status
+from tests.warehouse import NAEM, PEPPER, stock_in
 
 pytestmark = pytest.mark.django_db
 JSON = "application/json"

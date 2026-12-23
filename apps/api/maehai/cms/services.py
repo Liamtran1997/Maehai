@@ -3,6 +3,7 @@ import io
 import re
 from datetime import datetime
 
+from django.conf import settings
 from django.core.files.base import ContentFile
 from django.utils import timezone
 from ninja.errors import HttpError
@@ -139,8 +140,6 @@ def campaign_orders(c: Campaign):
 def safe_redirect(url: str) -> str:
     """Only our own paths and https links may be the target of a campaign button; anything else goes home.
     Our own paths are sent to the shop's address, which may be a different host from this API."""
-    from django.conf import settings
-
     if url.startswith("/") and not url.startswith("//"):
         return f"{settings.SHOP_PUBLIC_URL}{url}" or "/"
     if url.startswith("https://"):

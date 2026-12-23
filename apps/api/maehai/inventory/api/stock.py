@@ -1,0 +1,151 @@
+"""Branches, stock levels, the CSV import and the movement history."""
+from django.db.models import Sum
+from ninja import Router
+
+from maehai.catalog.models import ProductVariant
+from maehai.core.auth import requires
+from maehai.core.models import audit
+
+from .. import services
+from ..access import allowed_codes, branch_for, get_branch, get_variant, visible_ids
+from ..models import Branch, Document, DocumentLine, StockMovement
+from ..schemas import (
+    AdjustIn,
+    ImportIn,
+    ImportPreviewOut,
+    ImportResultOut,
+    LevelOut,
+    LevelSettingsIn,
+    LineGroupIn,
+    MovementOut,
+    PlaceSettingsOut,
+    SoldOutIn,
+    StockBranchOut,
+    StockRowOut,
+    TemplateOut,
+    TrackIn,
+)
+from ..serializers import level_now, level_out, movement_out, sold_today
+
+router = Router()
+
+
+@router.get("/branches", response=list[StockBranchOut], auth=requires("inventory.view"))
+def branches(request):
+    ids = visible_ids(request)
+    qs = Branch.objects.filter(is_active=True)
+    if ids is not None:
+        qs = qs.filter(pk__in=ids)
+    return qs
+
+
+@router.get("/branches/settings", response=list[PlaceSettingsOut], auth=requires("inventory.approve"))
+def branch_settings(request):
+    return Branch.objects.filter(is_active=True)
+
+
+@router.put("/branches/{code}/line-group", response=PlaceSettingsOut, auth=requires("inventory.approve"))
+def set_line_group(request, code: str, data: LineGroupIn):
+    """LINE group that gets this place's warehouse alerts. Empty = the shared staff group."""
+    b = get_branch(code)
+    b.line_group_id = data.line_group_id.strip()
+    b.save(update_fields=["line_group_id"])
+    audit(request, "inventory.line_group", b.code, f"กลุ่ม LINE {'ตั้งค่าแล้ว' if b.line_group_id else 'ล้างแล้ว (ใช้กลุ่มกลาง)'}")
+    return b
+
+
+@router.get("/stock", response=list[StockRowOut], auth=requires("inventory.view"))
+def stock(request, q: str | None = None, tracked_only: bool = False):
+    qs = ProductVariant.objects.filter(is_active=True, product__is_active=True).select_related("product").prefetch_related("stock_levels__branch")
+    if q:
+        qs = qs.filter(product__name__icontains=q)
+    if tracked_only:
+        qs = qs.filter(track_stock=True)
+    visible = allowed_codes(request)
+    order = [c for c in Branch.objects.filter(is_active=True).values_list("code", flat=True) if visible is None or c in visible]
+    variants = list(qs.order_by("product__sort_order", "product__name", "sort_order"))
+    sold = sold_today([lv.id for v in variants for lv in v.stock_levels.all()])
+    transit_lines = DocumentLine.objects.filter(document__kind=Document.Kind.TRANSFER, document__status=Document.Status.SENT,
+                                                variant__isnull=False)
+    if visible is not None:
+        transit_lines = transit_lines.filter(document__to_branch__code__in=visible)
+    transit = dict(transit_lines.values("variant_id").annotate(total=Sum("sent")).values_list("variant_id", "total"))
+    rows = []
+    for v in variants:
+        by_branch = {lv.branch.code: lv for lv in v.stock_levels.all()}
+        rows.append({
+            "sku": v.sku, "product_name": v.product.name, "variant_label": v.label, "track_stock": v.track_stock,
+            "levels": [level_out(c, by_branch.get(c), sold.get(by_branch[c].id, 0) if c in by_branch else 0) for c in order],
+            "in_transit": int(transit.get(v.pk) or 0),
+        })
+    return rows
+
+
+@router.post("/adjust", response=LevelOut, auth=requires("inventory.adjust"))
+def adjust(request, data: AdjustIn):
+    branch = branch_for(request, data.branch)
+    lv = services.adjust(branch=branch, variant=get_variant(data.sku), reason=data.reason,
+                         quantity=data.quantity, note=data.note, actor=request.user.get_username())
+    return level_now(lv, data.branch)
+
+
+@router.put("/levels", response=LevelOut, auth=requires("inventory.adjust"))
+def level_settings(request, data: LevelSettingsIn):
+    """Daily online quota and own low-stock line for one size at one branch."""
+    branch = branch_for(request, data.branch)
+    v = get_variant(data.sku)
+    lv = services.set_level_settings(branch=branch, variant=v, online_quota=data.online_quota,
+                                     low_stock_threshold=data.low_stock_threshold)
+    audit(request, "inventory.level_settings", f"{data.sku}@{data.branch}",
+          f"โควตาออนไลน์ {data.online_quota if data.online_quota is not None else 'ไม่จำกัด'}, "
+          f"จุดเตือน {data.low_stock_threshold if data.low_stock_threshold is not None else 'ค่ากลาง'}")
+    return level_now(lv, data.branch)
+
+
+@router.post("/sold-out", response=LevelOut, auth=requires("inventory.adjust"))
+def sold_out(request, data: SoldOutIn):
+    """The counter sold the rest: stop online sales for this size at this branch now."""
+    branch = branch_for(request, data.branch)
+    lv = services.sold_out_at_counter(branch=branch, variant=get_variant(data.sku), note=data.note,
+                                      actor=request.user.get_username())
+    return level_now(lv, data.branch)
+
+
+@router.get("/import/template", response=TemplateOut, auth=requires("inventory.adjust"))
+def import_template(request):
+    return {"filename": "stock-template.csv", "csv": services.import_template(allowed_codes(request))}
+
+
+@router.post("/import/preview", response=ImportPreviewOut, auth=requires("inventory.adjust"))
+def import_preview(request, data: ImportIn):
+    """Check a stock file and show what would change. Nothing is written."""
+    return services.parse_import(data.csv, allowed_codes(request))
+
+
+@router.post("/import/apply", response=ImportResultOut, auth=requires("inventory.adjust"))
+def import_apply(request, data: ImportIn):
+    result = services.apply_import(data.csv, actor=request.user.get_username(), allowed_branch_codes=allowed_codes(request))
+    audit(request, "inventory.import", "stock csv", f"{result['rows']} แถว เปลี่ยน {result['changed']} รายการ")
+    return result
+
+
+@router.post("/variants/{sku}/track", response=StockRowOut, auth=requires("inventory.adjust"))
+def set_tracking(request, sku: str, data: TrackIn):
+    v = get_variant(sku)
+    v.track_stock = data.track
+    v.save(update_fields=["track_stock"])
+    return next(r for r in stock(request, q=None) if r["sku"] == sku)
+
+
+@router.get("/movements", response=list[MovementOut], auth=requires("inventory.view"))
+def movements(request, sku: str | None = None, branch: str | None = None, limit: int = 50):
+    limit = max(1, min(limit, 200))
+    qs = StockMovement.objects.select_related("branch", "variant__product", "order", "document")
+    ids = visible_ids(request)
+    if ids is not None:
+        qs = qs.filter(branch_id__in=ids)
+    if sku:
+        qs = qs.filter(variant__sku=sku)
+    if branch:
+        qs = qs.filter(branch__code=branch)
+    return [movement_out(m) for m in qs[:limit]]

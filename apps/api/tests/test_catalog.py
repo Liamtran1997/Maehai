@@ -23,7 +23,6 @@ def payload(**over):
 
 @pytest.fixture
 def staff_client():
-    User = get_user_model()
     from tests.conftest import make_staff
 
     make_staff("owner", "owner")

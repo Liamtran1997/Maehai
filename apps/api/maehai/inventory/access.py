@@ -1,0 +1,56 @@
+"""Who may see and act on which branch. Owners and managers see every branch; others only those assigned to them."""
+from django.shortcuts import get_object_or_404
+from ninja.errors import HttpError
+
+from maehai.catalog.models import ProductVariant
+from maehai.core.permissions import ALL_BRANCH_ROLES, has, role_of, visible_branch_ids
+
+from .models import Branch, Document
+
+
+def visible_ids(request) -> set[int] | None:
+    return visible_branch_ids(request.user)
+
+
+def allowed_codes(request) -> set[str] | None:
+    ids = visible_ids(request)
+    if ids is None:
+        return None
+    return set(Branch.objects.filter(pk__in=ids).values_list("code", flat=True))
+
+
+def check_branch(request, branch: Branch) -> None:
+    ids = visible_ids(request)
+    if ids is not None and branch.id not in ids:
+        raise HttpError(403, "ไม่มีสิทธิ์ทำรายการที่สาขานี้")
+
+
+def get_branch(code: str) -> Branch:
+    return get_object_or_404(Branch, code=code, is_active=True)
+
+
+def branch_for(request, code: str) -> Branch:
+    """The active branch with this code, if the person may work there."""
+    branch = get_branch(code)
+    check_branch(request, branch)
+    return branch
+
+
+def get_variant(sku: str) -> ProductVariant:
+    return get_object_or_404(ProductVariant.objects.select_related("product"), sku=sku)
+
+
+def visible_document(request, number: str) -> Document:
+    doc = get_object_or_404(Document.objects.select_related("from_branch", "to_branch", "source", "origin"), number=number)
+    ids = visible_ids(request)
+    if ids is not None and not ({doc.from_branch_id, doc.to_branch_id} & ids):
+        raise HttpError(404, "ไม่พบเอกสารนี้")
+    return doc
+
+
+def is_manager(request) -> bool:
+    return role_of(request.user) in ALL_BRANCH_ROLES
+
+
+def is_approver(request) -> bool:
+    return has(request.user, "inventory.approve")

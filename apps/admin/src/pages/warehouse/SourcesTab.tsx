@@ -1,0 +1,56 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState, type FormEvent } from "react";
+import { ErrorNotice } from "../../components/Notice";
+import { api, unwrap } from "../../lib/api";
+import { useSources } from "./shared";
+
+export function SourcesTab() {
+  const qc = useQueryClient();
+  const sources = useSources();
+  const [editing, setEditing] = useState<number | null>(null);
+  const [form, setForm] = useState({ name: "", kind: "buy", phone: "", note: "", is_active: true });
+  const save = useMutation({
+    mutationFn: async () => {
+      const body = { name: form.name, kind: form.kind, phone: form.phone, note: form.note, is_active: form.is_active };
+      if (editing) return unwrap(await api.PUT("/api/admin/inventory/sources/{source_id}", { params: { path: { source_id: editing } }, body }));
+      return unwrap(await api.POST("/api/admin/inventory/sources", { body }));
+    },
+    onSuccess: () => { setEditing(null); setForm({ name: "", kind: "buy", phone: "", note: "", is_active: true }); void qc.invalidateQueries({ queryKey: ["sources"] }); },
+  });
+  const onSubmit = (e: FormEvent) => { e.preventDefault(); save.mutate(); };
+  return (
+    <div className="cols cols--2-1" style={{ alignItems: "start" }}>
+      <div className="mh-tablewrap">
+        <table className="mh-table">
+          <thead><tr><th>แหล่งสินค้า</th><th>ประเภท</th><th>สถานะ</th><th /></tr></thead>
+          <tbody>
+            {sources.data?.map((s) => (
+              <tr key={s.id} className={editing === s.id ? "sel" : ""}>
+                <td><span className="bold">{s.name}</span>{s.phone && <><br /><span className="xs ink-muted">{s.phone}</span></>}</td>
+                <td>{s.kind_label}</td>
+                <td>{s.is_active ? "ใช้งาน" : "ซ่อนอยู่"}</td>
+                <td><button className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => { setEditing(s.id); setForm({ name: s.name, kind: s.kind, phone: s.phone, note: s.note, is_active: s.is_active }); }}>แก้ไข</button></td>
+              </tr>
+            ))}
+            {sources.data?.length === 0 && <tr><td colSpan={4} className="ink-muted">ยังไม่มีแหล่งสินค้า</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      <form className="apanel" onSubmit={onSubmit}>
+        <div className="apanel-head"><h2>{editing ? "แก้ไขแหล่งสินค้า" : "เพิ่มแหล่งสินค้า"}</h2>{editing && <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setEditing(null)}>ยกเลิก</button>}</div>
+        <div className="mh-field"><label className="mh-label" htmlFor="sn">ชื่อ</label><input className="mh-input" id="sn" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></div>
+        <div className="form-grid">
+          <div className="mh-field"><label className="mh-label" htmlFor="sk">ประเภท</label>
+            <select className="mh-select" id="sk" value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}>
+              <option value="made">ผลิตเอง</option><option value="buy">ซื้อ</option><option value="other">อื่นๆ</option>
+            </select></div>
+          <div className="mh-field"><label className="mh-label" htmlFor="sp">เบอร์โทร</label><input className="mh-input" id="sp" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div>
+        </div>
+        <div className="mh-field"><label className="mh-label" htmlFor="sno">หมายเหตุ</label><input className="mh-input" id="sno" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></div>
+        {editing && <label className="mh-row" style={{ gap: 8 }}><input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} /> ใช้งานอยู่</label>}
+        <ErrorNotice error={save.error} />
+        <button className="mh-btn mh-btn--primary" type="submit" disabled={save.isPending}>{save.isPending ? "กำลังบันทึก…" : "บันทึก"}</button>
+      </form>
+    </div>
+  );
+}

@@ -7,28 +7,17 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from maehai.catalog.models import ProductVariant
-from maehai.inventory.models import Branch, StockLevel, StockMovement, StockReservation
+from maehai.inventory.models import StockLevel, StockMovement, StockReservation
 from maehai.notifications.models import Outbox
 from maehai.orders.models import Order
-from tests.warehouse import send_and_confirm, stock_in
+from tests.warehouse import NAEM, PEPPER, stock_in
 
 pytestmark = pytest.mark.django_db
 JSON = "application/json"
-PEPPER, NAEM = "moo-yo-black-pepper-2", "naem-pork-1"
 
 
 def api_post(c, url, data, content_type=JSON):
     return c.post(url, data, content_type=content_type)
-
-
-@pytest.fixture
-def stocked(seeded, staff_client):
-    """Track both items; Srinarong has 5 pepper + 5 naem, Changsanit has 5 naem and no pepper."""
-    ProductVariant.objects.filter(sku__in=[PEPPER, NAEM]).update(track_stock=True)
-    stock_in(staff_client, "srinarong", PEPPER, 5)
-    stock_in(staff_client, "srinarong", NAEM, 5)
-    stock_in(staff_client, "changsanit", NAEM, 5)
-    return staff_client
 
 
 def level(branch, sku):

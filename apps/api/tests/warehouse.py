@@ -4,6 +4,7 @@ from maehai.inventory.models import Source
 
 JSON = "application/json"
 CENTRAL = "srinarong"
+PEPPER, NAEM = "moo-yo-black-pepper-2", "naem-pork-1"
 
 
 def _source():

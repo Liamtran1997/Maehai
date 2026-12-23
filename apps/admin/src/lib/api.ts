@@ -23,14 +23,17 @@ export type CampaignIn = Schemas["CampaignIn"];
 
 export const api = createApiClient(API_URL, { credentials: "include" });
 
-const cookie = (name: string) => document.cookie.split("; ").find((c) => c.startsWith(name + "="))?.split("=")[1];
+/** Django checks this token on every write made with the session cookie. */
+function csrfToken(): string | null {
+  const value = document.cookie.split("; ").find((c) => c.startsWith("csrftoken="))?.split("=")[1];
+  return value ? decodeURIComponent(value) : null;
+}
 
-// Django checks the CSRF token on every write made with the session cookie.
 api.use({
   onRequest({ request }) {
     if (!["GET", "HEAD", "OPTIONS"].includes(request.method)) {
-      const t = cookie("csrftoken");
-      if (t) request.headers.set("X-CSRFToken", decodeURIComponent(t));
+      const token = csrfToken();
+      if (token) request.headers.set("X-CSRFToken", token);
     }
     return request;
   },
@@ -63,8 +66,8 @@ export function bahtToSatang(text: string): number | null {
 export async function uploadFile<T>(path: string, field: string, file: File): Promise<T> {
   const fd = new FormData();
   fd.append(field, file);
-  const t = document.cookie.split("; ").find((c) => c.startsWith("csrftoken="))?.split("=")[1];
-  const r = await fetch(`${API_URL}${path}`, { method: "POST", body: fd, credentials: "include", headers: t ? { "X-CSRFToken": decodeURIComponent(t) } : {} });
+  const token = csrfToken();
+  const r = await fetch(`${API_URL}${path}`, { method: "POST", body: fd, credentials: "include", headers: token ? { "X-CSRFToken": token } : {} });
   const body = await r.json().catch(() => ({}));
   if (!r.ok) throw new ApiError(r.status, typeof body.detail === "string" ? body.detail : `อัปโหลดไม่สำเร็จ (${r.status})`);
   return body as T;

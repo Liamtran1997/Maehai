@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { EmptyState } from "../components/EmptyState";
 import { ErrorNotice } from "../components/Notice";
-import { api, unwrap, type Campaign } from "../lib/api";
+import { api, unwrap } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { CampaignReport } from "./CampaignReport";
 import { CampaignCalendar } from "./CampaignCalendar";

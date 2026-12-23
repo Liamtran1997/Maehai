@@ -1,12 +1,12 @@
 """All money is stored as integer satang (1 THB = 100 satang). Never use float."""
+from decimal import ROUND_HALF_UP, Decimal
+
 from django.conf import settings
 
 SATANG_PER_BAHT = 100
 
 
 def baht_to_satang(baht: str | int | float) -> int:
-    from decimal import ROUND_HALF_UP, Decimal
-
     return int((Decimal(str(baht)) * SATANG_PER_BAHT).quantize(Decimal("1"), ROUND_HALF_UP))
 
 

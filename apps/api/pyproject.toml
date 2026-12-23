@@ -24,3 +24,7 @@ DJANGO_SETTINGS_MODULE = "config.settings"
 
 [tool.ruff]
 line-length = 100
+
+# Real mistakes only: broken syntax, unused or undefined names, likely bugs. Style is not enforced.
+[tool.ruff.lint]
+select = ["E4", "E9", "F", "B"]

@@ -4,6 +4,7 @@ import { EmptyState } from "../components/EmptyState";
 import { ErrorNotice } from "../components/Notice";
 import { api, bahtToSatang, unwrap, type Promotion, type PromotionIn } from "../lib/api";
 import { useAuth } from "../lib/auth";
+import { fromLocalInput, showDateTime, toLocalInput } from "../lib/datetime";
 
 const STATE: Record<string, { label: string; cls: string; glyph: string }> = {
   running: { label: "กำลังใช้", cls: "done", glyph: "●" },
@@ -13,14 +14,6 @@ const STATE: Record<string, { label: string; cls: string; glyph: string }> = {
 };
 const SCOPE_LABEL: Record<string, string> = { products: "สินค้าที่เลือก", categories: "ทั้งหมวดหมู่", all: "สินค้าทุกชิ้น" };
 
-/** <input type="datetime-local"> works in the browser's local time (Thailand for the shop's staff). */
-const toLocalInput = (iso?: string | null) => {
-  if (!iso) return "";
-  const d = new Date(iso);
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-};
-const fromLocalInput = (v: string) => (v ? new Date(v).toISOString() : null);
-const show = (iso?: string | null) => (iso ? new Date(iso).toLocaleString("th-TH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" }) : "ไม่กำหนด");
 
 type Form = { id?: number; name: string; kind: string; value: string; scope: string; product_ids: number[]; category_ids: number[]; starts: string; ends: string; is_active: boolean };
 const blank = (): Form => ({ name: "", kind: "percent", value: "", scope: "products", product_ids: [], category_ids: [], starts: toLocalInput(new Date().toISOString()), ends: "", is_active: true });
@@ -87,7 +80,7 @@ export function Promotions() {
                   <td className="bold" style={{ whiteSpace: "normal" }}>{p.name}</td>
                   <td>{p.label}</td>
                   <td style={{ whiteSpace: "normal", maxWidth: 220 }}>{p.scope === "all" ? "สินค้าทุกชิ้น" : p.scope === "products" ? nameOf(p.product_ids, products.data) : nameOf(p.category_ids, cats.data)}</td>
-                  <td className="xs">{show(p.starts_at)}<br />ถึง {show(p.ends_at)}</td>
+                  <td className="xs">{showDateTime(p.starts_at)}<br />ถึง {showDateTime(p.ends_at)}</td>
                   <td><span className={`mh-status mh-status--${STATE[p.state].cls}`} data-glyph={STATE[p.state].glyph}>{STATE[p.state].label}</span></td>
                   <td className="mh-row" style={{ gap: 8 }}>
                     {canManage && <button className="mh-btn mh-btn--secondary mh-btn--sm" aria-label={`แก้ไขโปรโมชัน ${p.name}`} onClick={() => { save.reset(); setForm(fromPromo(p)); }}>แก้ไข</button>}

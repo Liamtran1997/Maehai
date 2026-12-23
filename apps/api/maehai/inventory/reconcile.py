@@ -10,6 +10,8 @@ from decimal import Decimal
 from django.db.models import Sum
 from django.utils import timezone
 
+from maehai.catalog.models import ProductVariant
+
 from .models import Document, DocumentLine, Material, MaterialLevel, MaterialMovement, StockLevel, StockMovement
 
 ZERO = Decimal(0)
@@ -34,14 +36,13 @@ def _row(kind, obj_id, name, unit):
 
 
 def reconcile(branch, date_from, date_to) -> dict:
-    from maehai.catalog.models import ProductVariant
-
     start, end = _day_bounds(date_from, date_to)
     rows: dict[tuple, dict] = {}
 
-    def row_for(key, make):
+    def row_for(kind, obj_id):
+        key = (kind, obj_id)
         if key not in rows:
-            rows[key] = make()
+            rows[key] = _blank(kind, obj_id)
         return rows[key]
 
     # ---- movements: opening (everything before the range) and flows inside it
@@ -50,38 +51,33 @@ def reconcile(branch, date_from, date_to) -> dict:
         during = model.objects.filter(branch=branch, created_at__gte=start, created_at__lt=end) \
             .values(id_field, "reason").annotate(t=Sum("delta"))
         for r in before:
-            key = (kind, r[id_field])
-            row_for(key, lambda: _blank(kind, r[id_field], branch))["opening"] += Decimal(r["t"] or 0)
+            row_for(kind, r[id_field])["opening"] += Decimal(r["t"] or 0)
         for r in during:
-            key = (kind, r[id_field])
-            row = row_for(key, lambda: _blank(kind, r[id_field], branch))
-            row["flows"][r["reason"]] += Decimal(r["t"] or 0)
+            row_for(kind, r[id_field])["flows"][r["reason"]] += Decimal(r["t"] or 0)
 
     # ---- current on-hand, so every row can be checked against its ledger
     for lv in StockLevel.objects.filter(branch=branch).select_related("variant"):
-        row_for(("product", lv.variant_id), lambda: _blank("product", lv.variant_id, branch))["on_hand"] = Decimal(lv.on_hand)
+        row_for("product", lv.variant_id)["on_hand"] = Decimal(lv.on_hand)
     for ml in MaterialLevel.objects.filter(branch=branch):
-        row_for(("material", ml.material_id), lambda: _blank("material", ml.material_id, branch))["on_hand"] = ml.on_hand
+        row_for("material", ml.material_id)["on_hand"] = ml.on_hand
 
     # ---- slips: in transit now, and losses/refusals closed inside the range
     for ln in DocumentLine.objects.filter(document__status__in=[Document.Status.SENT, Document.Status.SENT_BACK]) \
             .filter(document__from_branch=branch).select_related("document"):
-        row = row_for(_key(ln), lambda: _blank(_kind(ln), _obj_id(ln), branch))
-        row["in_transit_out"] += ln.sent
+        row_for(*_key(ln))["in_transit_out"] += ln.sent
     for ln in DocumentLine.objects.filter(document__status__in=[Document.Status.SENT, Document.Status.SENT_BACK]) \
             .filter(document__to_branch=branch).select_related("document"):
-        row = row_for(_key(ln), lambda: _blank(_kind(ln), _obj_id(ln), branch))
-        row["in_transit_in"] += ln.sent
+        row_for(*_key(ln))["in_transit_in"] += ln.sent
     closed = DocumentLine.objects.filter(document__closed_at__gte=start, document__closed_at__lt=end)
     for ln in closed.filter(document__to_branch=branch).select_related("document"):
-        row = row_for(_key(ln), lambda: _blank(_kind(ln), _obj_id(ln), branch))
+        row = row_for(*_key(ln))
         row["lost"] += ln.missing
         row["discarded"] += ln.discarded
         if ln.document.kind == Document.Kind.TRANSFER:
             row["refused"] += ln.refused
 
     out = []
-    for key, row in rows.items():
+    for row in rows.values():
         flows = {k: _fmt(v) for k, v in row["flows"].items()}
         closing = row["opening"] + sum(row["flows"].values(), ZERO)
         out.append({
@@ -96,10 +92,8 @@ def reconcile(branch, date_from, date_to) -> dict:
             "unbalanced": sum(1 for r in out if not r["balanced"])}
 
 
-def _blank(kind, obj_id, branch):
+def _blank(kind, obj_id):
     if kind == "product":
-        from maehai.catalog.models import ProductVariant
-
         v = ProductVariant.objects.select_related("product").get(pk=obj_id)
         return _row(kind, obj_id, f"{v.product.name} ({v.label})", "ชิ้น")
     m = Material.objects.get(pk=obj_id)
@@ -108,11 +102,3 @@ def _blank(kind, obj_id, branch):
 
 def _key(ln: DocumentLine):
     return ("product", ln.variant_id) if ln.variant_id else ("material", ln.material_id)
-
-
-def _kind(ln: DocumentLine) -> str:
-    return "product" if ln.variant_id else "material"
-
-
-def _obj_id(ln: DocumentLine):
-    return ln.variant_id or ln.material_id

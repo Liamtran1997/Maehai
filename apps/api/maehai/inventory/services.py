@@ -12,6 +12,7 @@ customers buying the last item at the same moment cannot both succeed, on SQLite
 import csv
 import io
 from collections import defaultdict
+from decimal import Decimal
 
 from django.conf import settings
 from django.db import transaction
@@ -20,9 +21,19 @@ from django.db.models.functions import Coalesce, Greatest
 from django.utils import timezone
 from ninja.errors import HttpError
 
+from maehai.catalog.models import ProductVariant
 from maehai.notifications import events as notify
 
-from .models import Branch, OnlineSale, RestockRequest, StockLevel, StockMovement, StockReservation
+from .models import (
+    Branch,
+    MaterialLevel,
+    MaterialMovement,
+    OnlineSale,
+    RestockRequest,
+    StockLevel,
+    StockMovement,
+    StockReservation,
+)
 
 
 class _Short(Exception):
@@ -33,8 +44,6 @@ class _Short(Exception):
 def available_map(variant_ids) -> dict[int, int | None]:
     """Units a customer could still buy, summed over active branches (stock, capped by each branch's daily online
     quota). None = not counted (always available)."""
-    from maehai.catalog.models import ProductVariant
-
     ids = list(variant_ids)
     tracked = set(ProductVariant.objects.filter(pk__in=ids, track_stock=True).values_list("pk", flat=True))
     levels = list(StockLevel.objects.filter(variant_id__in=tracked, branch__is_active=True))
@@ -202,10 +211,6 @@ def adjust(*, branch: Branch, variant, reason: str, actor: str, quantity: int, n
 @transaction.atomic
 def adjust_material(*, branch: Branch, material, reason: str, quantity, actor: str, note: str = ""):
     """Materials and supplies: waste, consumption ("เบิกใช้") or a stock count. Receipts go through a document."""
-    from decimal import Decimal
-
-    from .models import MaterialLevel, MaterialMovement
-
     R = MaterialMovement.Reason
     if reason not in (R.WASTE, R.CONSUME, R.COUNT):
         raise HttpError(422, "เหตุผลไม่ถูกต้อง")
@@ -246,8 +251,6 @@ def request_restock_alert(variant, line_user_id: str) -> bool:
 def notify_if_restocked(variant) -> int:
     """Message everyone waiting for this variant once it can be bought again. Returns how many were told.
     Called after anything that can raise availability: receiving stock, a count, a cancelled order."""
-    from django.utils import timezone
-
     if not variant.track_stock:
         return 0
     if (available_map([variant.id]).get(variant.id) or 0) <= 0:
@@ -310,8 +313,6 @@ def _number(raw: str | None, label: str, errors: list[str]) -> int | None:
 
 def parse_import(text: str, allowed_branch_codes=None) -> dict:
     """Read and check a stock file without writing anything. Returns the rows with their problems."""
-    from maehai.catalog.models import ProductVariant
-
     if len(text) > IMPORT_MAX_CHARS:
         raise HttpError(422, "ไฟล์ใหญ่เกินไป")
     reader = csv.DictReader(io.StringIO(text.lstrip("﻿")))
@@ -380,8 +381,6 @@ def parse_import(text: str, allowed_branch_codes=None) -> dict:
 @transaction.atomic
 def apply_import(text: str, *, actor: str, allowed_branch_codes=None) -> dict:
     """Write a checked stock file. Refuses the whole file if any row has a problem, so a half-applied file never happens."""
-    from maehai.catalog.models import ProductVariant
-
     parsed = parse_import(text, allowed_branch_codes)
     if parsed["error_count"]:
         raise HttpError(422, f"ไฟล์ยังมี {parsed['error_count']} แถวที่ผิด แก้ก่อนแล้วลองใหม่")
@@ -419,8 +418,6 @@ def apply_import(text: str, *, actor: str, allowed_branch_codes=None) -> dict:
 
 def import_template(allowed_branch_codes=None) -> str:
     """A CSV with every active size at every active branch and today's numbers, ready to fill in."""
-    from maehai.catalog.models import ProductVariant
-
     levels = {(lv.branch_id, lv.variant_id): lv for lv in StockLevel.objects.all()}
     out = io.StringIO()
     w = csv.writer(out)

@@ -3,7 +3,6 @@ from datetime import timedelta
 import pytest
 from django.utils import timezone
 
-from maehai.orders.models import Order
 from maehai.payments.models import Payment
 
 pytestmark = pytest.mark.django_db

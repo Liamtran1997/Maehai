@@ -66,7 +66,7 @@ def test_inactive_product_cannot_be_ordered(place):
 
 
 def test_sunday_rejected(place):
-    from datetime import date, timedelta
+    from datetime import timedelta
 
     d = earliest_fulfillment_date()
     while d.weekday() != 6:

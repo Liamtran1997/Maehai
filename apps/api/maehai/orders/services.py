@@ -1,4 +1,5 @@
 import re
+import secrets
 from collections import Counter
 from datetime import date
 
@@ -181,7 +182,6 @@ def staff_set_status(order: Order, to: str, actor: str, tracking_ref: str = "") 
 def find_by_token(number: str, token: str) -> Order:
     order = Order.objects.select_related("shipping_method").prefetch_related("items", "events", "payments").filter(number=number).first()
     # Constant-ish response: same 404 for unknown number and wrong token.
-    import secrets
     if order is None or not secrets.compare_digest(order.public_token, token):
         raise HttpError(404, "ไม่พบคำสั่งซื้อ")
     return order

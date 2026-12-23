@@ -1,5 +1,6 @@
 """Customer-facing order API. No login: an order is reached with its secret token (or number + phone to get the token)."""
 from ninja import Router
+from ninja.errors import HttpError
 
 from maehai.core import ratelimit
 from maehai.coupons.services import CouponError
@@ -45,8 +46,6 @@ def _create(data):
 @router.post("/lookup", response=TokenOut)
 def lookup(request, data: LookupIn):
     """Find an order by number + the phone used to place it. Same 404 for any mismatch, and guessing is throttled."""
-    from ninja.errors import HttpError
-
     ip = ratelimit.client_ip(request)
     number = data.number.strip().upper()
     ratelimit.hit("lookup_ip", ip)

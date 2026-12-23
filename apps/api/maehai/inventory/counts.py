@@ -12,7 +12,6 @@ Blind counting: the counter does not need the expected figure, the API only show
 from decimal import Decimal
 
 from django.db import transaction
-from django.db.models import F
 from django.utils import timezone
 from ninja.errors import HttpError
 
@@ -71,7 +70,7 @@ def record_counts(doc: Document, *, entries) -> Document:
         try:
             lid = int(e.get("line_id"))
         except (TypeError, ValueError):
-            raise HttpError(422, "รายการไม่ถูกต้อง")
+            raise HttpError(422, "รายการไม่ถูกต้อง") from None
         ln = lines.get(lid)
         if ln is None:
             raise HttpError(422, "ไม่พบรายการนี้ในใบนับ")
@@ -79,7 +78,7 @@ def record_counts(doc: Document, *, entries) -> Document:
         try:
             value = Decimal(raw)
         except Exception:
-            raise HttpError(422, f"{_item_name(ln)}: จำนวนไม่ถูกต้อง")
+            raise HttpError(422, f"{_item_name(ln)}: จำนวนไม่ถูกต้อง") from None
         if not value.is_finite() or value < 0 or value > Decimal(1_000_000):
             raise HttpError(422, f"{_item_name(ln)}: จำนวนต้องอยู่ระหว่าง 0 ถึง 1,000,000")
         if value.quantize(Decimal("0.001")) != value:
@@ -196,7 +195,7 @@ def day_close(*, branch: Branch, sales: list[dict], actor: str, note: str = "") 
         try:
             qty = int(row.get("sold"))
         except (TypeError, ValueError):
-            raise HttpError(422, "จำนวนที่ขายไม่ถูกต้อง")
+            raise HttpError(422, "จำนวนที่ขายไม่ถูกต้อง") from None
         if qty <= 0:
             continue
         v = ProductVariant.objects.select_related("product").filter(sku=sku).first()

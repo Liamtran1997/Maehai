@@ -257,8 +257,6 @@ def _warnings(p: Promotion) -> list[str]:
     """Products this promotion cannot discount because the amount is as big as the price (it would be free)."""
     if p.kind != Promotion.Kind.AMOUNT:
         return []
-    from .models import ProductVariant
-
     qs = ProductVariant.objects.filter(is_active=True, price_satang__lte=p.value).select_related("product")
     if p.scope == Promotion.Scope.PRODUCTS:
         qs = qs.filter(product__in=p.products.all())

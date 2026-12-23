@@ -48,7 +48,7 @@ def _qty(value, *, integer: bool) -> Decimal:
     try:
         d = Decimal(str(value).strip())
     except (InvalidOperation, ValueError):
-        raise HttpError(422, "จำนวนไม่ถูกต้อง")
+        raise HttpError(422, "จำนวนไม่ถูกต้อง") from None
     if not d.is_finite() or d <= 0 or d > MAX_QTY:
         raise HttpError(422, "จำนวนต้องมากกว่า 0 และไม่เกิน 1,000,000")
     if d.quantize(Q3) != d:
@@ -63,7 +63,7 @@ def _received(value, *, sent: Decimal, integer: bool) -> Decimal:
     try:
         d = Decimal(str(value).strip())
     except (InvalidOperation, ValueError):
-        raise HttpError(422, "จำนวนที่รับไม่ถูกต้อง")
+        raise HttpError(422, "จำนวนที่รับไม่ถูกต้อง") from None
     if not d.is_finite() or d < 0 or d > sent:
         raise HttpError(422, f"รับได้ตั้งแต่ 0 ถึง {sent:g}")
     if d.quantize(Q3) != d or (integer and d != d.to_integral_value()):
@@ -261,7 +261,7 @@ def receive_transfer(doc: Document, *, actor: str, lines, substitute_reason: str
         try:
             answers[int(a.get("line_id"))] = a
         except (TypeError, ValueError):
-            raise HttpError(422, "รายการที่ตอบไม่ถูกต้อง")
+            raise HttpError(422, "รายการที่ตอบไม่ถูกต้อง") from None
     if set(answers) != set(by_id):
         raise HttpError(422, "ต้องตอบทุกรายการในใบนี้")
     branch = doc.to_branch
@@ -349,7 +349,7 @@ def receive_return(doc: Document, *, actor: str, lines) -> Document:
         try:
             answers[int(a.get("line_id"))] = a
         except (TypeError, ValueError):
-            raise HttpError(422, "รายการที่ตอบไม่ถูกต้อง")
+            raise HttpError(422, "รายการที่ตอบไม่ถูกต้อง") from None
     if set(answers) != set(by_id):
         raise HttpError(422, "ต้องตอบทุกรายการในใบนี้")
     for lid, ln in by_id.items():

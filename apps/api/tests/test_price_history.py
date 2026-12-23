@@ -1,6 +1,6 @@
 import pytest
 
-from maehai.catalog.models import PriceChange, Product, ProductVariant
+from maehai.catalog.models import PriceChange, Product
 
 pytestmark = pytest.mark.django_db
 JSON = "application/json"

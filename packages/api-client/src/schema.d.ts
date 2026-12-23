@@ -955,7 +955,7 @@ export interface paths {
             cookie?: never;
         };
         /** Branches */
-        get: operations["maehai_inventory_api_branches"];
+        get: operations["maehai_inventory_api_stock_branches"];
         put?: never;
         post?: never;
         delete?: never;
@@ -972,7 +972,7 @@ export interface paths {
             cookie?: never;
         };
         /** Branch Settings */
-        get: operations["maehai_inventory_api_branch_settings"];
+        get: operations["maehai_inventory_api_stock_branch_settings"];
         put?: never;
         post?: never;
         delete?: never;
@@ -993,7 +993,7 @@ export interface paths {
          * Set Line Group
          * @description LINE group that gets this place's warehouse alerts. Empty = the shared staff group.
          */
-        put: operations["maehai_inventory_api_set_line_group"];
+        put: operations["maehai_inventory_api_stock_set_line_group"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1009,7 +1009,7 @@ export interface paths {
             cookie?: never;
         };
         /** Stock */
-        get: operations["maehai_inventory_api_stock"];
+        get: operations["maehai_inventory_api_stock_stock"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1028,7 +1028,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Adjust */
-        post: operations["maehai_inventory_api_adjust"];
+        post: operations["maehai_inventory_api_stock_adjust"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1047,7 +1047,7 @@ export interface paths {
          * Level Settings
          * @description Daily online quota and own low-stock line for one size at one branch.
          */
-        put: operations["maehai_inventory_api_level_settings"];
+        put: operations["maehai_inventory_api_stock_level_settings"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1068,7 +1068,7 @@ export interface paths {
          * Sold Out
          * @description The counter sold the rest: stop online sales for this size at this branch now.
          */
-        post: operations["maehai_inventory_api_sold_out"];
+        post: operations["maehai_inventory_api_stock_sold_out"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1083,7 +1083,7 @@ export interface paths {
             cookie?: never;
         };
         /** Import Template */
-        get: operations["maehai_inventory_api_import_template"];
+        get: operations["maehai_inventory_api_stock_import_template"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1105,7 +1105,7 @@ export interface paths {
          * Import Preview
          * @description Check a stock file and show what would change. Nothing is written.
          */
-        post: operations["maehai_inventory_api_import_preview"];
+        post: operations["maehai_inventory_api_stock_import_preview"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1122,7 +1122,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Import Apply */
-        post: operations["maehai_inventory_api_import_apply"];
+        post: operations["maehai_inventory_api_stock_import_apply"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1139,7 +1139,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Set Tracking */
-        post: operations["maehai_inventory_api_set_tracking"];
+        post: operations["maehai_inventory_api_stock_set_tracking"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1154,7 +1154,7 @@ export interface paths {
             cookie?: never;
         };
         /** Movements */
-        get: operations["maehai_inventory_api_movements"];
+        get: operations["maehai_inventory_api_stock_movements"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1171,10 +1171,10 @@ export interface paths {
             cookie?: never;
         };
         /** Materials */
-        get: operations["maehai_inventory_api_materials"];
+        get: operations["maehai_inventory_api_materials_materials"];
         put?: never;
         /** Create Material */
-        post: operations["maehai_inventory_api_create_material"];
+        post: operations["maehai_inventory_api_materials_create_material"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1189,7 +1189,7 @@ export interface paths {
             cookie?: never;
         };
         /** Materials Stock */
-        get: operations["maehai_inventory_api_materials_stock"];
+        get: operations["maehai_inventory_api_materials_materials_stock"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1208,7 +1208,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Adjust Material */
-        post: operations["maehai_inventory_api_adjust_material"];
+        post: operations["maehai_inventory_api_materials_adjust_material"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1224,7 +1224,7 @@ export interface paths {
         };
         get?: never;
         /** Update Material */
-        put: operations["maehai_inventory_api_update_material"];
+        put: operations["maehai_inventory_api_materials_update_material"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1240,10 +1240,10 @@ export interface paths {
             cookie?: never;
         };
         /** Sources */
-        get: operations["maehai_inventory_api_sources"];
+        get: operations["maehai_inventory_api_materials_sources"];
         put?: never;
         /** Create Source */
-        post: operations["maehai_inventory_api_create_source"];
+        post: operations["maehai_inventory_api_materials_create_source"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1259,7 +1259,7 @@ export interface paths {
         };
         get?: never;
         /** Update Source */
-        put: operations["maehai_inventory_api_update_source"];
+        put: operations["maehai_inventory_api_materials_update_source"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1275,7 +1275,7 @@ export interface paths {
             cookie?: never;
         };
         /** List Documents */
-        get: operations["maehai_inventory_api_list_documents"];
+        get: operations["maehai_inventory_api_documents_list_documents"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1294,7 +1294,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Create Receipt */
-        post: operations["maehai_inventory_api_create_receipt"];
+        post: operations["maehai_inventory_api_documents_create_receipt"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1311,7 +1311,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Create Transfer */
-        post: operations["maehai_inventory_api_create_transfer"];
+        post: operations["maehai_inventory_api_documents_create_transfer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1328,7 +1328,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Cancel Transfer */
-        post: operations["maehai_inventory_api_cancel_transfer"];
+        post: operations["maehai_inventory_api_documents_cancel_transfer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1345,7 +1345,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Receive Transfer */
-        post: operations["maehai_inventory_api_receive_transfer"];
+        post: operations["maehai_inventory_api_documents_receive_transfer"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1362,7 +1362,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Create Store Return */
-        post: operations["maehai_inventory_api_create_store_return"];
+        post: operations["maehai_inventory_api_documents_create_store_return"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1379,7 +1379,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Receive Return */
-        post: operations["maehai_inventory_api_receive_return"];
+        post: operations["maehai_inventory_api_documents_receive_return"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1394,7 +1394,7 @@ export interface paths {
             cookie?: never;
         };
         /** Get Document */
-        get: operations["maehai_inventory_api_get_document"];
+        get: operations["maehai_inventory_api_documents_get_document"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1413,7 +1413,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Start Count */
-        post: operations["maehai_inventory_api_start_count"];
+        post: operations["maehai_inventory_api_counts_start_count"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1429,7 +1429,7 @@ export interface paths {
         };
         get?: never;
         /** Record Counts */
-        put: operations["maehai_inventory_api_record_counts"];
+        put: operations["maehai_inventory_api_counts_record_counts"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1447,7 +1447,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Submit Count */
-        post: operations["maehai_inventory_api_submit_count"];
+        post: operations["maehai_inventory_api_counts_submit_count"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1464,7 +1464,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Approve Count */
-        post: operations["maehai_inventory_api_approve_count"];
+        post: operations["maehai_inventory_api_counts_approve_count"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1481,7 +1481,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Reject Count */
-        post: operations["maehai_inventory_api_reject_count"];
+        post: operations["maehai_inventory_api_counts_reject_count"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1498,7 +1498,7 @@ export interface paths {
         get?: never;
         put?: never;
         /** Cancel Count */
-        post: operations["maehai_inventory_api_cancel_count"];
+        post: operations["maehai_inventory_api_counts_cancel_count"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1518,7 +1518,7 @@ export interface paths {
          * Day Close
          * @description Counter sales for the day, taken off the shelf at this branch.
          */
-        post: operations["maehai_inventory_api_day_close"];
+        post: operations["maehai_inventory_api_counts_day_close"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1533,7 +1533,7 @@ export interface paths {
             cookie?: never;
         };
         /** Reconcile Report */
-        get: operations["maehai_inventory_api_reconcile_report"];
+        get: operations["maehai_inventory_api_reports_reconcile_report"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5364,7 +5364,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_branches: {
+    maehai_inventory_api_stock_branches: {
         parameters: {
             query?: never;
             header?: never;
@@ -5384,7 +5384,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_branch_settings: {
+    maehai_inventory_api_stock_branch_settings: {
         parameters: {
             query?: never;
             header?: never;
@@ -5404,7 +5404,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_set_line_group: {
+    maehai_inventory_api_stock_set_line_group: {
         parameters: {
             query?: never;
             header?: never;
@@ -5430,7 +5430,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_stock: {
+    maehai_inventory_api_stock_stock: {
         parameters: {
             query?: {
                 q?: string | null;
@@ -5453,7 +5453,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_adjust: {
+    maehai_inventory_api_stock_adjust: {
         parameters: {
             query?: never;
             header?: never;
@@ -5477,7 +5477,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_level_settings: {
+    maehai_inventory_api_stock_level_settings: {
         parameters: {
             query?: never;
             header?: never;
@@ -5501,7 +5501,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_sold_out: {
+    maehai_inventory_api_stock_sold_out: {
         parameters: {
             query?: never;
             header?: never;
@@ -5525,7 +5525,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_import_template: {
+    maehai_inventory_api_stock_import_template: {
         parameters: {
             query?: never;
             header?: never;
@@ -5545,7 +5545,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_import_preview: {
+    maehai_inventory_api_stock_import_preview: {
         parameters: {
             query?: never;
             header?: never;
@@ -5569,7 +5569,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_import_apply: {
+    maehai_inventory_api_stock_import_apply: {
         parameters: {
             query?: never;
             header?: never;
@@ -5593,7 +5593,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_set_tracking: {
+    maehai_inventory_api_stock_set_tracking: {
         parameters: {
             query?: never;
             header?: never;
@@ -5619,7 +5619,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_movements: {
+    maehai_inventory_api_stock_movements: {
         parameters: {
             query?: {
                 sku?: string | null;
@@ -5643,7 +5643,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_materials: {
+    maehai_inventory_api_materials_materials: {
         parameters: {
             query?: {
                 include_inactive?: boolean;
@@ -5665,7 +5665,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_create_material: {
+    maehai_inventory_api_materials_create_material: {
         parameters: {
             query?: never;
             header?: never;
@@ -5689,7 +5689,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_materials_stock: {
+    maehai_inventory_api_materials_materials_stock: {
         parameters: {
             query?: never;
             header?: never;
@@ -5709,7 +5709,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_adjust_material: {
+    maehai_inventory_api_materials_adjust_material: {
         parameters: {
             query?: never;
             header?: never;
@@ -5733,7 +5733,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_update_material: {
+    maehai_inventory_api_materials_update_material: {
         parameters: {
             query?: never;
             header?: never;
@@ -5759,7 +5759,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_sources: {
+    maehai_inventory_api_materials_sources: {
         parameters: {
             query?: {
                 include_hidden?: boolean;
@@ -5781,7 +5781,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_create_source: {
+    maehai_inventory_api_materials_create_source: {
         parameters: {
             query?: never;
             header?: never;
@@ -5805,7 +5805,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_update_source: {
+    maehai_inventory_api_materials_update_source: {
         parameters: {
             query?: never;
             header?: never;
@@ -5831,7 +5831,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_list_documents: {
+    maehai_inventory_api_documents_list_documents: {
         parameters: {
             query?: {
                 kind?: string | null;
@@ -5856,7 +5856,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_create_receipt: {
+    maehai_inventory_api_documents_create_receipt: {
         parameters: {
             query?: never;
             header?: never;
@@ -5880,7 +5880,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_create_transfer: {
+    maehai_inventory_api_documents_create_transfer: {
         parameters: {
             query?: never;
             header?: never;
@@ -5904,7 +5904,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_cancel_transfer: {
+    maehai_inventory_api_documents_cancel_transfer: {
         parameters: {
             query?: never;
             header?: never;
@@ -5930,7 +5930,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_receive_transfer: {
+    maehai_inventory_api_documents_receive_transfer: {
         parameters: {
             query?: never;
             header?: never;
@@ -5956,7 +5956,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_create_store_return: {
+    maehai_inventory_api_documents_create_store_return: {
         parameters: {
             query?: never;
             header?: never;
@@ -5980,7 +5980,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_receive_return: {
+    maehai_inventory_api_documents_receive_return: {
         parameters: {
             query?: never;
             header?: never;
@@ -6006,7 +6006,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_get_document: {
+    maehai_inventory_api_documents_get_document: {
         parameters: {
             query?: never;
             header?: never;
@@ -6028,7 +6028,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_start_count: {
+    maehai_inventory_api_counts_start_count: {
         parameters: {
             query?: never;
             header?: never;
@@ -6052,7 +6052,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_record_counts: {
+    maehai_inventory_api_counts_record_counts: {
         parameters: {
             query?: never;
             header?: never;
@@ -6078,7 +6078,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_submit_count: {
+    maehai_inventory_api_counts_submit_count: {
         parameters: {
             query?: never;
             header?: never;
@@ -6100,7 +6100,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_approve_count: {
+    maehai_inventory_api_counts_approve_count: {
         parameters: {
             query?: never;
             header?: never;
@@ -6122,7 +6122,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_reject_count: {
+    maehai_inventory_api_counts_reject_count: {
         parameters: {
             query?: never;
             header?: never;
@@ -6148,7 +6148,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_cancel_count: {
+    maehai_inventory_api_counts_cancel_count: {
         parameters: {
             query?: never;
             header?: never;
@@ -6170,7 +6170,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_day_close: {
+    maehai_inventory_api_counts_day_close: {
         parameters: {
             query?: never;
             header?: never;
@@ -6194,7 +6194,7 @@ export interface operations {
             };
         };
     };
-    maehai_inventory_api_reconcile_report: {
+    maehai_inventory_api_reports_reconcile_report: {
         parameters: {
             query: {
                 branch: string;

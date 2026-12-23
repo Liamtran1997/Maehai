@@ -3,11 +3,14 @@ from django.db.models import Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 from ninja import Router
+from ninja.errors import HttpError
 from ninja.pagination import LimitOffsetPagination, paginate
 
 from maehai.core.auth import requires
 from maehai.core.models import audit
 from maehai.core.permissions import check, has
+from maehai.inventory import services as stock
+from maehai.inventory.models import Branch
 from maehai.payments import services as payment_services
 from maehai.payments.models import Payment
 
@@ -35,8 +38,6 @@ def list_orders(request, status: str | None = None, q: str | None = None):
 
 
 def order_out_summary(o: Order) -> dict:
-    from .models import OrderStatus
-
     return {"number": o.number, "status": o.status, "status_label": OrderStatus(o.status).label,
             "customer_name": o.customer_name, "phone": o.phone, "shipping_method": o.shipping_method,
             "requested_date": o.requested_date, "total_satang": o.total_satang, "created_at": o.created_at}
@@ -83,12 +84,6 @@ def reject_payment(request, payment_id: int, data: RejectIn):
 @router.post("/orders/{number}/branch", response=OrderOut, auth=requires("orders.fulfil"))
 def set_branch(request, number: str, data: BranchIn):
     """Choose which branch's stock fills a delivery order. Pickup orders always use the branch the customer picked."""
-    from ninja.errors import HttpError
-
-    from maehai.inventory import services as stock
-    from maehai.inventory.models import Branch
-    from .models import OrderStatus
-
     order = get_object_or_404(Order, number=number)
     if order.shipping_method.branch_id:
         raise HttpError(409, "ออเดอร์รับที่ร้านเปลี่ยนสาขาไม่ได้")

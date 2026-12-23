@@ -64,12 +64,13 @@ def test_matrix_every_role_against_every_admin_endpoint():
     for method, path, auths in admin_operations():
         perm = auths[0].perm
         url = concrete(path)
-        call = lambda c: getattr(c, method.lower())(url, **({"data": "{}", "content_type": JSON} if method in ("POST", "PUT") else {}))
-        if call(anon).status_code != 401:
+        body = {"data": "{}", "content_type": JSON} if method in ("POST", "PUT") else {}
+        send = method.lower()
+        if getattr(anon, send)(url, **body).status_code != 401:
             problems.append(f"anonymous {method} {path} was not 401")
         for role, client in clients.items():
             allowed = perm is None or perm in ROLES[role]["permissions"]
-            code = call(client).status_code
+            code = getattr(client, send)(url, **body).status_code
             if allowed and code in (401, 403):
                 problems.append(f"{role} should be allowed {method} {path} ({perm}) but got {code}")
             if not allowed and code != 403:

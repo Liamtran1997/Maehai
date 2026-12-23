@@ -1,3 +1,4 @@
+from django.conf import settings
 from ninja import Router, Schema
 
 from .models import ShippingMethod
@@ -27,6 +28,4 @@ def list_methods(request):
 
 @router.get("/schedule", response=ScheduleOut)
 def schedule(request):
-    from django.conf import settings
-
     return {"earliest_date": earliest_fulfillment_date().isoformat(), "cutoff_hour": settings.ORDER_CUTOFF_HOUR}
