@@ -72,8 +72,6 @@ export const REFUSE = [
   { v: "missing", l: "ขาด (หายระหว่างทาง)" },
 ];
 
-export const today = () => new Date().toISOString().slice(0, 10);
-
 export type StockRow = { sku: string; product_name: string; variant_label: string; track_stock: boolean };
 
 export type MatRow = { code: string; name: string; kind: string; kind_label: string; unit: string; low_stock_threshold: string | null; note: string; is_active: boolean; in_use: boolean };

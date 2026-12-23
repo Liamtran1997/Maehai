@@ -4,6 +4,7 @@ Mới nhất ở trên. Mỗi dòng: thay đổi gì, kèm link spec hoặc ghi 
 Các mục trước 23/12/2026 được tóm tắt lại từ git, bắt đầu từ 13/10/2026; cũ hơn thì xem `git log`.
 
 ## 23/12/2026
+- Kho: báo cáo mở đúng ngày hôm nay theo giờ Thái (trước đây từ 0 đến 7 giờ sáng ra ngày hôm trước); ô mã vật tư báo mã sai ngay trên trình duyệt ([ghi chú](notes/2026-12-23-review-va-refactor.md)).
 - Tài liệu: thêm chỗ lưu kế hoạch, ghi chú và nhật ký này ([ghi chú](notes/2026-12-23-cau-truc-tai-lieu.md)).
 
 ## 20/10/2026

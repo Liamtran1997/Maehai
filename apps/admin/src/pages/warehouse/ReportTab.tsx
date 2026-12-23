@@ -2,7 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { ErrorNotice } from "../../components/Notice";
 import { api, unwrap } from "../../lib/api";
-import { today, useBranches } from "./shared";
+import { today } from "../../lib/datetime";
+import { useBranches } from "./shared";
 
 export function ReportTab() {
   const branches = useBranches();

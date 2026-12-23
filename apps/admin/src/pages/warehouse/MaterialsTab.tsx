@@ -45,7 +45,7 @@ export function MaterialsTab() {
           <form className="apanel" onSubmit={onSubmit}>
             <div className="apanel-head"><h2>{editing ? "แก้ไขรายการ" : "เพิ่มวัตถุดิบหรือวัสดุ"}</h2>{editing && <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setEditing(null)}>ยกเลิก</button>}</div>
             <div className="mh-field"><label className="mh-label" htmlFor="mn">ชื่อ</label><input className="mh-input" id="mn" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></div>
-            {!editing && <div className="mh-field"><label className="mh-label" htmlFor="mc">รหัส (a-z ตัวเลข ขีดกลาง)</label><input className="mh-input" id="mc" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toLowerCase() })} required pattern="[a-z0-9][a-z0-9-]+" /></div>}
+            {!editing && <div className="mh-field"><label className="mh-label" htmlFor="mc">รหัส (a-z ตัวเลข ขีดกลาง)</label><input className="mh-input" id="mc" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toLowerCase() })} required pattern="[a-z0-9][a-z0-9\-]+" /></div>}
             <div className="form-grid">
               <div className="mh-field"><label className="mh-label" htmlFor="mk">ประเภท</label>
                 <select className="mh-select" id="mk" value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}>
