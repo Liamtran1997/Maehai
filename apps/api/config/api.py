@@ -1,6 +1,8 @@
 """Single Ninja API. Each domain app exposes a `router` that is mounted here."""
 from ninja import NinjaAPI
+from ninja.errors import HttpError
 
+from maehai.core.i18n import tr
 from maehai.core.ratelimit import MESSAGE, RateLimited
 
 api = NinjaAPI(title="Maehai API", version="0.1.0")
@@ -8,9 +10,16 @@ api = NinjaAPI(title="Maehai API", version="0.1.0")
 
 @api.exception_handler(RateLimited)
 def on_rate_limited(request, exc: RateLimited):
-    response = api.create_response(request, {"detail": MESSAGE, "retry_after": exc.retry_after}, status=429)
+    response = api.create_response(request, {"detail": tr(MESSAGE), "retry_after": exc.retry_after}, status=429)
     response["Retry-After"] = str(exc.retry_after)
     return response
+
+
+@api.exception_handler(HttpError)
+def on_http_error(request, exc: HttpError):
+    """Every plain error message is translated here, so the code that raises it only knows the Thai text.
+    Messages with values in them are built with tr() where they are raised."""
+    return api.create_response(request, {"detail": tr(str(exc))}, status=exc.status_code)
 
 
 @api.get("/health", tags=["system"])

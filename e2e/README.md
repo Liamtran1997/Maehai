@@ -18,6 +18,7 @@ pnpm --filter @maehai/e2e test
 Test gồm:
 - **shop.spec.ts**: trang chủ, danh mục, chi tiết sản phẩm, trang chính sách, không tràn ngang trên điện thoại.
 - **flow.spec.ts**: khách thêm vào giỏ, checkout (bắt buộc đồng ý điều khoản), nhận QR, tải slip; chủ tiệm đăng nhập và xác nhận thanh toán; khách thấy đã thanh toán.
+- **english.spec.ts**: mặc định tiếng Thái, đổi ngôn ngữ, đặt đơn trọn luồng bằng tiếng Anh.
 - **staff.spec.ts**: quyền theo vị trí (chủ, kho), đổi mật khẩu tạm bắt buộc, báo lỗi đăng nhập bằng tiếng Thái.
 
 Khi test lỗi, ảnh chụp và trace nằm trong `e2e/test-results/`.

@@ -1,6 +1,8 @@
 from django.conf import settings
 from ninja import Router, Schema
 
+from maehai.core.i18n import localized
+
 from .models import ShippingMethod
 from .schedule import earliest_fulfillment_date
 
@@ -23,7 +25,9 @@ class ScheduleOut(Schema):
 
 @router.get("/methods", response=list[ShippingMethodOut])
 def list_methods(request):
-    return ShippingMethod.objects.filter(is_active=True)
+    return [{"code": m.code, "name": localized(m, "name"), "kind": m.kind, "description": localized(m, "description"),
+             "requires_address": m.requires_address, "fee_is_quoted": m.fee_is_quoted}
+            for m in ShippingMethod.objects.filter(is_active=True)]
 
 
 @router.get("/schedule", response=ScheduleOut)

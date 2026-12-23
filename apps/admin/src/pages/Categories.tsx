@@ -4,8 +4,8 @@ import { ErrorNotice } from "../components/Notice";
 import { api, unwrap, type AdminCategory } from "../lib/api";
 import { useAuth } from "../lib/auth";
 
-type Form = { id?: number; name: string; slug: string; sort_order: number; is_active: boolean };
-const blank: Form = { name: "", slug: "", sort_order: 0, is_active: true };
+type Form = { id?: number; name: string; name_en: string; slug: string; sort_order: number; is_active: boolean };
+const blank: Form = { name: "", name_en: "", slug: "", sort_order: 0, is_active: true };
 
 export function Categories() {
   const qc = useQueryClient();
@@ -17,7 +17,7 @@ export function Categories() {
 
   const save = useMutation({
     mutationFn: async (f: Form) => {
-      const body = { name: f.name.trim(), slug: f.slug.trim(), sort_order: f.sort_order, is_active: f.is_active };
+      const body = { name: f.name.trim(), name_en: f.name_en.trim(), slug: f.slug.trim(), sort_order: f.sort_order, is_active: f.is_active };
       if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(body.slug)) throw new Error("slug ใช้ตัวอักษรอังกฤษพิมพ์เล็ก ตัวเลข และขีดกลางเท่านั้น");
       return f.id
         ? unwrap(await api.PUT("/api/admin/catalog/categories/{category_id}", { params: { path: { category_id: f.id } }, body }))
@@ -26,7 +26,7 @@ export function Categories() {
     onSuccess: () => { setForm(null); refresh(); },
   });
   const toggle = useMutation({
-    mutationFn: async (c: AdminCategory) => unwrap(await api.PUT("/api/admin/catalog/categories/{category_id}", { params: { path: { category_id: c.id } }, body: { name: c.name, slug: c.slug, sort_order: c.sort_order, is_active: !c.is_active } })),
+    mutationFn: async (c: AdminCategory) => unwrap(await api.PUT("/api/admin/catalog/categories/{category_id}", { params: { path: { category_id: c.id } }, body: { name: c.name, name_en: c.name_en, slug: c.slug, sort_order: c.sort_order, is_active: !c.is_active } })),
     onSuccess: refresh,
   });
   const remove = useMutation({
@@ -74,6 +74,7 @@ export function Categories() {
             <form className="apanel" onSubmit={onSubmit}>
               <div className="apanel-head"><h2>{form.id ? "แก้ไขหมวดหมู่" : "เพิ่มหมวดหมู่"}</h2><button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setForm(null)}>ปิด</button></div>
               <div className="mh-field"><label className="mh-label" htmlFor="cn">ชื่อหมวดหมู่</label><input className="mh-input" id="cn" required maxLength={100} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
+              <div className="mh-field"><label className="mh-label" htmlFor="cne">ชื่อภาษาอังกฤษ (ถ้ามี)</label><input className="mh-input" id="cne" lang="en" maxLength={100} value={form.name_en} onChange={(e) => setForm({ ...form, name_en: e.target.value })} /></div>
               <div className="mh-field"><label className="mh-label" htmlFor="cs">slug</label><input className="mh-input" id="cs" required maxLength={50} placeholder="gifts" value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} /><span className="mh-help">ใช้ในลิงก์ /products?category=… เปลี่ยนแล้วลิงก์เดิมจะใช้ไม่ได้</span></div>
               <div className="mh-field"><label className="mh-label" htmlFor="co">ลำดับการแสดง</label><input className="mh-input num" id="co" inputMode="numeric" value={form.sort_order} onChange={(e) => setForm({ ...form, sort_order: Math.max(0, parseInt(e.target.value || "0", 10) || 0) })} /></div>
               <label className="mh-row" style={{ gap: 8 }}><input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} style={{ width: 20, height: 20, accentColor: "var(--leaf)" }} /> แสดงบนหน้าร้าน</label>

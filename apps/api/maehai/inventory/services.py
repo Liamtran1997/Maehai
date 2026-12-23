@@ -22,6 +22,7 @@ from django.utils import timezone
 from ninja.errors import HttpError
 
 from maehai.catalog.models import ProductVariant
+from maehai.core.i18n import localized, tr
 from maehai.notifications import events as notify
 
 from .models import (
@@ -79,7 +80,8 @@ def _try_reserve(order, lines, branch) -> list[str]:
                     if have:
                         sold = OnlineSale.objects.filter(level=have, day=today).values_list("units", flat=True).first() or 0
                         left = have.online_available(sold)
-                    shortages.append(f"{variant.product.name} ({variant.label}) เหลือ {left}")
+                    shortages.append(tr("{name} ({size}) เหลือ {left}", name=localized(variant.product, "name"),
+                                        size=localized(variant, "label"), left=left))
                     continue
                 StockReservation.objects.create(order=order, variant=variant, branch=branch, quantity=qty, quota_day=quota_day)
             if shortages:
@@ -109,7 +111,7 @@ def reserve_for_order(order, lines, method) -> Branch | None:
                     refresh_low_alert(b, variant, decreased=True)
             return b
         first_shortages = first_shortages or shortages
-    raise HttpError(409, "สินค้าไม่พอสำหรับคำสั่งซื้อนี้: " + ", ".join(first_shortages))
+    raise HttpError(409, tr("สินค้าไม่พอสำหรับคำสั่งซื้อนี้: {items}", items=", ".join(first_shortages)))
 
 
 def refresh_low_alert(branch, variant, *, decreased: bool) -> None:

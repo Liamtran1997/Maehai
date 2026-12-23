@@ -777,7 +777,7 @@ export interface paths {
         /**
          * Campaign Go
          * @description The hero button. Counts one press for a campaign that is live now, then sends the customer on.
-         *     No cookies and no personal data: only the count goes up.
+         *     No cookies and no personal data: only the count goes up. A link cannot send X-Language, so the English shop adds ?lang=en.
          */
         get: operations["maehai_cms_api_campaign_go"];
         put?: never;
@@ -2093,7 +2093,7 @@ export interface components {
             /** Storage Note */
             storage_note: string;
             /** Variants */
-            variants: components["schemas"]["VariantOut"][];
+            variants: components["schemas"]["AdminVariantOut"][];
             /**
              * Images
              * @default []
@@ -2110,6 +2110,37 @@ export interface components {
             sort_order: number;
             /** Name En */
             name_en: string;
+            /** Subtitle En */
+            subtitle_en: string;
+            /** Description En */
+            description_en: string;
+            /** Ingredients En */
+            ingredients_en: string;
+            /** Storage Note En */
+            storage_note_en: string;
+        };
+        /** AdminVariantOut */
+        AdminVariantOut: {
+            /** Id */
+            id: number;
+            /** Label */
+            label: string;
+            /** Sku */
+            sku: string;
+            /** Price Satang */
+            price_satang: number;
+            /** Original Price Satang */
+            original_price_satang?: number | null;
+            /** Promotion Label */
+            promotion_label?: string | null;
+            /** Weight Grams */
+            weight_grams: number | null;
+            /** Available */
+            available?: number | null;
+            /** Restock Alert Url */
+            restock_alert_url?: string | null;
+            /** Label En */
+            label_en: string;
         };
         /** ProductIn */
         ProductIn: {
@@ -2130,15 +2161,30 @@ export interface components {
              */
             subtitle: string;
             /**
+             * Subtitle En
+             * @default
+             */
+            subtitle_en: string;
+            /**
              * Description
              * @default
              */
             description: string;
             /**
+             * Description En
+             * @default
+             */
+            description_en: string;
+            /**
              * Ingredients
              * @default
              */
             ingredients: string;
+            /**
+             * Ingredients En
+             * @default
+             */
+            ingredients_en: string;
             /**
              * Bands
              * @default []
@@ -2159,6 +2205,11 @@ export interface components {
              * @default
              */
             storage_note: string;
+            /**
+             * Storage Note En
+             * @default
+             */
+            storage_note_en: string;
             /**
              * Is Active
              * @default true
@@ -2181,6 +2232,11 @@ export interface components {
         VariantIn: {
             /** Label */
             label: string;
+            /**
+             * Label En
+             * @default
+             */
+            label_en: string;
             /** Sku */
             sku: string;
             /** Price Satang */
@@ -2222,6 +2278,8 @@ export interface components {
             id: number;
             /** Name */
             name: string;
+            /** Name En */
+            name_en: string;
             /** Slug */
             slug: string;
             /** Sort Order */
@@ -2235,6 +2293,11 @@ export interface components {
         CategoryIn: {
             /** Name */
             name: string;
+            /**
+             * Name En
+             * @default
+             */
+            name_en: string;
             /** Slug */
             slug: string;
             /**
@@ -2254,6 +2317,8 @@ export interface components {
             id: number;
             /** Name */
             name: string;
+            /** Name En */
+            name_en: string;
             /** Kind */
             kind: string;
             /** Value */
@@ -2284,6 +2349,11 @@ export interface components {
         PromotionIn: {
             /** Name */
             name: string;
+            /**
+             * Name En
+             * @default
+             */
+            name_en: string;
             /** Kind */
             kind: string;
             /** Value */
@@ -2462,20 +2532,30 @@ export interface components {
             hero_video_mobile_url: string | null;
             /** Hero Title */
             hero_title: string;
+            /** Hero Title En */
+            hero_title_en: string;
             /** Hero Subtitle */
             hero_subtitle: string;
+            /** Hero Subtitle En */
+            hero_subtitle_en: string;
             /** Hero Cta Label */
             hero_cta_label: string;
+            /** Hero Cta Label En */
+            hero_cta_label_en: string;
             /** Hero Cta Url */
             hero_cta_url: string;
             /** Bar Enabled */
             bar_enabled: boolean;
             /** Bar Text */
             bar_text: string;
+            /** Bar Text En */
+            bar_text_en: string;
             /** Bar Url */
             bar_url: string;
             /** Collection Title */
             collection_title: string;
+            /** Collection Title En */
+            collection_title_en: string;
             /** Products */
             products: components["schemas"]["ProductRef"][];
             /** Created By */
@@ -2532,15 +2612,30 @@ export interface components {
              */
             hero_title: string;
             /**
+             * Hero Title En
+             * @default
+             */
+            hero_title_en: string;
+            /**
              * Hero Subtitle
              * @default
              */
             hero_subtitle: string;
             /**
+             * Hero Subtitle En
+             * @default
+             */
+            hero_subtitle_en: string;
+            /**
              * Hero Cta Label
              * @default
              */
             hero_cta_label: string;
+            /**
+             * Hero Cta Label En
+             * @default
+             */
+            hero_cta_label_en: string;
             /**
              * Hero Cta Url
              * @default
@@ -2557,6 +2652,11 @@ export interface components {
              */
             bar_text: string;
             /**
+             * Bar Text En
+             * @default
+             */
+            bar_text_en: string;
+            /**
              * Bar Url
              * @default
              */
@@ -2566,6 +2666,11 @@ export interface components {
              * @default
              */
             collection_title: string;
+            /**
+             * Collection Title En
+             * @default
+             */
+            collection_title_en: string;
             /**
              * Product Ids
              * @default []
@@ -5134,7 +5239,9 @@ export interface operations {
     };
     maehai_cms_api_campaign_go: {
         parameters: {
-            query?: never;
+            query?: {
+                lang?: string;
+            };
             header?: never;
             path: {
                 campaign_id: number;

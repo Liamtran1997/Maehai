@@ -20,3 +20,8 @@ def vat_included(total_satang: int) -> int:
 
 def format_thb(satang: int) -> str:
     return f"฿{satang / SATANG_PER_BAHT:,.2f}"
+
+
+def format_thb_short(satang: int) -> str:
+    """Like format_thb, without ".00" on whole baht."""
+    return f"฿{satang / SATANG_PER_BAHT:,.0f}" if satang % SATANG_PER_BAHT == 0 else format_thb(satang)

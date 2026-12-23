@@ -1,10 +1,19 @@
-import { LegalPage, LegalSection } from "../../components/LegalPage";
+import { LegalPage, LegalSection } from "../../../components/LegalPage";
+import type { Lang } from "../../../i18n";
+import { pageMeta } from "../../../i18n/meta";
+import { ui } from "../../../i18n/ui";
 
-export const metadata = { title: "นโยบายความเป็นส่วนตัว | ร้านหมูยอแม่ฮาย" };
+type Props = { params: Promise<{ lang: Lang }> };
 
-export default function Privacy() {
+export async function generateMetadata({ params }: Props) {
+  const { lang } = await params;
+  return pageMeta(lang, "/privacy", ui(lang).privacy);
+}
+
+export default async function Privacy({ params }: Props) {
+  const { lang } = await params;
   return (
-    <LegalPage title="นโยบายความเป็นส่วนตัว" updated="[ระบุวันที่]" current="privacy">
+    <LegalPage lang={lang} title={ui(lang).privacy} updated="[ระบุวันที่]" current="privacy">
       <p>ร้านหมูยอแม่ฮาย (“ร้าน”) ให้ความสำคัญกับข้อมูลส่วนบุคคลของคุณ และปฏิบัติตามพระราชบัญญัติคุ้มครองข้อมูลส่วนบุคคล พ.ศ. 2562 (PDPA) นโยบายนี้อธิบายว่าเราเก็บอะไร ใช้ทำไม และคุณมีสิทธิ์อะไรบ้าง</p>
       <LegalSection id="s1" title="1. ผู้ควบคุมข้อมูล">
         <p>[ระบุ: ชื่อผู้ประกอบการหรือบริษัท] · ที่อยู่ [ระบุ] · โทร 081-878-5474 · LINE @maehai</p>

@@ -1,10 +1,19 @@
-import { LegalPage, LegalSection } from "../../components/LegalPage";
+import { LegalPage, LegalSection } from "../../../components/LegalPage";
+import { to, type Lang } from "../../../i18n";
+import { pageMeta } from "../../../i18n/meta";
+import { ui } from "../../../i18n/ui";
 
-export const metadata = { title: "เงื่อนไขการสั่งซื้อ | ร้านหมูยอแม่ฮาย" };
+type Props = { params: Promise<{ lang: Lang }> };
 
-export default function Terms() {
+export async function generateMetadata({ params }: Props) {
+  const { lang } = await params;
+  return pageMeta(lang, "/terms", ui(lang).terms);
+}
+
+export default async function Terms({ params }: Props) {
+  const { lang } = await params;
   return (
-    <LegalPage title="เงื่อนไขการสั่งซื้อ" updated="[ระบุวันที่]" current="terms">
+    <LegalPage lang={lang} title={ui(lang).terms} updated="[ระบุวันที่]" current="terms">
       <LegalSection id="s1" title="1. การสั่งซื้อ">
         <ul>
           <li>สั่งซื้อผ่านเว็บไซต์ได้ถึง 13:00 น. ของวันก่อนวันรับสินค้า คำสั่งซื้อหลัง 13:00 น. จะนับเป็นวันถัดไป</li>
@@ -48,7 +57,7 @@ export default function Terms() {
       </LegalSection>
 
       <LegalSection id="s8" title="8. ข้อมูลส่วนบุคคล">
-        <p>การใช้ข้อมูลส่วนบุคคลเป็นไปตาม <a href="/privacy" className="bold">นโยบายความเป็นส่วนตัว</a></p>
+        <p>การใช้ข้อมูลส่วนบุคคลเป็นไปตาม <a href={to(lang, "/privacy")} className="bold">นโยบายความเป็นส่วนตัว</a></p>
       </LegalSection>
 
       <LegalSection id="s9" title="9. กฎหมายที่ใช้บังคับ">

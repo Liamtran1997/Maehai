@@ -10,7 +10,7 @@ Phạm vi: trang quản trị (`/admin`) và cách thông tin hiện ra ở webs
 | Trường | Bắt buộc | Quy tắc | Hiện ở shop |
 |---|---|---|---|
 | Tên (tiếng Thái) | Có | ≤150 ký tự | Tên sản phẩm |
-| Tên tiếng Anh | Không | ≤150 ký tự | Chưa dùng (dành cho bản tiếng Anh) |
+| Tên tiếng Anh, mô tả ngắn, mô tả, thành phần, bảo quản, tên cỡ bằng tiếng Anh | Không | như bản tiếng Thái | Bản tiếng Anh của shop; trống thì hiện tiếng Thái ([english.md](english.md)) |
 | slug | Có | `a-z`, `0-9`, `-`; duy nhất | Đường dẫn `/products/<slug>`. Đổi slug làm link cũ hỏng |
 | Danh mục | Có | Một danh mục | Bộ lọc và breadcrumb |
 | Ảnh | Không | Tối đa 10 ảnh mỗi sản phẩm. JPG/PNG/WebP, ≤5 MB mỗi ảnh, kiểm tra đúng là ảnh thật. Thêm nhiều ảnh cùng lúc, đổi thứ tự bằng ‹ ›, xóa từng ảnh | Ảnh đầu tiên là ảnh chính (lưới sản phẩm). Trang chi tiết có thư viện ảnh với ảnh nhỏ bên dưới. Thiếu ảnh thì hiện hình cây หมูยอ vẽ sẵn |
@@ -104,6 +104,6 @@ Xếp theo mức ưu tiên đề xuất:
 3. ~~Lịch sử đổi giá~~ (đã làm: mọi lần đổi giá ghi lại giá cũ, giá mới, người đổi, thời điểm)
 4. **Giới hạn số lượng mua** mỗi đơn cho hàng khuyến mãi.
 5. **SEO**: tiêu đề và mô tả riêng cho từng trang sản phẩm, ảnh chia sẻ mạng xã hội.
-6. **Nội dung tiếng Anh** cho shop (đã có tên tiếng Anh, chưa có giao diện).
+6. ~~Nội dung tiếng Anh cho shop~~: đã làm, xem [english.md](english.md).
 7. ~~Báo cáo hiệu quả khuyến mãi~~ (đã làm: báo cáo “รายงานโปรโมชัน”)
 8. **Phân quyền nhân viên**: hiện mọi nhân viên đều sửa được giá và khuyến mãi. Nên tách quyền "chủ tiệm" và "nhân viên bán hàng".

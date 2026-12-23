@@ -56,6 +56,7 @@ class ProductOut(ProductListOut):
 
 class VariantIn(Schema):
     label: str = Field(min_length=1, max_length=60)
+    label_en: str = Field(default="", max_length=60)
     sku: str = Field(min_length=1, max_length=40)
     price_satang: int = Field(gt=0)
     weight_grams: int | None = Field(default=None, gt=0)
@@ -66,23 +67,36 @@ class ProductIn(Schema):
     category_slug: str
     slug: str = Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", max_length=120)
     name: str = Field(min_length=1, max_length=150)
-    name_en: str = ""
+    name_en: str = Field(default="", max_length=150)
     subtitle: str = ""
+    subtitle_en: str = Field(default="", max_length=150)
     description: str = ""
+    description_en: str = ""
     ingredients: str = Field(default="", max_length=2000)
+    ingredients_en: str = Field(default="", max_length=2000)
     bands: list[str] = []
     badge: str = ""
     fda_number: str = ""
     storage_note: str = ""
+    storage_note_en: str = Field(default="", max_length=200)
     is_active: bool = True
     is_featured: bool = False
     sort_order: int = Field(default=0, ge=0, le=32767)
     variants: list[VariantIn] = Field(min_length=1)
 
 
+class AdminVariantOut(VariantOut):
+    label_en: str
+
+
 class AdminProductOut(ProductOut):
+    variants: list[AdminVariantOut]
     id: int
     is_active: bool
     is_featured: bool
     sort_order: int
     name_en: str
+    subtitle_en: str
+    description_en: str
+    ingredients_en: str
+    storage_note_en: str

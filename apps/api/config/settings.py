@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 
 import dj_database_url
+from corsheaders.defaults import default_headers
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -42,6 +43,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
+    "maehai.core.i18n.LanguageMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
@@ -89,6 +91,7 @@ PROMPTPAY_ID = os.environ.get("PROMPTPAY_ID", "")
 
 # Cookie auth across the shop/admin origins (admin SPA calls the API with credentials)
 CORS_ALLOW_CREDENTIALS = True
+CORS_ALLOW_HEADERS = (*default_headers, "x-language")   # the English shop asks for English this way
 CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
 
 # Ordering rules (Thailand, fresh food)

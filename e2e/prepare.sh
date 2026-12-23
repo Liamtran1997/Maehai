@@ -11,5 +11,6 @@ uv run python manage.py migrate --noinput >/dev/null
 uv run python manage.py seed_catalog >/dev/null
 uv run python manage.py seed_shipping >/dev/null
 uv run python manage.py seed_inventory >/dev/null
+uv run python manage.py fill_english >/dev/null
 uv run python manage.py shell < "$HERE/setup_db.py"
 exec uv run python manage.py runserver localhost:8000

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useLang } from "../i18n/context";
+import { ui } from "../i18n/ui";
 
 type Props = {
   title: string; subtitle: string; ctaLabel: string; ctaUrl: string;
@@ -12,6 +14,7 @@ type Props = {
 /** A campaign's hero: a still picture, a GIF, or a video. Motion stops for customers who prefer less of it,
  * and a video is replaced by its poster on data-saver connections. A pause button stops motion at any time. */
 export function CampaignHero({ title, subtitle, ctaLabel, ctaUrl, kind, imageUrl, posterUrl, videoUrl, videoMobileUrl, accent }: Props) {
+  const t = ui(useLang());
   const [paused, setPaused] = useState(false);
   const [staticOnly, setStaticOnly] = useState(false);
   const [phone, setPhone] = useState(false);
@@ -47,7 +50,7 @@ export function CampaignHero({ title, subtitle, ctaLabel, ctaUrl, kind, imageUrl
           pictureSrc && <img src={pictureSrc} alt="" />
         )}
         {canPause && (
-          <button type="button" className="campaign-pause" aria-label={paused ? "เล่นต่อ" : "หยุดชั่วคราว"} onClick={() => setPaused((p) => !p)}>
+          <button type="button" className="campaign-pause" aria-label={paused ? t.play : t.pause} onClick={() => setPaused((p) => !p)}>
             {paused ? "▶" : "❚❚"}
           </button>
         )}

@@ -36,6 +36,7 @@ STILL_FORMATS = {"JPEG": "image", "PNG": "image", "WEBP": "image"}
 IMAGE_EXT = {"JPEG": ".jpg", "PNG": ".png", "WEBP": ".webp", "GIF": ".gif"}
 THEMES = {c for c, _ in Campaign.Theme.choices}
 HERO_KINDS = {c for c, _ in Campaign.HeroKind.choices}
+ENGLISH_FIELDS = ("hero_title_en", "hero_subtitle_en", "hero_cta_label_en", "bar_text_en", "collection_title_en")
 
 
 def _url(request, f) -> str | None:
@@ -52,6 +53,7 @@ def _out(request, c: Campaign) -> dict:
         "hero_video_url": _url(request, c.hero_video), "hero_video_mobile_url": _url(request, c.hero_video_mobile),
         "hero_title": c.hero_title, "hero_subtitle": c.hero_subtitle, "hero_cta_label": c.hero_cta_label, "hero_cta_url": c.hero_cta_url,
         "bar_enabled": c.bar_enabled, "bar_text": c.bar_text, "bar_url": c.bar_url, "collection_title": c.collection_title,
+        **{f: getattr(c, f) for f in ENGLISH_FIELDS},
         "products": [{"id": cp.product.pk, "name": cp.product.name} for cp in c.products.select_related("product")],
         "created_by": c.created_by, "updated_by": c.updated_by, "hero_clicks": c.hero_clicks,
     }
@@ -76,7 +78,7 @@ def _apply(c: Campaign, data: CampaignIn, request) -> None:
     services.check_window(data.starts_at, data.ends_at, exclude_id=c.pk if c.published_at else None,
                           publishing=bool(c.published_at))
     for field in ("name", "theme", "accent_color", "decorations", "starts_at", "ends_at", "hero_kind", "hero_title",
-                  "hero_subtitle", "hero_cta_label", "hero_cta_url", "bar_enabled", "bar_text", "bar_url", "collection_title"):
+                  "hero_subtitle", "hero_cta_label", "hero_cta_url", "bar_enabled", "bar_text", "bar_url", "collection_title", *ENGLISH_FIELDS):
         setattr(c, field, getattr(data, field))
     if c.hero_kind == Campaign.HeroKind.NONE:
         c.hero_image = c.hero_poster = c.hero_video = c.hero_video_mobile = None
@@ -260,7 +262,7 @@ def duplicate_campaign(request, campaign_id: int):
             hero_video=src.hero_video.name, hero_video_mobile=src.hero_video_mobile.name,
             hero_title=src.hero_title, hero_subtitle=src.hero_subtitle, hero_cta_label=src.hero_cta_label,
             hero_cta_url=src.hero_cta_url, bar_enabled=src.bar_enabled, bar_text=src.bar_text, bar_url=src.bar_url,
-            collection_title=src.collection_title, created_by=request.user.get_username(), updated_by=request.user.get_username(),
+            collection_title=src.collection_title, **{f: getattr(src, f) for f in ENGLISH_FIELDS}, created_by=request.user.get_username(), updated_by=request.user.get_username(),
         )
         CampaignProduct.objects.bulk_create([CampaignProduct(campaign=c, product_id=cp.product_id, sort_order=cp.sort_order)
                                              for cp in src.products.all()])

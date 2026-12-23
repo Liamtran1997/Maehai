@@ -95,6 +95,12 @@ dc up -d --build
 
 `migrate` tự chạy trước khi `api` mới khởi động. Nếu migration lỗi, `api` cũ không bị thay và lệnh báo lỗi.
 
+Bản có tiếng Anh (23/12/2026): sau khi cập nhật, chạy một lần để điền bản dịch nháp. Lệnh chỉ điền ô tiếng Anh đang trống; thêm `--dry-run` để xem trước.
+
+```bash
+docker compose -f deploy/docker-compose.yml exec api python manage.py fill_english
+```
+
 ## Sao lưu
 
 `deploy/backup.sh [số ngày giữ]` lưu database (`pg_dump`) và toàn bộ file upload (ảnh sản phẩm và slip) vào `deploy/backups/`, xóa bản cũ hơn số ngày giữ (mặc định 14). Chạy hằng ngày bằng cron:

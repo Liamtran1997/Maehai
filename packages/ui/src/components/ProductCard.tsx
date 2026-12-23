@@ -21,9 +21,13 @@ export type ProductCardProps = {
   headingLevel?: 2 | 3;
   /** Load the photo right away. Set it on the first row, which is what the customer sees first. */
   eager?: boolean;
+  /** Texts on the card. Thai by default. */
+  labels?: { from: string; regularPrice: string; choose: string };
 };
 
-export function ProductCard({ name, subtitle, priceSatang, originalPriceSatang, promotionLabel, badge, bands, bandDots, imageSrc, thumbSrc, href, headingLevel = 3, eager = false }: ProductCardProps) {
+const THAI = { from: "เริ่มต้น", regularPrice: "ราคาปกติ", choose: "เลือกขนาด" };
+
+export function ProductCard({ name, subtitle, priceSatang, originalPriceSatang, promotionLabel, badge, bands, bandDots, imageSrc, thumbSrc, href, headingLevel = 3, eager = false, labels = THAI }: ProductCardProps) {
   const Heading = headingLevel === 2 ? "h2" : "h3";
   const shownBadge = badge ?? (promotionLabel ? { label: promotionLabel, tone: "red" as const } : undefined);
   return (
@@ -44,11 +48,11 @@ export function ProductCard({ name, subtitle, priceSatang, originalPriceSatang, 
         <Heading className="mh-card__title"><a href={href}>{name}</a></Heading>
         <div className="mh-card__foot">
           <span className={`mh-price${originalPriceSatang ? " mh-price--sale" : ""}`}>
-            <small>เริ่มต้น </small>{formatTHB(priceSatang, { hideZeroSatang: true })}
-            {originalPriceSatang ? <s aria-label={`ราคาปกติ ${formatTHB(originalPriceSatang, { hideZeroSatang: true })}`}>{formatTHB(originalPriceSatang, { hideZeroSatang: true })}</s> : null}
+            <small>{labels.from} </small>{formatTHB(priceSatang, { hideZeroSatang: true })}
+            {originalPriceSatang ? <s aria-label={`${labels.regularPrice} ${formatTHB(originalPriceSatang, { hideZeroSatang: true })}`}>{formatTHB(originalPriceSatang, { hideZeroSatang: true })}</s> : null}
           </span>
           <span className="mh-card__go" aria-hidden="true">
-            <svg className="ic ic--sm" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg><span>เลือกขนาด</span>
+            <svg className="ic ic--sm" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg><span>{labels.choose}</span>
           </span>
         </div>
       </div>

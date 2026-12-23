@@ -1,0 +1,153 @@
+import type { Lang } from "./index";
+
+/** Texts used by more than one page, and by everything that runs in the browser. Texts of the server-rendered pages are in
+ * pages.ts, so the browser does not download them. English has the type of Thai: a missing text fails the type check. */
+const th = {
+  shopName: "ร้านหมูยอแม่ฮาย",
+  shopTagline: "ต้นตำรับหมูยอเมืองอุบลฯ ห่อใบตอง ผลิตสดใหม่ทุกวัน",
+  logoAlt: "หมูยอแม่ฮาย",
+  home: "หน้าแรก", products: "สินค้า", allProducts: "สินค้าทั้งหมด", branches: "สาขา", track: "ติดตาม", cart: "ตะกร้า",
+  homeLink: "หน้าแรก หมูยอแม่ฮาย", mainMenu: "เมนูหลัก", categories: "หมวดสินค้า", language: "เลือกภาษา",
+  nav: { "moo-yo": "หมูยอ", naem: "แหนม", "isan-sausage": "ไส้กรอกอีสาน" },
+  searchProducts: "ค้นหาสินค้า", searchHint: "ค้นหา เช่น หมูยอ แหนม",
+  trackOrder: "ติดตามคำสั่งซื้อ", terms: "เงื่อนไขการสั่งซื้อ", privacy: "นโยบายความเป็นส่วนตัว",
+  cartCount: (n: number) => `ตะกร้า (${n} รายการ)`,
+  footer: { help: "ช่วยเหลือ", contact: "ติดต่อเรา", addLine: "เพิ่มเพื่อนใน LINE", legal: "© ร้านหมูยอแม่ฮาย อุบลราชธานี" },
+  soldOut: "หมด", badge: { best_seller: "ขายดี", new: "ใหม่" } as Record<string, string>,
+  card: { from: "เริ่มต้น", regularPrice: "ราคาปกติ", choose: "เลือกขนาด" },
+  cutoffBold: "สั่งก่อน 13:00 น.", cutoffRest: "รับของวันถัดไป",
+  netError: "เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง",
+  invalidInput: "ข้อมูลที่กรอกไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง", unknownError: "เกิดข้อผิดพลาด ลองใหม่อีกครั้ง",
+  error: { title: "โหลดข้อมูลไม่สำเร็จ", body: "ระบบเชื่อมต่อร้านไม่ได้ในขณะนี้ ลองใหม่อีกครั้ง หรือสั่งทาง LINE @maehai", retry: "ลองใหม่" },
+  notFound: { title: "ไม่พบหน้านี้", body: "ลิงก์อาจไม่ถูกต้อง หรือสินค้านี้ไม่มีขายแล้ว" },
+  gallery: {
+    label: "รูปสินค้า", view: (i: number) => `ดูรูปที่ ${i}`, alt: (name: string, i: number, n: number) => `${name} รูปที่ ${i} จาก ${n}`,
+  },
+  stepper: { less: "ลดจำนวน", more: "เพิ่มจำนวน" },
+  notice: "ประกาศ", play: "เล่นต่อ", pause: "หยุดชั่วคราว",
+  buy: {
+    perSize: (size: string) => `ขนาด${size}`, size: "ขนาด", grams: "ก.", left: (n: number) => `เหลือ ${n} ชิ้น`, add: "เพิ่มลงตะกร้า",
+    soldOutSize: (size: string) => `ขนาด${size}หมดชั่วคราว`, tellMe: "ให้ร้านแจ้งทาง LINE เมื่อมีของ",
+    added: (name: string, size: string, n: number) => `เพิ่ม ${name} (${size}) × ${n} ลงตะกร้าแล้ว`, viewCart: "ดูตะกร้า",
+    total: (n: number, size: string) => `รวม ${n} · ขนาด${size}`,
+  },
+  cartPage: {
+    title: "ตะกร้าสินค้า", empty: "ยังไม่มีสินค้าในตะกร้า", choose: "เลือกสินค้า", summary: "สรุปตะกร้า", goods: "ยอดสินค้า",
+    note: "ค่าจัดส่งร้านจะแจ้งหลังรับคำสั่งซื้อ (รับที่ร้านไม่มีค่าจัดส่ง) ราคาสุดท้ายคิดจากร้านอีกครั้งตอนยืนยัน", checkout: "ไปหน้าสั่งซื้อ",
+  },
+  checkout: {
+    title: "สั่งซื้อ", empty: "ตะกร้าว่างอยู่", steps: "ขั้นตอนการสั่งซื้อ", stepDelivery: "จัดส่ง", stepPay: "ชำระเงิน",
+    loadError: "โหลดข้อมูลการจัดส่งไม่ได้ ลองรีเฟรชหน้านี้ หรือสั่งทาง LINE @maehai", noShop: "เชื่อมต่อร้านไม่ได้ ลองใหม่อีกครั้ง",
+    method: "วิธีรับสินค้า", feeLater: "ร้านแจ้งค่าจัดส่งภายหลัง", noFee: "ไม่มีค่าจัดส่ง",
+    receiver: "ข้อมูลผู้รับ", date: "วันที่ต้องการรับของ", dateHelp: "สั่งก่อน 13:00 น. เลือกได้ตั้งแต่พรุ่งนี้ ไม่มีรอบส่งวันอาทิตย์และวันหยุดนักขัตฤกษ์",
+    name: "ชื่อผู้รับ", phone: "เบอร์โทรศัพท์", address: "บ้านเลขที่ ซอย ถนน", subdistrict: "ตำบล/แขวง", district: "อำเภอ/เขต", province: "จังหวัด",
+    postal: "รหัสไปรษณีย์", postalHelp: "ตัวเลข 5 หลัก", note: "หมายเหตุถึงร้าน (ถ้ามี)",
+    coupon: "โค้ดส่วนลด", couponAsk: "มีโค้ดส่วนลดไหม", couponOff: (amount: string) => `ลด ${amount}`, remove: "เอาออก", checking: "กำลังตรวจ…", useCode: "ใช้โค้ด",
+    summary: "สรุปคำสั่งซื้อ", couponLine: (code: string) => `ส่วนลดโค้ด ${code}`, fee: "ค่าจัดส่ง", feeWaived: "ส่งฟรี (โค้ด)", feeQuoted: "ร้านแจ้งภายหลัง", feeNone: "ไม่มี", goods: "ยอดสินค้า",
+    agree: "ฉันยอมรับ", and: "และ", agreeUse: "และยินยอมให้ร้านใช้ข้อมูลที่กรอกเพื่อดำเนินการสั่งซื้อ", thaiOnly: "",
+    sending: "กำลังส่งคำสั่งซื้อ…", confirm: "ยืนยันคำสั่งซื้อ",
+  },
+  trackPage: {
+    intro: "กรอกเลขที่สั่งซื้อและเบอร์โทรที่ใช้สั่ง ไม่ต้องเข้าสู่ระบบ", number: "เลขที่สั่งซื้อ", phone: "เบอร์โทรศัพท์ที่ใช้สั่ง",
+    searching: "กำลังค้นหา…", search: "ค้นหา", help: "หาเลขที่สั่งซื้อไม่เจอ ถามร้านทาง LINE @maehai หรือโทร 081-878-5474",
+  },
+  order: {
+    title: "คำสั่งซื้อของคุณ", missing: "ไม่พบคำสั่งซื้อนี้ ลิงก์อาจไม่ถูกต้อง ลอง", missingLink: "ค้นหาด้วยเลขที่และเบอร์โทร",
+    retrying: "เชื่อมต่อไม่ได้ กำลังลองใหม่…", loading: "กำลังโหลด…", date: (d: string) => `นัดรับ ${d}`,
+    status: { waiting: "รอชำระเงิน", paid: "ชำระแล้ว", packing: "กำลังจัดเตรียม", shipped: "จัดส่งแล้ว", done: "สำเร็จ", cancelled: "ยกเลิก" },
+    quoting: "ร้านกำลังคำนวณค่าจัดส่ง จะแจ้งทางโทรศัพท์หรือ LINE แล้วหน้านี้จะแสดง QR ชำระเงินให้อัตโนมัติ เก็บลิงก์หน้านี้ไว้ได้",
+    cancelled: "คำสั่งซื้อนี้ถูกยกเลิก หากชำระเงินแล้วกรุณาติดต่อร้าน LINE @maehai",
+    lineOn: "เชื่อมต่อ LINE แล้ว ร้านจะแจ้งเมื่อมีค่าจัดส่ง ได้รับเงิน และจัดส่งสินค้า", lineTitle: "รับแจ้งเตือนทาง LINE",
+    lineBody: "กดปุ่มแล้วส่งข้อความที่เตรียมไว้ให้ร้าน เพื่อให้ร้านแจ้งค่าจัดส่งและสถานะคำสั่งซื้อทาง LINE ไม่ต้องเปิดหน้านี้ค้างไว้", lineButton: "เชื่อมต่อ LINE @maehai",
+    trackingRef: "เลขพัสดุ / ใบฝากส่ง", items: "รายการสินค้า", goods: "ยอดสินค้า", code: "โค้ด", promo: "ส่วนลดโปรโมชัน (รวมในยอดแล้ว)", fee: "ค่าจัดส่ง",
+    feeWaiting: "รอร้านแจ้ง", total: "รวมทั้งสิ้น", progress: "ความคืบหน้า", created: "รับคำสั่งซื้อ", slipSent: (amount: string) => `ส่งสลิปแล้ว ${amount}`,
+    questions: "มีคำถามเรื่องคำสั่งซื้อ แชทกับร้านทาง LINE @maehai หรือโทร 081-878-5474",
+  },
+  pay: {
+    choose: "เลือกรูปสลิปก่อน", received: "ร้านได้รับสลิปแล้ว กำลังตรวจสอบ ปกติใช้เวลาไม่กี่นาที หน้านี้จะอัปเดตเอง", title: "ชำระผ่าน PromptPay",
+    left: (t: string) => `เหลือ ${t} นาที`, rejected: "สลิปไม่ผ่าน:", rejectedHelp: "กรุณาตรวจสอบยอดและลองใหม่", qrLabel: (amount: string) => `QR PromptPay ยอด ${amount}`,
+    expired: "QR หมดอายุ", making: "กำลังสร้าง QR…", amount: "ยอดที่ต้องชำระ", newQr: "สร้าง QR ใหม่", scan: "สแกนด้วยแอปธนาคารหรือ Mobile Banking ใดก็ได้ ยอดเงินใส่ให้แล้ว",
+    attach: "โอนแล้ว แนบสลิป", files: "JPG, PNG หรือ WebP ไม่เกิน 5 MB", sending: "กำลังส่ง…", send: "ส่งสลิป",
+  },
+  consent: {
+    label: "การเก็บสถิติการใช้งานเว็บ", ask: "[ระบุ: ข้อความขอความยินยอมเก็บสถิติการใช้งานเว็บแบบไม่ระบุตัวตน]", deny: "ไม่อนุญาต", allow: "อนุญาต",
+    signal: "เบราว์เซอร์ของคุณส่งสัญญาณ “ไม่ติดตาม” เราจึงไม่เก็บสถิติ", now: "ตอนนี้:", none: "ยังไม่ได้เลือก",
+  },
+};
+
+export type Ui = typeof th;
+
+const en: Ui = {
+  shopName: "Mae Hai Moo Yo",
+  shopTagline: "The original Ubon moo yo, wrapped in banana leaf and made fresh every day",
+  logoAlt: "Mae Hai Moo Yo",
+  home: "Home", products: "Products", allProducts: "All products", branches: "Branches", track: "Track", cart: "Cart",
+  homeLink: "Mae Hai Moo Yo home page", mainMenu: "Main menu", categories: "Product categories", language: "Choose a language",
+  nav: { "moo-yo": "Moo Yo", naem: "Naem", "isan-sausage": "Isan Sausage" },
+  searchProducts: "Search products", searchHint: "Search, e.g. moo yo",
+  trackOrder: "Track your order", terms: "Order terms", privacy: "Privacy policy",
+  cartCount: (n) => `Cart (${n} ${n === 1 ? "item" : "items"})`,
+  footer: { help: "Help", contact: "Contact us", addLine: "Add us on LINE", legal: "© Mae Hai Moo Yo, Ubon Ratchathani" },
+  soldOut: "Sold out", badge: { best_seller: "Best seller", new: "New" },
+  card: { from: "From", regularPrice: "Regular price", choose: "Choose size" },
+  cutoffBold: "Order before 13:00", cutoffRest: "to receive it the next day",
+  netError: "Could not connect. Please try again",
+  invalidInput: "Some details are not valid. Please check them again", unknownError: "Something went wrong. Please try again",
+  error: { title: "This page could not be loaded", body: "We cannot reach the shop right now. Please try again, or order on LINE @maehai", retry: "Try again" },
+  notFound: { title: "Page not found", body: "The link may be wrong, or this product is no longer sold" },
+  gallery: { label: "Product photos", view: (i) => `View photo ${i}`, alt: (name, i, n) => `${name}, photo ${i} of ${n}` },
+  stepper: { less: "Decrease quantity", more: "Increase quantity" },
+  notice: "Notice", play: "Play", pause: "Pause",
+  buy: {
+    perSize: (size) => size, size: "Size", grams: "g", left: (n) => `${n} left`, add: "Add to cart",
+    soldOutSize: (size) => `${size} is sold out for now.`, tellMe: "Tell me on LINE when it is back",
+    added: (name, size, n) => `Added ${name} (${size}) × ${n} to your cart.`, viewCart: "View cart",
+    total: (n, size) => `${n} × ${size}`,
+  },
+  cartPage: {
+    title: "Your cart", empty: "Your cart is empty", choose: "Browse products", summary: "Summary", goods: "Subtotal",
+    note: "The shop confirms the delivery fee after receiving your order (pickup is free). The final price is checked again when you confirm.", checkout: "Go to checkout",
+  },
+  checkout: {
+    title: "Checkout", empty: "Your cart is empty", steps: "Order steps", stepDelivery: "Delivery", stepPay: "Payment",
+    loadError: "Delivery options could not be loaded. Refresh this page, or order on LINE @maehai", noShop: "Could not reach the shop. Please try again",
+    method: "Delivery or pickup", feeLater: "The shop confirms the fee later", noFee: "No delivery fee",
+    receiver: "Your details", date: "Date to receive the goods", dateHelp: "Order before 13:00 to choose tomorrow. No deliveries on Sundays and public holidays",
+    name: "Name", phone: "Phone number (Thai number)", address: "House number, soi, street", subdistrict: "Subdistrict (tambon)", district: "District (amphoe)", province: "Province",
+    postal: "Postal code", postalHelp: "5 digits", note: "Note to the shop (optional)",
+    coupon: "Discount code", couponAsk: "Do you have a discount code?", couponOff: (amount) => `${amount} off`, remove: "Remove", checking: "Checking…", useCode: "Apply",
+    summary: "Order summary", couponLine: (code) => `Discount code ${code}`, fee: "Delivery fee", feeWaived: "Free (code)", feeQuoted: "Confirmed later", feeNone: "None", goods: "Subtotal",
+    agree: "I accept the", and: "and the", agreeUse: "and allow the shop to use these details to handle my order.",
+    thaiOnly: "Both documents are in Thai for now, and the Thai text is the one that applies. Ask us on LINE @maehai if anything is unclear.",
+    sending: "Sending your order…", confirm: "Place order",
+  },
+  trackPage: {
+    intro: "Enter your order number and the phone number you ordered with. No account needed", number: "Order number", phone: "Phone number used for the order",
+    searching: "Searching…", search: "Search", help: "Lost your order number? Ask us on LINE @maehai or call 081-878-5474",
+  },
+  order: {
+    title: "Your order", missing: "We could not find this order. The link may be wrong. Try", missingLink: "searching by order number and phone",
+    retrying: "Could not connect. Trying again…", loading: "Loading…", date: (d) => `For ${d}`,
+    status: { waiting: "Waiting for payment", paid: "Paid", packing: "Being prepared", shipped: "Shipped", done: "Completed", cancelled: "Cancelled" },
+    quoting: "The shop is working out the delivery fee and will tell you by phone or LINE. This page then shows the payment QR by itself. You can keep this link",
+    cancelled: "This order was cancelled. If you have already paid, please contact the shop on LINE @maehai",
+    lineOn: "LINE is connected. We will tell you about the delivery fee, your payment and the shipment. Messages are in Thai", lineTitle: "Get updates on LINE",
+    lineBody: "Press the button and send the prepared message. The shop then sends the delivery fee and order status on LINE (in Thai), so you do not need to keep this page open", lineButton: "Connect LINE @maehai",
+    trackingRef: "Tracking / consignment number", items: "Items", goods: "Subtotal", code: "Code", promo: "Promotion discount (already included)", fee: "Delivery fee",
+    feeWaiting: "Not confirmed yet", total: "Total", progress: "Progress", created: "Order received", slipSent: (amount) => `Slip sent ${amount}`,
+    questions: "Questions about your order? Chat with us on LINE @maehai or call 081-878-5474",
+  },
+  pay: {
+    choose: "Choose a photo of the slip first", received: "We have your slip and are checking it. It usually takes a few minutes. This page updates by itself", title: "Pay with PromptPay",
+    left: (t) => `${t} min left`, rejected: "The slip was not accepted:", rejectedHelp: "please check the amount and try again", qrLabel: (amount) => `PromptPay QR for ${amount}`,
+    expired: "QR expired", making: "Creating the QR…", amount: "Amount to pay", newQr: "Create a new QR", scan: "Scan with any Thai banking app. The amount is already filled in",
+    attach: "Paid? Attach the slip", files: "JPG, PNG or WebP, up to 5 MB", sending: "Sending…", send: "Send slip",
+  },
+  consent: {
+    label: "Website usage statistics", ask: "[To be completed by the shop: request to collect anonymous website usage statistics]", deny: "Don't allow", allow: "Allow",
+    signal: "Your browser sends a “do not track” signal, so we collect no statistics", now: "Now:", none: "Not chosen yet",
+  },
+};
+
+const ALL: Record<Lang, Ui> = { th, en };
+export const ui = (lang: Lang): Ui => ALL[lang];

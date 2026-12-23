@@ -2,11 +2,16 @@
 import { usePathname } from "next/navigation";
 import { useReportWebVitals } from "next/web-vitals";
 import { useEffect, useRef, useState } from "react";
+import { shopPath, to } from "../i18n";
+import { useLang } from "../i18n/context";
+import { ui } from "../i18n/ui";
 import { CONSENT_EVENT, countPage, installUnloadFlush, pageType, privacySignal, readConsent, setConsent, track, trackingAllowed, type Consent } from "../lib/analytics";
 
 /** Page views, web vitals and the consent banner. Renders nothing when the visitor has already answered or the browser says "do not track". */
 export function Analytics() {
-  const path = usePathname();
+  const path = shopPath(usePathname());             // both languages count as the same page
+  const lang = useLang();
+  const t = ui(lang);
   const [consent, setLocal] = useState<Consent | "unknown">("unknown");
 
   useEffect(() => {
@@ -30,7 +35,7 @@ export function Analytics() {
   const vitals = useRef(new Map<string, { value: number; path: string }>());
   useReportWebVitals((m) => {
     if (["LCP", "INP", "CLS", "FCP", "TTFB"].includes(m.name)) {
-      vitals.current.set(m.name.toLowerCase(), { value: Math.round(m.name === "CLS" ? m.value * 1000 : m.value), path: window.location.pathname });
+      vitals.current.set(m.name.toLowerCase(), { value: Math.round(m.name === "CLS" ? m.value * 1000 : m.value), path: shopPath(window.location.pathname) });
     }
   });
   useEffect(() => {
@@ -49,14 +54,14 @@ export function Analytics() {
   if (consent !== null || privacySignal()) return null;   // "unknown" is the first render, before we have looked at the browser
   const answer = (c: "allow" | "deny") => setConsent(c);
   return (
-    <section className="consent" role="region" aria-label="การเก็บสถิติการใช้งานเว็บ">
+    <section className="consent" role="region" aria-label={t.consent.label}>
       <p className="consent__t">
-        <mark className="legal-fill">[ระบุ: ข้อความขอความยินยอมเก็บสถิติการใช้งานเว็บแบบไม่ระบุตัวตน]</mark>{" "}
-        <a href="/privacy">นโยบายความเป็นส่วนตัว</a>
+        <mark className="legal-fill">{t.consent.ask}</mark>{" "}
+        <a href={to(lang, "/privacy")}>{t.privacy}</a>
       </p>
       <div className="consent__b">
-        <button type="button" className="mh-btn mh-btn--secondary" onClick={() => answer("deny")}>ไม่อนุญาต</button>
-        <button type="button" className="mh-btn mh-btn--secondary" onClick={() => answer("allow")}>อนุญาต</button>
+        <button type="button" className="mh-btn mh-btn--secondary" onClick={() => answer("deny")}>{t.consent.deny}</button>
+        <button type="button" className="mh-btn mh-btn--secondary" onClick={() => answer("allow")}>{t.consent.allow}</button>
       </div>
     </section>
   );
@@ -64,6 +69,7 @@ export function Analytics() {
 
 /** Lets the visitor look at, and change, what they chose. Used on the privacy page. */
 export function ConsentSettings() {
+  const t = ui(useLang()).consent;
   const [consent, setLocal] = useState<Consent | "unknown">("unknown");
   const [signal, setSignal] = useState(false);
   useEffect(() => {
@@ -75,15 +81,15 @@ export function ConsentSettings() {
   const choose = (c: "allow" | "deny") => setConsent(c);
   return (
     <section className="legal-help" aria-labelledby="consent-set">
-      <p id="consent-set" className="bold">การเก็บสถิติการใช้งานเว็บ</p>
+      <p id="consent-set" className="bold">{t.label}</p>
       {signal ? (
-        <p className="sm">เบราว์เซอร์ของคุณส่งสัญญาณ “ไม่ติดตาม” เราจึงไม่เก็บสถิติ</p>
+        <p className="sm">{t.signal}</p>
       ) : (
         <>
-          <p className="sm" role="status">ตอนนี้: <b>{consent === "allow" ? "อนุญาต" : consent === "deny" ? "ไม่อนุญาต" : "ยังไม่ได้เลือก"}</b></p>
+          <p className="sm" role="status">{t.now} <b>{consent === "allow" ? t.allow : consent === "deny" ? t.deny : t.none}</b></p>
           <div className="consent__b" style={{ justifyContent: "flex-start" }}>
-            <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" aria-pressed={consent === "deny"} onClick={() => choose("deny")}>ไม่อนุญาต</button>
-            <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" aria-pressed={consent === "allow"} onClick={() => choose("allow")}>อนุญาต</button>
+            <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" aria-pressed={consent === "deny"} onClick={() => choose("deny")}>{t.deny}</button>
+            <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" aria-pressed={consent === "allow"} onClick={() => choose("allow")}>{t.allow}</button>
           </div>
         </>
       )}

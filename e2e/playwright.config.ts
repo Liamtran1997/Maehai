@@ -23,7 +23,7 @@ export default defineConfig({
   reporter: [["list"]],
   use: { baseURL: "http://localhost:3000", trace: "retain-on-failure", screenshot: "only-on-failure" },
   projects: [
-    { name: "mobile", use: { ...devices["Pixel 7"] }, testMatch: /shop\.spec\.ts|flow\.spec\.ts/ },
+    { name: "mobile", use: { ...devices["Pixel 7"] }, testMatch: /shop\.spec\.ts|flow\.spec\.ts|english\.spec\.ts/ },
     { name: "desktop", use: { ...devices["Desktop Chrome"] }, testMatch: /staff\.spec\.ts|admin\.spec\.ts/ },
   ],
   webServer: [

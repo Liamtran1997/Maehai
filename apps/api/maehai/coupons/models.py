@@ -4,6 +4,9 @@ from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
 
+from maehai.core.i18n import tr
+from maehai.core.money import format_thb_short
+
 CODE_RE = re.compile(r"^[A-Z0-9][A-Z0-9-]{1,23}$")
 
 
@@ -48,12 +51,21 @@ class Coupon(models.Model):
 
     @property
     def label(self) -> str:
+        """Always Thai (staff and records use it). Customers get customer_label."""
+        return self._label(lambda text, **values: text.format(**values))
+
+    @property
+    def customer_label(self) -> str:
+        return self._label(tr)
+
+    def _label(self, say) -> str:
         if self.kind == self.Kind.FREE_SHIPPING:
-            return "ส่งฟรี"
-        if self.kind == self.Kind.PERCENT:
-            return f"ลด {self.value}%" + (f" (สูงสุด ฿{self.max_discount_satang / 100:,.0f})" if self.max_discount_satang else "")
-        baht = self.value / 100
-        return f"ลด ฿{baht:,.0f}" if self.value % 100 == 0 else f"ลด ฿{baht:,.2f}"
+            return say("ส่งฟรี")
+        if self.kind == self.Kind.AMOUNT:
+            return say("ลด {amount}", amount=format_thb_short(self.value))
+        if self.max_discount_satang:
+            return say("ลด {amount} (สูงสุด {cap})", amount=f"{self.value}%", cap=f"฿{self.max_discount_satang / 100:,.0f}")
+        return say("ลด {amount}", amount=f"{self.value}%")
 
     def is_live(self, at=None) -> bool:
         at = at or timezone.now()

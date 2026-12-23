@@ -87,6 +87,7 @@ services:
       args:
         NEXT_PUBLIC_API_URL: ""
         NEXT_PUBLIC_LINE_OA_ID: ${LINE_OA_ID:-@maehai}
+        NEXT_PUBLIC_SITE_URL: ${PUBLIC_ORIGIN:-}      # tells search engines where the Thai and English pages are
         NEXT_PUBLIC_DESIGN_VERSION: ${DESIGN_VERSION:-2026-10-redesign}
         NEXT_PUBLIC_ANALYTICS_BASELINE: ${ANALYTICS_BASELINE:-0}
     image: maehai-shop

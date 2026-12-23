@@ -137,11 +137,13 @@ def campaign_orders(c: Campaign):
     return Order.objects.filter(status__in=COUNTED_ORDER_STATUSES, created_at__gte=c.starts_at, created_at__lt=effective_end(c))
 
 
-def safe_redirect(url: str) -> str:
+def safe_redirect(url: str, *, english: bool = False) -> str:
     """Only our own paths and https links may be the target of a campaign button; anything else goes home.
-    Our own paths are sent to the shop's address, which may be a different host from this API."""
-    if url.startswith("/") and not url.startswith("//"):
-        return f"{settings.SHOP_PUBLIC_URL}{url}" or "/"
+    Our own paths are sent to the shop's address, which may be a different host from this API,
+    and to its English pages when the customer came from there."""
     if url.startswith("https://"):
         return url
-    return f"{settings.SHOP_PUBLIC_URL}/" if settings.SHOP_PUBLIC_URL else "/"
+    path = url if url.startswith("/") and not url.startswith("//") else "/"
+    if english and path != "/en" and not path.startswith("/en/"):
+        path = f"/en{path}" if path != "/" else "/en"
+    return f"{settings.SHOP_PUBLIC_URL}{path}"

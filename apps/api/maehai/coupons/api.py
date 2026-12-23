@@ -4,10 +4,11 @@ from ninja.errors import HttpError
 
 from maehai.catalog.models import ProductVariant
 from maehai.catalog.pricing import prices_for
-from maehai.shipping.models import ShippingMethod
 from maehai.core import ratelimit
+from maehai.core.i18n import tr
 from maehai.orders.schemas import ItemIn
 from maehai.orders.services import MAX_LINES, normalize_phone
+from maehai.shipping.models import ShippingMethod
 
 from . import services
 from .services import CouponError
@@ -42,7 +43,7 @@ def validate(request, data: ValidateIn):
     qty: dict[str, int] = {}
     for i in data.items:
         if not 1 <= i.quantity <= 99:
-            raise HttpError(422, "จำนวนต้องอยู่ระหว่าง 1 ถึง 99")
+            raise HttpError(422, tr("จำนวนต้องอยู่ระหว่าง 1 ถึง {max}", max=99))
         qty[i.sku] = qty.get(i.sku, 0) + i.quantity
     variants = {v.sku: v for v in ProductVariant.objects.select_related("product__category")
                 .filter(sku__in=qty, is_active=True, product__is_active=True, product__category__is_active=True)}
@@ -68,6 +69,6 @@ def validate(request, data: ValidateIn):
     except CouponError:
         ratelimit.failed("coupon_fail_ip", ip)
         raise
-    return {"code": ev.coupon.code, "label": ev.coupon.label, "subtotal_satang": ev.subtotal_satang,
+    return {"code": ev.coupon.code, "label": ev.coupon.customer_label, "subtotal_satang": ev.subtotal_satang,
             "discount_satang": ev.discount_satang, "goods_total_satang": ev.goods_total_satang,
             "shipping_waived": ev.shipping_waived}

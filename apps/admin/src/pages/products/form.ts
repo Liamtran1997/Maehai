@@ -1,22 +1,24 @@
 import { formatTHB } from "@maehai/ui";
 import { bahtToSatang, type AdminProduct, type ProductImage, type ProductIn } from "../../lib/api";
 
-export type VariantForm = { sku: string; label: string; price: string; weight: string; existing: boolean };
+export type VariantForm = { sku: string; label: string; label_en: string; price: string; weight: string; existing: boolean };
 export type Form = Omit<ProductIn, "variants"> & { variants: VariantForm[]; id?: number; images?: ProductImage[] };
 
 export const BANDS = [{ v: "yellow", l: "ยางเหลือง" }, { v: "red", l: "ยางแดง" }, { v: "green", l: "ยางเขียว" }];
 export const BADGES = [{ v: "", l: "ไม่มี" }, { v: "best_seller", l: "ขายดี" }, { v: "new", l: "ใหม่" }];
 
-export const blankVariant = (): VariantForm => ({ sku: "", label: "", price: "", weight: "", existing: false });
+export const blankVariant = (): VariantForm => ({ sku: "", label: "", label_en: "", price: "", weight: "", existing: false });
 export const blank = (category: string): Form => ({
-  category_slug: category, slug: "", name: "", name_en: "", subtitle: "", description: "", ingredients: "", bands: [], badge: "",
-  fda_number: "", storage_note: "", is_active: true, is_featured: false, sort_order: 0, variants: [blankVariant()],
+  category_slug: category, slug: "", name: "", name_en: "", subtitle: "", subtitle_en: "", description: "", description_en: "",
+  ingredients: "", ingredients_en: "", bands: [], badge: "",
+  fda_number: "", storage_note: "", storage_note_en: "", is_active: true, is_featured: false, sort_order: 0, variants: [blankVariant()],
 });
 export const fromProduct = (p: AdminProduct): Form => ({
   id: p.id, images: p.images, category_slug: p.category.slug, slug: p.slug, name: p.name, name_en: p.name_en,
-  subtitle: p.subtitle, description: p.description, ingredients: p.ingredients, bands: p.bands, badge: p.badge, fda_number: p.fda_number,
-  storage_note: p.storage_note, is_active: p.is_active, is_featured: p.is_featured, sort_order: p.sort_order,
-  variants: p.variants.map((v) => ({ sku: v.sku, label: v.label, price: String(v.price_satang / 100), weight: v.weight_grams ? String(v.weight_grams) : "", existing: true })),
+  subtitle: p.subtitle, subtitle_en: p.subtitle_en, description: p.description, description_en: p.description_en,
+  ingredients: p.ingredients, ingredients_en: p.ingredients_en, bands: p.bands, badge: p.badge, fda_number: p.fda_number,
+  storage_note: p.storage_note, storage_note_en: p.storage_note_en, is_active: p.is_active, is_featured: p.is_featured, sort_order: p.sort_order,
+  variants: p.variants.map((v) => ({ sku: v.sku, label: v.label, label_en: v.label_en, price: String(v.price_satang / 100), weight: v.weight_grams ? String(v.weight_grams) : "", existing: true })),
 });
 
 /** Validates the form and builds the API payload, or returns a message for staff. */
@@ -30,7 +32,7 @@ export function toPayload(f: Form): ProductIn | string {
     if (price === null || price === 0) return `ราคาของขนาด “${v.label}” ไม่ถูกต้อง`;
     const w = v.weight.trim() ? parseInt(v.weight, 10) : null;
     if (w !== null && (!Number.isFinite(w) || w <= 0)) return `น้ำหนักของขนาด “${v.label}” ไม่ถูกต้อง`;
-    variants.push({ label: v.label.trim(), sku: v.sku.trim(), price_satang: price, weight_grams: w, is_active: true });
+    variants.push({ label: v.label.trim(), label_en: v.label_en.trim(), sku: v.sku.trim(), price_satang: price, weight_grams: w, is_active: true });
   }
   const { id: _id, images: _imgs, variants: _v, ...rest } = f;
   return { ...rest, variants };

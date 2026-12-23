@@ -40,7 +40,7 @@ def save_product(data: ProductIn, product: Product | None = None, actor: str = "
     # Replace variants by sku: update existing, create new, deactivate removed ones (keeps order history intact).
     existing = {v.sku: v for v in product.variants.all()}
     for i, v in enumerate(data.variants):
-        values = {"label": v.label, "price_satang": v.price_satang, "weight_grams": v.weight_grams,
+        values = {"label": v.label, "label_en": v.label_en, "price_satang": v.price_satang, "weight_grams": v.weight_grams,
                   "is_active": v.is_active, "sort_order": i}
         if v.sku in existing:
             row = existing[v.sku]

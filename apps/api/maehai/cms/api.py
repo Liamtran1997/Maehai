@@ -5,6 +5,7 @@ from django.shortcuts import get_object_or_404
 from ninja import Router, Schema
 from ninja.errors import HttpError
 
+from maehai.core.i18n import localized
 from maehai.core.urls import public_file_url
 
 from . import services
@@ -49,10 +50,11 @@ def _public(request, c: Campaign, preview: bool) -> dict:
         "id": c.pk, "theme": c.theme, "accent_color": c.accent_color, "decorations": c.decorations,
         "hero_kind": c.hero_kind, "hero_image_url": url(c.hero_image), "hero_poster_url": url(c.hero_poster),
         "hero_video_url": url(c.hero_video), "hero_video_mobile_url": url(c.hero_video_mobile),
-        "hero_title": c.hero_title, "hero_subtitle": c.hero_subtitle, "hero_cta_label": c.hero_cta_label,
-        "hero_cta_url": c.hero_cta_url, "bar_enabled": c.bar_enabled, "bar_text": c.bar_text, "bar_url": c.bar_url,
-        "collection_title": c.collection_title,
-        "products": [{"id": cp.product.pk, "name": cp.product.name, "slug": cp.product.slug} for cp in c.products.select_related("product")],
+        "hero_title": localized(c, "hero_title"), "hero_subtitle": localized(c, "hero_subtitle"),
+        "hero_cta_label": localized(c, "hero_cta_label"),
+        "hero_cta_url": c.hero_cta_url, "bar_enabled": c.bar_enabled, "bar_text": localized(c, "bar_text"), "bar_url": c.bar_url,
+        "collection_title": localized(c, "collection_title"),
+        "products": [{"id": cp.product.pk, "name": localized(cp.product, "name"), "slug": cp.product.slug} for cp in c.products.select_related("product")],
         "preview": preview,
     }
 
@@ -73,10 +75,10 @@ def current_campaign(request, preview: str = ""):
 
 
 @router.get("/campaign/{campaign_id}/go", response={302: None})
-def campaign_go(request, campaign_id: int):
+def campaign_go(request, campaign_id: int, lang: str = ""):
     """The hero button. Counts one press for a campaign that is live now, then sends the customer on.
-    No cookies and no personal data: only the count goes up."""
+    No cookies and no personal data: only the count goes up. A link cannot send X-Language, so the English shop adds ?lang=en."""
     c = get_object_or_404(Campaign, pk=campaign_id)
     if services.status(c) == services.LIVE:
         Campaign.objects.filter(pk=c.pk).update(hero_clicks=F("hero_clicks") + 1)
-    return HttpResponseRedirect(services.safe_redirect(c.hero_cta_url or "/"))
+    return HttpResponseRedirect(services.safe_redirect(c.hero_cta_url or "/", english=lang == "en"))

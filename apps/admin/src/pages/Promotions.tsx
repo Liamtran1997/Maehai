@@ -15,9 +15,9 @@ const STATE: Record<string, { label: string; cls: string; glyph: string }> = {
 const SCOPE_LABEL: Record<string, string> = { products: "สินค้าที่เลือก", categories: "ทั้งหมวดหมู่", all: "สินค้าทุกชิ้น" };
 
 
-type Form = { id?: number; name: string; kind: string; value: string; scope: string; product_ids: number[]; category_ids: number[]; starts: string; ends: string; is_active: boolean };
-const blank = (): Form => ({ name: "", kind: "percent", value: "", scope: "products", product_ids: [], category_ids: [], starts: toLocalInput(new Date().toISOString()), ends: "", is_active: true });
-const fromPromo = (p: Promotion): Form => ({ id: p.id, name: p.name, kind: p.kind, value: p.kind === "percent" ? String(p.value) : String(p.value / 100), scope: p.scope,
+type Form = { id?: number; name: string; name_en: string; kind: string; value: string; scope: string; product_ids: number[]; category_ids: number[]; starts: string; ends: string; is_active: boolean };
+const blank = (): Form => ({ name: "", name_en: "", kind: "percent", value: "", scope: "products", product_ids: [], category_ids: [], starts: toLocalInput(new Date().toISOString()), ends: "", is_active: true });
+const fromPromo = (p: Promotion): Form => ({ id: p.id, name: p.name, name_en: p.name_en, kind: p.kind, value: p.kind === "percent" ? String(p.value) : String(p.value / 100), scope: p.scope,
   product_ids: p.product_ids, category_ids: p.category_ids, starts: toLocalInput(p.starts_at), ends: toLocalInput(p.ends_at), is_active: p.is_active });
 
 function toPayload(f: Form): PromotionIn | string {
@@ -29,7 +29,7 @@ function toPayload(f: Form): PromotionIn | string {
   if (f.ends && new Date(f.ends) <= new Date(f.starts)) return "วันสิ้นสุดต้องอยู่หลังวันเริ่ม";
   if (f.scope === "products" && f.product_ids.length === 0) return "เลือกสินค้าอย่างน้อย 1 รายการ";
   if (f.scope === "categories" && f.category_ids.length === 0) return "เลือกหมวดหมู่อย่างน้อย 1 หมวด";
-  return { name: f.name.trim(), kind: f.kind, value: value!, scope: f.scope, product_ids: f.product_ids, category_ids: f.category_ids,
+  return { name: f.name.trim(), name_en: f.name_en.trim(), kind: f.kind, value: value!, scope: f.scope, product_ids: f.product_ids, category_ids: f.category_ids,
     starts_at: fromLocalInput(f.starts)!, ends_at: fromLocalInput(f.ends), is_active: f.is_active };
 }
 
@@ -97,6 +97,7 @@ export function Promotions() {
           <form className="apanel" onSubmit={onSubmit}>
             <div className="apanel-head"><h2>{form.id ? "แก้ไขโปรโมชัน" : "สร้างโปรโมชัน"}</h2><button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setForm(null)}>ปิด</button></div>
             <div className="mh-field"><label className="mh-label" htmlFor="mn">ชื่อโปรโมชัน</label><input className="mh-input" id="mn" maxLength={100} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="เช่น ลดรับสงกรานต์" /><span className="mh-help">ลูกค้าเห็นชื่อนี้บนหน้าสินค้า</span></div>
+            <div className="mh-field"><label className="mh-label" htmlFor="mne">ชื่อภาษาอังกฤษ (ถ้ามี)</label><input className="mh-input" id="mne" lang="en" maxLength={100} value={form.name_en} onChange={(e) => setForm({ ...form, name_en: e.target.value })} /></div>
             <div className="form-grid">
               <div className="mh-field"><label className="mh-label" htmlFor="mk">ลดแบบ</label><select className="mh-select" id="mk" value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}><option value="percent">เปอร์เซ็นต์</option><option value="amount">จำนวนเงินต่อชิ้น</option></select></div>
               <div className="mh-field"><label className="mh-label" htmlFor="mv">{form.kind === "percent" ? "ลดกี่ % (1 ถึง 90)" : "ลดชิ้นละ (บาท)"}</label><input className="mh-input num" id="mv" inputMode="decimal" value={form.value} onChange={(e) => setForm({ ...form, value: e.target.value })} /></div>

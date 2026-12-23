@@ -39,17 +39,17 @@ const blank = (): Form => {
   return {
     name: "", theme: "default", accent_color: "", decorations: true,
     starts_at: toLocal(start.toISOString()), ends_at: toLocal(end.toISOString()),
-    hero_kind: "none", hero_title: "", hero_subtitle: "", hero_cta_label: "", hero_cta_url: "",
-    bar_enabled: false, bar_text: "", bar_url: "", collection_title: "", product_ids: [],
+    hero_kind: "none", hero_title: "", hero_title_en: "", hero_subtitle: "", hero_subtitle_en: "", hero_cta_label: "", hero_cta_label_en: "", hero_cta_url: "",
+    bar_enabled: false, bar_text: "", bar_text_en: "", bar_url: "", collection_title: "", collection_title_en: "", product_ids: [],
   };
 };
 
 const fromCampaign = (c: Campaign): Form => ({
   name: c.name, theme: c.theme, accent_color: c.accent_color, decorations: c.decorations,
   starts_at: toLocal(c.starts_at), ends_at: toLocal(c.ends_at),
-  hero_kind: c.hero_kind, hero_title: c.hero_title, hero_subtitle: c.hero_subtitle,
-  hero_cta_label: c.hero_cta_label, hero_cta_url: c.hero_cta_url,
-  bar_enabled: c.bar_enabled, bar_text: c.bar_text, bar_url: c.bar_url, collection_title: c.collection_title,
+  hero_kind: c.hero_kind, hero_title: c.hero_title, hero_title_en: c.hero_title_en, hero_subtitle: c.hero_subtitle, hero_subtitle_en: c.hero_subtitle_en,
+  hero_cta_label: c.hero_cta_label, hero_cta_label_en: c.hero_cta_label_en, hero_cta_url: c.hero_cta_url,
+  bar_enabled: c.bar_enabled, bar_text: c.bar_text, bar_text_en: c.bar_text_en, bar_url: c.bar_url, collection_title: c.collection_title, collection_title_en: c.collection_title_en,
   product_ids: c.products.map((p) => p.id),
 });
 
@@ -249,8 +249,11 @@ function Editor({ campaign, loading, loadError, products, canPublish, onSaved, o
             )}
             <div className="form-grid">
               <div className="mh-field"><label className="mh-label" htmlFor="ht">หัวข้อ</label><input className="mh-input" id="ht" value={f.hero_title} onChange={(e) => set("hero_title", e.target.value)} /></div>
+              <div className="mh-field"><label className="mh-label" htmlFor="hte">หัวข้อ (อังกฤษ)</label><input className="mh-input" id="hte" lang="en" maxLength={80} value={f.hero_title_en} onChange={(e) => set("hero_title_en", e.target.value)} /></div>
               <div className="mh-field"><label className="mh-label" htmlFor="hs">ข้อความรอง</label><input className="mh-input" id="hs" value={f.hero_subtitle} onChange={(e) => set("hero_subtitle", e.target.value)} /></div>
+              <div className="mh-field"><label className="mh-label" htmlFor="hse">ข้อความรอง (อังกฤษ)</label><input className="mh-input" id="hse" lang="en" maxLength={160} value={f.hero_subtitle_en} onChange={(e) => set("hero_subtitle_en", e.target.value)} /></div>
               <div className="mh-field"><label className="mh-label" htmlFor="hl">ปุ่ม: ข้อความ</label><input className="mh-input" id="hl" value={f.hero_cta_label} onChange={(e) => set("hero_cta_label", e.target.value)} /></div>
+              <div className="mh-field"><label className="mh-label" htmlFor="hle">ปุ่ม: ข้อความ (อังกฤษ)</label><input className="mh-input" id="hle" lang="en" maxLength={40} value={f.hero_cta_label_en} onChange={(e) => set("hero_cta_label_en", e.target.value)} /></div>
               <div className="mh-field"><label className="mh-label" htmlFor="hu">ปุ่ม: ลิงก์</label><input className="mh-input" id="hu" placeholder="/ หรือ https://…" value={f.hero_cta_url} onChange={(e) => set("hero_cta_url", e.target.value)} /></div>
             </div>
           </section>
@@ -263,6 +266,7 @@ function Editor({ campaign, loading, loadError, products, canPublish, onSaved, o
             </div>
             <div className="form-grid">
               <div className="mh-field"><label className="mh-label" htmlFor="bt">ข้อความ (ไม่เกิน 80 ตัวอักษร)</label><input className="mh-input" id="bt" maxLength={80} value={f.bar_text} onChange={(e) => set("bar_text", e.target.value)} /></div>
+              <div className="mh-field"><label className="mh-label" htmlFor="bte">ข้อความ (อังกฤษ)</label><input className="mh-input" id="bte" lang="en" maxLength={80} value={f.bar_text_en} onChange={(e) => set("bar_text_en", e.target.value)} /></div>
               <div className="mh-field"><label className="mh-label" htmlFor="bu">ลิงก์ (ถ้ามี)</label><input className="mh-input" id="bu" value={f.bar_url} onChange={(e) => set("bar_url", e.target.value)} /></div>
             </div>
           </section>
@@ -270,6 +274,7 @@ function Editor({ campaign, loading, loadError, products, canPublish, onSaved, o
           <section id="c-products" className="panel">
             <h2>สินค้าของเทศกาล</h2>
             <div className="mh-field"><label className="mh-label" htmlFor="cc">ชื่อหมวดบนหน้าแรก</label><input className="mh-input" id="cc" value={f.collection_title} onChange={(e) => set("collection_title", e.target.value)} /></div>
+            <div className="mh-field"><label className="mh-label" htmlFor="cce">ชื่อหมวดบนหน้าแรก (อังกฤษ)</label><input className="mh-input" id="cce" lang="en" maxLength={80} value={f.collection_title_en} onChange={(e) => set("collection_title_en", e.target.value)} /></div>
             <div className="mh-chips" role="group" aria-label="เลือกสินค้า">
               {products.map((p) => (
                 <button key={p.id} type="button" className="mh-chip" aria-pressed={f.product_ids.includes(p.id)} onClick={() => toggleProduct(p.id)}>{p.name}</button>

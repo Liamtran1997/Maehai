@@ -1,7 +1,10 @@
 import { ProductCard } from "@maehai/ui";
-import { BADGE_LABEL, toBands, type Product } from "../lib/api";
+import { to, type Lang } from "../i18n";
+import { ui } from "../i18n/ui";
+import { toBands, type Product } from "../lib/api";
 
-export function ProductGrid({ products, headingLevel, eagerCount = 0 }: { products: Product[]; headingLevel?: 2 | 3; eagerCount?: number }) {
+export function ProductGrid({ lang, products, headingLevel, eagerCount = 0 }: { lang: Lang; products: Product[]; headingLevel?: 2 | 3; eagerCount?: number }) {
+  const t = ui(lang);
   return (
     <div className="pgrid">
       {products.map((p, i) => (
@@ -12,12 +15,13 @@ export function ProductGrid({ products, headingLevel, eagerCount = 0 }: { produc
           priceSatang={p.price_from_satang}
           originalPriceSatang={p.original_price_from_satang}
           promotionLabel={p.promotion_label}
-          badge={p.in_stock === false ? { label: "หมด", tone: "red" } : BADGE_LABEL[p.badge]}
+          badge={p.in_stock === false ? { label: t.soldOut, tone: "red" } : t.badge[p.badge] ? { label: t.badge[p.badge] } : undefined}
           bands={toBands(p.bands)}
           bandDots={p.bands}
           imageSrc={p.image_url ?? undefined}
           thumbSrc={p.thumb_url ?? undefined}
-          href={`/products/${p.slug}`}
+          href={to(lang, `/products/${p.slug}`)}
+          labels={t.card}
           headingLevel={headingLevel}
           eager={i < eagerCount}
         />

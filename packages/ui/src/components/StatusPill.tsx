@@ -9,11 +9,12 @@ const META: Record<OrderStatus, { label: string; glyph: string; cls: string }> =
   cancelled: { label: "ยกเลิก", glyph: "✕", cls: "cancel" },
 };
 
-export function StatusPill({ status }: { status: OrderStatus }) {
+/** The label is Thai unless another one is given. */
+export function StatusPill({ status, label }: { status: OrderStatus; label?: string }) {
   const m = META[status];
   return (
     <span className={`mh-status mh-status--${m.cls}`} data-glyph={m.glyph}>
-      {m.label}
+      {label ?? m.label}
     </span>
   );
 }

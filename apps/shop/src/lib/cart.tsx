@@ -1,5 +1,8 @@
 "use client";
 import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from "react";
+import type { Lang } from "../i18n";
+import { useLang } from "../i18n/context";
+import { api } from "./client-api";
 
 export type CartLine = {
   sku: string;
@@ -11,6 +14,8 @@ export type CartLine = {
   quantity: number;
   /** Product photo for the cart page. Older saved carts do not have one. */
   imageUrl?: string | null;
+  /** Language of the two names above. Carts saved before English existed have none: they are Thai. */
+  lang?: Lang;
 };
 
 type State = { lines: CartLine[]; ready: boolean };
@@ -18,6 +23,7 @@ type Action =
   | { type: "load"; lines: CartLine[] }
   | { type: "add"; line: CartLine }
   | { type: "setQty"; sku: string; quantity: number }
+  | { type: "rename"; names: Record<string, { productName: string; variantLabel: string }>; lang: Lang }
   | { type: "clear" };
 
 const KEY = "maehai.cart.v1";
@@ -36,6 +42,8 @@ function reducer(s: State, a: Action): State {
     }
     case "setQty":
       return { ...s, lines: s.lines.flatMap((l) => (l.sku !== a.sku ? [l] : a.quantity <= 0 ? [] : [{ ...l, quantity: Math.min(MAX_QTY, a.quantity) }])) };
+    case "rename":
+      return { ...s, lines: s.lines.map((l) => (a.names[l.sku] ? { ...l, ...a.names[l.sku], lang: a.lang } : l)) };
     case "clear":
       return { ...s, lines: [] };
   }
@@ -74,6 +82,21 @@ export function CartProvider({ children }: { children: ReactNode }) {
       /* private mode: cart lives in memory only */
     }
   }, [state]);
+
+  // The names were saved in the language the customer had when adding. After switching, ask for them in the new one.
+  const lang = useLang();
+  const stale = state.lines.filter((l) => (l.lang ?? "th") !== lang).map((l) => l.slug).sort().join(",");
+  useEffect(() => {
+    if (!stale) return;
+    let gone = false;
+    for (const slug of new Set(stale.split(","))) {
+      api.GET("/api/catalog/products/{slug}", { params: { path: { slug } } }).then(({ data }) => {
+        if (!data || gone) return;             // no longer sold, or already switched again: keep the names we have
+        dispatch({ type: "rename", lang, names: Object.fromEntries(data.variants.map((v) => [v.sku, { productName: data.name, variantLabel: v.label }])) });
+      }).catch(() => {});
+    }
+    return () => { gone = true; };
+  }, [stale, lang]);
 
   const value = useMemo<CartCtx>(
     () => ({

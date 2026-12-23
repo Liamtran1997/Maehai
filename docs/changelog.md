@@ -4,6 +4,8 @@ Mới nhất ở trên. Mỗi dòng: thay đổi gì, kèm link spec hoặc ghi 
 Các mục trước 23/12/2026 được tóm tắt lại từ git, bắt đầu từ 13/10/2026; cũ hơn thì xem `git log`.
 
 ## 23/12/2026
+- Shop: có bản tiếng Anh ở `/en` và nút `TH | EN`; tiếng Thái vẫn là mặc định, link cũ không đổi ([spec](specs/english.md), giai đoạn 1).
+- Quản trị: thêm ô tiếng Anh cho sản phẩm, cỡ, danh mục, khuyến mãi và chiến dịch. Khi cập nhật cần chạy migration, rồi `manage.py fill_english` để điền bản dịch nháp.
 - Kho: báo cáo mở đúng ngày hôm nay theo giờ Thái (trước đây từ 0 đến 7 giờ sáng ra ngày hôm trước); ô mã vật tư báo mã sai ngay trên trình duyệt ([ghi chú](notes/2026-12-23-review-va-refactor.md)).
 - Tài liệu: thêm chỗ lưu kế hoạch, ghi chú và nhật ký này ([ghi chú](notes/2026-12-23-cau-truc-tai-lieu.md)).
 

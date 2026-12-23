@@ -10,6 +10,7 @@ from ninja.errors import HttpError
 from maehai.catalog.models import ProductVariant
 from maehai.catalog.pricing import prices_for
 from maehai.coupons import services as coupon_services
+from maehai.core.i18n import tr
 from maehai.core.money import vat_included
 from maehai.inventory import services as stock
 from maehai.notifications import events as notify
@@ -56,16 +57,16 @@ def create_order(*, items: list[tuple[str, int]], customer_name: str, phone: str
     qty = Counter()
     for sku, q in items:
         if not 1 <= q <= MAX_QTY_PER_LINE:
-            raise HttpError(422, f"จำนวนต้องอยู่ระหว่าง 1 ถึง {MAX_QTY_PER_LINE}")
+            raise HttpError(422, tr("จำนวนต้องอยู่ระหว่าง 1 ถึง {max}", max=MAX_QTY_PER_LINE))
         qty[sku] += q
     if any(q > MAX_QTY_PER_LINE for q in qty.values()):
-        raise HttpError(422, f"จำนวนต้องอยู่ระหว่าง 1 ถึง {MAX_QTY_PER_LINE}")
+        raise HttpError(422, tr("จำนวนต้องอยู่ระหว่าง 1 ถึง {max}", max=MAX_QTY_PER_LINE))
 
     variants = {v.sku: v for v in ProductVariant.objects.select_related("product")
                 .filter(sku__in=qty, is_active=True, product__is_active=True, product__category__is_active=True)}
     missing = sorted(set(qty) - set(variants))
     if missing:
-        raise HttpError(422, f"สินค้าบางรายการหมดหรือไม่มีในระบบ: {', '.join(missing)}")
+        raise HttpError(422, tr("สินค้าบางรายการหมดหรือไม่มีในระบบ: {items}", items=", ".join(missing)))
 
     try:
         method = ShippingMethod.objects.get(code=shipping_code, is_active=True)

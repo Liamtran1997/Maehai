@@ -27,7 +27,7 @@ HEX = re.compile(r"^[a-f0-9]{16,32}$")
 TOKEN = re.compile(r"^[a-z0-9_-]{1,40}$")
 VERSION = re.compile(r"^[A-Za-z0-9._-]{1,40}$")
 SLUG = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-ORDER_PATH = re.compile(r"^/orders/[^/]+")
+ORDER_PATH = re.compile(r"^((?:/en)?/orders)/[^/]+")
 
 
 def clean_path(raw) -> str:
@@ -37,7 +37,7 @@ def clean_path(raw) -> str:
     path = raw.split("?", 1)[0].split("#", 1)[0][:120]
     if not path.startswith("/"):
         return ""
-    return ORDER_PATH.sub("/orders/:number", path)
+    return ORDER_PATH.sub(r"\1/:number", path)
 
 
 def clean_source(raw) -> str:

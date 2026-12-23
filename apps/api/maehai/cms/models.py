@@ -37,15 +37,20 @@ class Campaign(models.Model):
     hero_video = models.FileField(upload_to="campaigns/%Y/%m/", blank=True, help_text="MP4 หรือ WebM ไม่เกิน VIDEO_MAX_MB")
     hero_video_mobile = models.FileField(upload_to="campaigns/%Y/%m/", blank=True, help_text="เวอร์ชันแนวตั้งสำหรับมือถือ (ไม่บังคับ)")
     hero_title = models.CharField(max_length=80, blank=True)
+    hero_title_en = models.CharField(max_length=80, blank=True)
     hero_subtitle = models.CharField(max_length=160, blank=True)
+    hero_subtitle_en = models.CharField(max_length=160, blank=True)
     hero_cta_label = models.CharField(max_length=40, blank=True)
+    hero_cta_label_en = models.CharField(max_length=40, blank=True)
     hero_cta_url = models.CharField(max_length=300, blank=True)
 
     bar_enabled = models.BooleanField(default=False)
     bar_text = models.CharField(max_length=80, blank=True)
+    bar_text_en = models.CharField(max_length=80, blank=True)
     bar_url = models.CharField(max_length=300, blank=True)
 
     collection_title = models.CharField(max_length=80, blank=True)
+    collection_title_en = models.CharField(max_length=80, blank=True)
     hero_clicks = models.PositiveIntegerField(default=0, editable=False, help_text="Customers who pressed the hero button")
 
     created_by = models.CharField(max_length=150, blank=True)

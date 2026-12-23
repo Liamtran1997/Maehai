@@ -22,3 +22,9 @@ export function formatThaiDate(d: Date | string, era: "BE" | "CE" = "BE") {
   const year = era === "BE" ? Number(get("year")) + BE_OFFSET : Number(get("year"));
   return `${get("day")} ${get("month")} ${year}`;
 }
+
+/** The date as the customer reads it: "12 ต.ค. 2569" in Thai, "12 Oct 2026" in English. */
+export function formatDate(d: Date | string, lang: "th" | "en") {
+  if (lang === "th") return formatThaiDate(d);
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Bangkok" }).format(new Date(d));
+}

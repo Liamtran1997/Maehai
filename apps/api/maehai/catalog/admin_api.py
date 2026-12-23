@@ -32,7 +32,9 @@ def _qs():
 
 def _admin_out(request, p: Product) -> dict:
     return {**serialize_detail(request, p, admin=True), "id": p.id, "is_active": p.is_active,
-            "is_featured": p.is_featured, "sort_order": p.sort_order, "name_en": p.name_en}
+            "is_featured": p.is_featured, "sort_order": p.sort_order, "name_en": p.name_en,
+            "subtitle_en": p.subtitle_en, "description_en": p.description_en, "ingredients_en": p.ingredients_en,
+            "storage_note_en": p.storage_note_en}
 
 
 # ---------------------------------------------------------------- products
@@ -161,6 +163,7 @@ def reorder_images(request, product_id: int, data: ImageOrderIn):
 class AdminCategoryOut(Schema):
     id: int
     name: str
+    name_en: str
     slug: str
     sort_order: int
     is_active: bool
@@ -169,6 +172,7 @@ class AdminCategoryOut(Schema):
 
 class CategoryIn(Schema):
     name: str = Field(min_length=1, max_length=100)
+    name_en: str = Field(default="", max_length=100)
     slug: str = Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", max_length=50)
     sort_order: int = Field(default=0, ge=0, le=32767)
     is_active: bool = True
@@ -176,7 +180,7 @@ class CategoryIn(Schema):
 
 def _cat_out(c: Category) -> dict:
     n = getattr(c, "n", None)
-    return {"id": c.id, "name": c.name, "slug": c.slug, "sort_order": c.sort_order, "is_active": c.is_active,
+    return {"id": c.id, "name": c.name, "name_en": c.name_en, "slug": c.slug, "sort_order": c.sort_order, "is_active": c.is_active,
             "product_count": n if n is not None else c.products.count()}
 
 
@@ -217,6 +221,7 @@ def delete_category(request, category_id: int):
 # ---------------------------------------------------------------- promotions
 class PromotionIn(Schema):
     name: str = Field(min_length=1, max_length=100)
+    name_en: str = Field(default="", max_length=100)
     kind: str                         # percent | amount
     value: int = Field(gt=0)          # percent, or satang off per unit
     scope: str                        # products | categories | all
@@ -230,6 +235,7 @@ class PromotionIn(Schema):
 class PromotionOut(Schema):
     id: int
     name: str
+    name_en: str
     kind: str
     value: int
     label: str
@@ -266,7 +272,7 @@ def _warnings(p: Promotion) -> list[str]:
 
 
 def _promo_out(p: Promotion) -> dict:
-    return {"id": p.id, "name": p.name, "kind": p.kind, "value": p.value, "label": p.label, "scope": p.scope,
+    return {"id": p.id, "name": p.name, "name_en": p.name_en, "kind": p.kind, "value": p.value, "label": p.label, "scope": p.scope,
             "product_ids": [x.id for x in p.products.all()], "category_ids": [x.id for x in p.categories.all()],
             "starts_at": p.starts_at, "ends_at": p.ends_at, "is_active": p.is_active,
             "state": _state(p, timezone.now()), "warnings": _warnings(p)}

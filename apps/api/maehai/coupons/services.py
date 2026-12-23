@@ -6,6 +6,7 @@ from datetime import datetime
 from django.utils import timezone
 from ninja.errors import HttpError
 
+from maehai.core.i18n import tr
 from maehai.core.money import format_thb
 
 from .models import CODE_RE, Coupon, CouponRedemption
@@ -14,7 +15,7 @@ MIN_PAYABLE_SATANG = 100   # goods must still cost at least 1 baht: PromptPay ca
 
 
 class CouponError(HttpError):
-    """A coupon problem, in Thai, safe to show to the customer."""
+    """A coupon problem, safe to show to the customer."""
 
     def __init__(self, message: str):
         super().__init__(422, message)
@@ -77,7 +78,8 @@ def evaluate(code: str, lines: list[Line], *, phone: str | None = None, at: date
         raise CouponError("โค้ดนี้ใช้กับสินค้าที่ลดราคาอยู่แล้วไม่ได้")
     if eligible < coupon.min_subtotal_satang:
         short = coupon.min_subtotal_satang - eligible
-        raise CouponError(f"ซื้อครบ {format_thb(coupon.min_subtotal_satang)} เพื่อใช้โค้ดนี้ (ขาดอีก {format_thb(short)})")
+        raise CouponError(tr("ซื้อครบ {minimum} เพื่อใช้โค้ดนี้ (ขาดอีก {short})",
+                             minimum=format_thb(coupon.min_subtotal_satang), short=format_thb(short)))
 
     if coupon.kind == Coupon.Kind.FREE_SHIPPING:
         if not shipping_applies:

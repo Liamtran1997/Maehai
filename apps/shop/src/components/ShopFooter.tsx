@@ -1,33 +1,36 @@
+import { to, type Lang } from "../i18n";
+import { ui } from "../i18n/ui";
 import { LINE_ADD_URL, LINE_OA_ID } from "../lib/site";
 
-export function ShopFooter() {
+export function ShopFooter({ lang }: { lang: Lang }) {
+  const t = ui(lang);
   return (
     <footer className="footer">
       <div className="footer-in">
         <div className="footer-col">
-          <p className="footer-brand">ร้านหมูยอแม่ฮาย</p>
-          <p className="sm muted">ต้นตำรับหมูยอเมืองอุบลฯ ห่อใบตอง ผลิตสดใหม่ทุกวัน</p>
+          <p className="footer-brand">{t.shopName}</p>
+          <p className="sm muted">{t.shopTagline}</p>
         </div>
-        <nav className="footer-col" aria-label="สินค้า">
-          <h2>สินค้า</h2>
-          <a href="/products?category=moo-yo">หมูยอ</a>
-          <a href="/products?category=naem">แหนม</a>
-          <a href="/products">สินค้าทั้งหมด</a>
+        <nav className="footer-col" aria-label={t.products}>
+          <h2>{t.products}</h2>
+          <a href={to(lang, "/products?category=moo-yo")}>{t.nav["moo-yo"]}</a>
+          <a href={to(lang, "/products?category=naem")}>{t.nav.naem}</a>
+          <a href={to(lang, "/products")}>{t.allProducts}</a>
         </nav>
-        <nav className="footer-col" aria-label="ช่วยเหลือ">
-          <h2>ช่วยเหลือ</h2>
-          <a href="/track">ติดตามคำสั่งซื้อ</a>
-          <a href="/terms">เงื่อนไขการสั่งซื้อ</a>
-          <a href="/privacy">นโยบายความเป็นส่วนตัว</a>
+        <nav className="footer-col" aria-label={t.footer.help}>
+          <h2>{t.footer.help}</h2>
+          <a href={to(lang, "/track")}>{t.trackOrder}</a>
+          <a href={to(lang, "/terms")}>{t.terms}</a>
+          <a href={to(lang, "/privacy")}>{t.privacy}</a>
         </nav>
         <div className="footer-col">
-          <h2>ติดต่อเรา</h2>
+          <h2>{t.footer.contact}</h2>
           <p>LINE {LINE_OA_ID}</p>
           <p className="num">081-878-5474 · 045-254-763</p>
-          <a className="mh-btn line-btn btn-link" href={LINE_ADD_URL} target="_blank" rel="noopener noreferrer">เพิ่มเพื่อนใน LINE</a>
+          <a className="mh-btn line-btn btn-link" href={LINE_ADD_URL} target="_blank" rel="noopener noreferrer">{t.footer.addLine}</a>
         </div>
       </div>
-      <p className="footer-legal">© ร้านหมูยอแม่ฮาย อุบลราชธานี</p>
+      <p className="footer-legal">{t.footer.legal}</p>
     </footer>
   );
 }

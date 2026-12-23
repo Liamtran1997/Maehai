@@ -4,11 +4,14 @@ from pathlib import Path
 from django.db import models
 from django.db.models import F, Min, Q
 
+from maehai.core.i18n import tr
+from maehai.core.money import format_thb_short
 from maehai.core.storage import product_storage
 
 
 class Category(models.Model):
     name = models.CharField(max_length=100)
+    name_en = models.CharField(max_length=100, blank=True)
     slug = models.SlugField(unique=True)
     sort_order = models.PositiveSmallIntegerField(default=0)
     is_active = models.BooleanField(default=True, help_text="Hidden categories and their products disappear from the shop")
@@ -52,12 +55,16 @@ class Product(models.Model):
     name = models.CharField(max_length=150)
     name_en = models.CharField(max_length=150, blank=True)
     subtitle = models.CharField(max_length=150, blank=True)
+    subtitle_en = models.CharField(max_length=150, blank=True)
     description = models.TextField(blank=True)
+    description_en = models.TextField(blank=True)
     ingredients = models.TextField("ส่วนผสม", blank=True)
+    ingredients_en = models.TextField(blank=True)
     bands = models.JSONField(default=list, blank=True, help_text="List of Band values, e.g. ['yellow','red']")
     badge = models.CharField(max_length=20, choices=Badge.choices, blank=True, default=Badge.NONE)
     fda_number = models.CharField("เลข อย.", max_length=40, blank=True)
     storage_note = models.CharField(max_length=200, blank=True)
+    storage_note_en = models.CharField(max_length=200, blank=True)
     is_active = models.BooleanField(default=True)
     is_featured = models.BooleanField(default=False, help_text="Shown in the home page's best-sellers row")
     sort_order = models.PositiveSmallIntegerField(default=0)
@@ -121,6 +128,7 @@ class ProductVariant(models.Model):
 
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="variants")
     label = models.CharField(max_length=60, help_text="เช่น เล็ก, กลาง, ใหญ่, แผ่น")
+    label_en = models.CharField(max_length=60, blank=True)
     sku = models.CharField(max_length=40, unique=True)
     price_satang = models.PositiveIntegerField()
     weight_grams = models.PositiveIntegerField(null=True, blank=True)
@@ -158,6 +166,7 @@ class Promotion(models.Model):
         ALL = "all", "สินค้าทุกชิ้น"
 
     name = models.CharField(max_length=100, help_text="Shown to customers, e.g. ลดรับสงกรานต์")
+    name_en = models.CharField(max_length=100, blank=True)
     kind = models.CharField(max_length=10, choices=Kind.choices)
     value = models.PositiveIntegerField(help_text="Percent (1-90) or satang off per unit")
     scope = models.CharField(max_length=12, choices=Scope.choices)
@@ -188,10 +197,16 @@ class Promotion(models.Model):
 
     @property
     def label(self) -> str:
-        if self.kind == self.Kind.PERCENT:
-            return f"ลด {self.value}%"
-        baht = self.value / 100
-        return f"ลด ฿{baht:,.0f}" if self.value % 100 == 0 else f"ลด ฿{baht:,.2f}"
+        """Always Thai (staff and records use it). Customers get customer_label."""
+        return f"ลด {self._amount}"
+
+    @property
+    def customer_label(self) -> str:
+        return tr("ลด {amount}", amount=self._amount)
+
+    @property
+    def _amount(self) -> str:
+        return f"{self.value}%" if self.kind == self.Kind.PERCENT else format_thb_short(self.value)
 
     def __str__(self) -> str:
         return self.name

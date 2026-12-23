@@ -2,9 +2,11 @@
 from urllib.parse import quote
 
 from django.conf import settings
+from django.db.models import Q
 from django.http import Http404
 from ninja import Router
 
+from maehai.core.i18n import localized
 from maehai.core.urls import public_file_url
 from maehai.inventory.services import available_map
 
@@ -42,23 +44,29 @@ def _active(p: Product):
     return [v for v in p.variants.all() if v.is_active]
 
 
-def serialize_list(request, p: Product, amap: dict, prices: dict[int, Price]) -> dict:
+def _category(c: Category, say) -> dict:
+    return {"name": say(c, "name"), "slug": c.slug}
+
+
+def serialize_list(request, p: Product, amap: dict, prices: dict[int, Price], *, say=localized) -> dict:
+    """say(obj, field) picks the language of a text. Staff screens pass getattr: always the Thai original."""
     variants = _active(p)
     cheapest = min(variants, key=lambda v: prices[v.id].satang) if variants else None
     best = max((prices[v.id] for v in variants), key=lambda x: x.list_satang - x.satang, default=None)
     cp = prices[cheapest.id] if cheapest else None
     return {
         "in_stock": any(amap.get(v.id) is None or amap[v.id] > 0 for v in variants),
-        "slug": p.slug, "name": p.name, "subtitle": p.subtitle, "category": p.category,
+        "slug": p.slug, "name": say(p, "name"), "subtitle": say(p, "subtitle"), "category": _category(p.category, say),
         "badge": p.badge, "bands": p.bands, "image_url": _primary_url(request, p), "thumb_url": _primary_thumb_url(request, p),
         "price_from_satang": cp.satang if cp else 0,
         "original_price_from_satang": cp.list_satang if cp and cp.discounted else None,
-        "promotion_label": best.promotion.label if best and best.discounted else None,
+        "promotion_label": best.promotion.customer_label if best and best.discounted else None,
     }
 
 
 def serialize_detail(request, p: Product, *, admin: bool = False) -> dict:
-    """admin=True returns LIST prices in price_satang (what staff edit) instead of today's selling price."""
+    """admin=True returns LIST prices in price_satang (what staff edit) instead of today's selling price, and texts in Thai with the English beside them."""
+    say = getattr if admin else localized
     variants = _active(p)
     amap = available_map(v.id for v in variants)
     prices = prices_for(variants)
@@ -66,24 +74,26 @@ def serialize_detail(request, p: Product, *, admin: bool = False) -> dict:
     for v in variants:
         pr = prices[v.id]
         out_variants.append({
-            "id": v.id, "label": v.label, "sku": v.sku, "weight_grams": v.weight_grams, "available": amap.get(v.id),
+            "id": v.id, "label": say(v, "label"), "label_en": v.label_en, "sku": v.sku, "weight_grams": v.weight_grams, "available": amap.get(v.id),
             "price_satang": pr.list_satang if admin else pr.satang,
             "original_price_satang": pr.list_satang if pr.discounted else None,
-            "promotion_label": pr.promotion.label if pr.discounted else None,
+            "promotion_label": pr.promotion.customer_label if pr.discounted else None,
             "restock_alert_url": restock_alert_url(v.sku) if (not admin and amap.get(v.id) == 0) else None,
         })
     promo = next((prices[v.id].promotion for v in variants if prices[v.id].discounted), None)
     return {
-        **serialize_list(request, p, amap, prices),
-        "description": p.description, "ingredients": p.ingredients, "fda_number": p.fda_number, "storage_note": p.storage_note,
+        **serialize_list(request, p, amap, prices, say=say),
+        "description": say(p, "description"), "ingredients": say(p, "ingredients"), "fda_number": p.fda_number,
+        "storage_note": say(p, "storage_note"),
         "variants": out_variants, "images": _image_urls(request, p),
-        "promotion": {"name": promo.name, "label": promo.label, "ends_at": promo.ends_at.isoformat() if promo.ends_at else None} if promo else None,
+        "promotion": {"name": say(promo, "name"), "label": promo.customer_label, "ends_at": promo.ends_at.isoformat() if promo.ends_at else None} if promo else None,
     }
 
 
 @router.get("/categories", response=list[CategoryOut])
 def list_categories(request):
-    return Category.objects.filter(is_active=True, products__is_active=True, products__variants__is_active=True).distinct()
+    qs = Category.objects.filter(is_active=True, products__is_active=True, products__variants__is_active=True).distinct()
+    return [_category(c, localized) for c in qs]
 
 
 @router.get("/products", response=list[ProductListOut])
@@ -92,7 +102,7 @@ def list_products(request, category: str | None = None, q: str | None = None, fe
     if category:
         qs = qs.filter(category__slug=category)
     if q:
-        qs = qs.filter(name__icontains=q)
+        qs = qs.filter(Q(name__icontains=q) | Q(name_en__icontains=q))
     if featured:
         qs = qs.filter(is_featured=True)
     products = list(qs)

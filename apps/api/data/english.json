@@ -1,0 +1,89 @@
+{
+  "_about": "Draft English for the shop's own texts, by the exact Thai text. Loaded with `manage.py fill_english`, which only fills empty boxes. The owner should check it.",
+  "category.name": {
+    "หมูยอ": "Moo Yo",
+    "แหนม": "Naem",
+    "ไส้กรอกอีสาน": "Isan Sausage",
+    "เส้นก๋วยจั๊บญวน": "Kuay Chap Noodles",
+    "หอมเจียว กระเทียมเจียว": "Fried Shallots & Garlic",
+    "หมูหยอง หมูฝอย หมูสวรรค์": "Dried & Shredded Pork",
+    "แคบหมู": "Pork Rinds",
+    "กุนเชียง": "Chinese Sausage",
+    "อาหารอื่นๆ": "Other Foods"
+  },
+  "product.name": {
+    "หมูยอพริกไทยดำ": "Black Pepper Moo Yo",
+    "หมูยอขนาดเล็ก กลาง ใหญ่": "Moo Yo, Small / Medium / Large",
+    "หมูยอแผ่น": "Sliced Moo Yo",
+    "หมูยอหนังหมู": "Pork Skin Moo Yo",
+    "หมูยอเห็ดหอม": "Shiitake Moo Yo",
+    "หมูยอทรงเครื่อง": "Special Mix Moo Yo",
+    "หมูยอพริก": "Chili Moo Yo",
+    "แหนมหมู": "Pork Naem",
+    "แหนมหมูใบมะยม": "Pork Naem with Star Gooseberry Leaf",
+    "แหนมซี่โครงอ่อน": "Soft Rib Naem",
+    "ไส้กรอกอีสานเนื้อ": "Isan Beef Sausage",
+    "ไส้กรอกอีสานหมู": "Isan Pork Sausage",
+    "ไส้กรอกอีสาน": "Isan Sausage",
+    "ชุดก๋วยจั๊บเส้นสด": "Kuay Chap Set, Fresh Noodles",
+    "ชุดก๋วยจั๊บเส้นแห้ง": "Kuay Chap Set, Dried Noodles",
+    "เส้นก๋วยจั๊บญวน (สด)": "Vietnamese Kuay Chap Noodles (Fresh)",
+    "หอมเจียว": "Fried Shallots",
+    "กระเทียมเจียว": "Fried Garlic",
+    "หมูสวรรค์": "Moo Sawan (Sweet Dried Pork)",
+    "หมูหยอง": "Moo Yong (Pork Floss)",
+    "หมูฝอย": "Moo Foi (Crispy Shredded Pork)",
+    "หมูกระจก": "Moo Krajok (Crispy Pork Crackling)",
+    "แคบหมู": "Pork Rinds",
+    "แคบหมูสมุนไพร": "Herbal Pork Rinds",
+    "กุนเชียงไก่": "Chinese Sausage, Chicken",
+    "กุนเชียงปลา": "Chinese Sausage, Fish",
+    "กุนเชียงหมู": "Chinese Sausage, Pork",
+    "ก้อยข้าวปุ้น": "Koi Khao Poon"
+  },
+  "product.subtitle": {
+    "ยางเหลือง": "Yellow band",
+    "ยางแดง": "Red band",
+    "ยางเขียว": "Green band",
+    "ยางเหลืองและเขียว": "Yellow and green bands",
+    "ยางเหลืองและแดง": "Yellow and red bands",
+    "ห่อใบตอง": "Wrapped in banana leaf"
+  },
+  "product.description": {
+    "ผลิตสดใหม่ทุกวัน จากวัตถุดิบคัดสรรจากฟาร์มคุณภาพ": "Made fresh every day with selected ingredients from quality farms."
+  },
+  "variant.label": {
+    "เล็ก": "Small",
+    "กลาง": "Medium",
+    "ใหญ่": "Large",
+    "ปกติ": "Regular",
+    "แผ่น": "Sliced"
+  },
+  "shipping.name": {
+    "รับที่ร้าน สาขาศรีณรงค์": "Pick up at the Srinarong branch",
+    "รับที่ร้าน สาขาแจ้งสนิท": "Pick up at the Chaeng Sanit branch",
+    "สหฯอุบลคาร์โก้": "Saha Ubon Cargo",
+    "นครชัยแอร์": "Nakhonchai Air (bus)",
+    "สงวนชัยทัวร์": "Sanguan Chai Tour (bus)",
+    "ศรีมงคล": "Sri Mongkol (bus)",
+    "สถานีรถไฟ": "Train station",
+    "พัสดุส่งถึงที่": "Parcel to your door",
+    "รับที่ร้าน สาขาบุ่งหวาย": "Pick up at the Bung Wai branch"
+  },
+  "shipping.description": {
+    "173 ถ.ศรีณรงค์ ต.ในเมือง อ.เมือง จ.อุบลราชธานี": "173 Srinarong Road, Nai Mueang, Mueang, Ubon Ratchathani",
+    "42 หมู่ที่ 9 ถ.แจ้งสนิท ต.แจระแม อ.เมือง จ.อุบลราชธานี": "42 Moo 9, Chaeng Sanit Road, Chaeramae, Mueang, Ubon Ratchathani",
+    "รับของที่สะพานขาว กรุงเทพฯ 06:00 ถึง 12:00 น. รถวิ่งทุกวัน ยกเว้นวันเสาร์": "Collect at Saphan Khao, Bangkok, 06:00 to 12:00. Runs every day except Saturday",
+    "คิดค่าบริการตามน้ำหนัก กล่องละไม่เกิน 20 กก.": "Charged by weight, up to 20 kg per box",
+    "อุบล ยโสธร ร้อยเอ็ด มหาสารคาม ขอนแก่น อุดรธานี": "Ubon, Yasothon, Roi Et, Maha Sarakham, Khon Kaen, Udon Thani",
+    "ชลบุรี พัทยา ศรีราชา": "Chonburi, Pattaya, Si Racha",
+    "ผู้รับชำระค่ายกลังที่สถานี ไม่เกิน 50 บาทต่อกล่อง": "You pay the handling fee at the station, up to 50 baht per box",
+    "ส่งวันจันทร์ ถึง ศุกร์ กรุงเทพฯ และปริมณฑลรับของวันถัดไป": "Sent Monday to Friday. Next-day delivery in Bangkok and nearby provinces",
+    "251 หมู่ที่ 19 ต.บุ่งหวาย อ.วารินชำราบ จ.อุบลราชธานี 34310": "251 Moo 19, Bung Wai, Warin Chamrap, Ubon Ratchathani 34310"
+  },
+  "branch.name": {
+    "สาขาศรีณรงค์": "Srinarong branch",
+    "สาขาแจ้งสนิท": "Chaeng Sanit branch",
+    "สาขาบุ่งหวาย": "Bung Wai branch"
+  }
+}

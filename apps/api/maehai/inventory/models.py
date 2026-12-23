@@ -12,6 +12,7 @@ class Branch(models.Model):
 
     code = models.SlugField(unique=True)
     name = models.CharField(max_length=100)
+    name_en = models.CharField(max_length=100, blank=True)
     kind = models.CharField(max_length=10, choices=Kind.choices, default=Kind.STORE)
     line_group_id = models.CharField(max_length=64, blank=True, help_text="LINE group for this place's staff alerts. Empty = the shared staff group")
     sort_order = models.PositiveSmallIntegerField(default=0)

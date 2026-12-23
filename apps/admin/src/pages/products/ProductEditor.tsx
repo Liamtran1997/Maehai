@@ -91,13 +91,12 @@ export function ProductEditor({ initial, categories, onClose }: { initial: Form;
           </div>
           <div className="editor-grid">
           <nav className="sectionnav" aria-label="หัวข้อในหน้านี้">
-            <a href="#p-basic">ข้อมูลหลัก</a><a href="#p-photos">รูปภาพ</a><a href="#p-sizes">ขนาดและราคา</a><a href="#p-shop">การแสดงหน้าร้าน</a><a href="#p-detail">รายละเอียด อย. การเก็บ</a>{form.id && <a href="#p-history">ประวัติราคา</a>}
+            <a href="#p-basic">ข้อมูลหลัก</a><a href="#p-photos">รูปภาพ</a><a href="#p-sizes">ขนาดและราคา</a><a href="#p-shop">การแสดงหน้าร้าน</a><a href="#p-detail">รายละเอียด อย. การเก็บ</a><a href="#p-english">ภาษาอังกฤษ</a>{form.id && <a href="#p-history">ประวัติราคา</a>}
           </nav>
           <div className="editor-body">
           <section id="p-basic" className="panel">
           <h2>ข้อมูลหลัก</h2>
           <div className="mh-field"><label className="mh-label" htmlFor="pn">ชื่อสินค้า</label><input className="mh-input" id="pn" value={form.name} onChange={(e) => set("name", e.target.value)} required /></div>
-          <div className="mh-field"><label className="mh-label" htmlFor="pen">ชื่อภาษาอังกฤษ (ถ้ามี)</label><input className="mh-input" id="pen" value={form.name_en} onChange={(e) => set("name_en", e.target.value)} /></div>
           <div className="mh-field"><label className="mh-label" htmlFor="ps">slug (ที่อยู่หน้าสินค้า)</label><input className="mh-input" id="ps" value={form.slug} onChange={(e) => set("slug", e.target.value)} placeholder="moo-yo-garlic" required /><span className="mh-help">{form.id ? "เปลี่ยนแล้วลิงก์เดิมของสินค้านี้จะใช้ไม่ได้" : "ตั้งครั้งเดียว ใช้อักษรอังกฤษพิมพ์เล็กและขีดกลาง"}</span></div>
           <div className="mh-field"><label className="mh-label" htmlFor="pc">หมวดหมู่</label><select className="mh-select" id="pc" value={form.category_slug} onChange={(e) => set("category_slug", e.target.value)}>{categories.map((c) => <option key={c.slug} value={c.slug}>{c.name}{c.is_active ? "" : " (ซ่อนอยู่)"}</option>)}</select></div>
           </section>
@@ -185,11 +184,12 @@ export function ProductEditor({ initial, categories, onClose }: { initial: Form;
             <p className="mh-label" style={{ marginBottom: 8 }}>ขนาดและราคา (ราคาปกติก่อนลด)</p>
             <div className="mh-tablewrap">
               <table className="mh-table">
-                <thead><tr><th>ขนาด</th><th>SKU</th><th className="r">ราคา (บาท)</th><th className="r">น้ำหนัก (กรัม)</th><th /></tr></thead>
+                <thead><tr><th>ขนาด</th><th>ขนาด (อังกฤษ)</th><th>SKU</th><th className="r">ราคา (บาท)</th><th className="r">น้ำหนัก (กรัม)</th><th /></tr></thead>
                 <tbody>
                   {form.variants.map((v, i) => (
                     <tr key={i}>
                       <td><input className="mh-input" aria-label="ชื่อขนาด" style={{ minWidth: 90 }} value={v.label} onChange={(e) => setVariant(i, { label: e.target.value })} /></td>
+                      <td><input className="mh-input" aria-label="ชื่อขนาดภาษาอังกฤษ" lang="en" maxLength={60} placeholder="Small" style={{ minWidth: 90 }} value={v.label_en} onChange={(e) => setVariant(i, { label_en: e.target.value })} /></td>
                       <td><input className="mh-input" aria-label="SKU" style={{ minWidth: 200 }} value={v.sku} disabled={v.existing} title={v.existing ? "SKU ของขนาดที่มีอยู่แล้วแก้ไม่ได้ เพราะผูกกับคำสั่งซื้อและสต็อก" : undefined} onChange={(e) => setVariant(i, { sku: e.target.value })} /></td>
                       <td><input className="mh-input num" aria-label="ราคา" style={{ minWidth: 90, textAlign: "right" }} inputMode="decimal" disabled={!canPrice || !canEdit} title={canPrice ? undefined : "ต้องมีสิทธิ์แก้ราคา"} value={v.price} onChange={(e) => setVariant(i, { price: e.target.value })} /></td>
                       <td><input className="mh-input num" aria-label="น้ำหนัก" style={{ minWidth: 90, textAlign: "right" }} inputMode="numeric" value={v.weight} onChange={(e) => setVariant(i, { weight: e.target.value })} /></td>
@@ -226,6 +226,15 @@ export function ProductEditor({ initial, categories, onClose }: { initial: Form;
             <div className="mh-field"><label className="mh-label" htmlFor="pst">การเก็บรักษา</label><input className="mh-input" id="pst" value={form.storage_note} onChange={(e) => set("storage_note", e.target.value)} /></div>
           </div>
 
+          </section>
+          <section id="p-english" className="panel">
+          <h2>ภาษาอังกฤษ</h2>
+          <p className="sm ink-muted">ลูกค้าที่เลือก EN บนหน้าร้านจะเห็นข้อความนี้ ช่องที่เว้นว่างจะแสดงภาษาไทยแทน ชื่อขนาดภาษาอังกฤษอยู่ในตารางขนาดและราคา</p>
+          <div className="mh-field"><label className="mh-label" htmlFor="pen">ชื่อสินค้า (อังกฤษ)</label><input className="mh-input" id="pen" lang="en" maxLength={150} value={form.name_en} onChange={(e) => set("name_en", e.target.value)} /></div>
+          <div className="mh-field"><label className="mh-label" htmlFor="psuben">คำบรรยายสั้น (อังกฤษ)</label><input className="mh-input" id="psuben" lang="en" maxLength={150} value={form.subtitle_en} onChange={(e) => set("subtitle_en", e.target.value)} /></div>
+          <div className="mh-field"><label className="mh-label" htmlFor="pden">รายละเอียด (อังกฤษ)</label><textarea className="mh-textarea" id="pden" lang="en" value={form.description_en} onChange={(e) => set("description_en", e.target.value)} /></div>
+          <div className="mh-field"><label className="mh-label" htmlFor="pien">ส่วนผสม (อังกฤษ)</label><textarea className="mh-textarea" id="pien" lang="en" maxLength={2000} value={form.ingredients_en} onChange={(e) => set("ingredients_en", e.target.value)} /></div>
+          <div className="mh-field"><label className="mh-label" htmlFor="psten">การเก็บรักษา (อังกฤษ)</label><input className="mh-input" id="psten" lang="en" maxLength={200} value={form.storage_note_en} onChange={(e) => set("storage_note_en", e.target.value)} /></div>
           </section>
           {form.id && <section id="p-history" className="panel"><h2>ประวัติราคา</h2><PriceHistory productId={form.id} /></section>}
           </div>
