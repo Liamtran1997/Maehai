@@ -29,11 +29,11 @@ def is_english() -> bool:
     return _language.get() == "en"
 
 
-def tr(text: str, **values) -> str:
-    """A Thai text in the language of this request. `values` fill {placeholders} after translating.
+def tr(text: str, *args, **values) -> str:
+    """A Thai text in the language of this request. `args` and `values` fill {0} and {name} after translating.
     A text without a translation stays Thai."""
     out = EN.get(text, text) if is_english() else text
-    return out.format(**values) if values else out
+    return out.format(*args, **values) if args or values else out
 
 
 def localized(obj, field: str) -> str:

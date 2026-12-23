@@ -7,21 +7,22 @@ import { DocumentsTab } from "./warehouse/DocumentsTab";
 import { ReportTab } from "./warehouse/ReportTab";
 import { CountsTab } from "./warehouse/CountsTab";
 import { DayCloseTab } from "./warehouse/DayCloseTab";
+import { t } from "../i18n";
 
 // Sections of the warehouse page. The tab is kept in the address (?tab=) so links can open a section directly.
 const TABS = [
-  { key: "stock", label: "สต็อก", perm: "inventory.view" },
-  { key: "docs", label: "เอกสาร", perm: "inventory.view" },
-  { key: "counts", label: "นับสต็อก", perm: "inventory.adjust" },
-  { key: "dayclose", label: "ปิดยอดหน้าร้าน", perm: "inventory.adjust" },
-  { key: "report", label: "รายงาน", perm: "inventory.view" },
-  { key: "settings", label: "ตั้งค่า", perm: "inventory.receive" },
+  { key: "stock", label: t("สต็อก"), perm: "inventory.view" },
+  { key: "docs", label: t("เอกสาร"), perm: "inventory.view" },
+  { key: "counts", label: t("นับสต็อก"), perm: "inventory.adjust" },
+  { key: "dayclose", label: t("ปิดยอดหน้าร้าน"), perm: "inventory.adjust" },
+  { key: "report", label: t("รายงาน"), perm: "inventory.view" },
+  { key: "settings", label: t("ตั้งค่า"), perm: "inventory.receive" },
 ] as const;
 
 const NEW_SLIPS = [
-  { to: "/warehouse/new/receipt", title: "รับของเข้าคลังกลาง", sub: "จากแหล่งสินค้า · IN-", perm: "inventory.receive" },
-  { to: "/warehouse/new/transfer", title: "ส่งของไปสาขา", sub: "จากคลังกลาง · TR-", perm: "inventory.transfer" },
-  { to: "/warehouse/new/return", title: "สาขาส่งคืนคลัง", sub: "ของเกินหรือใกล้หมดอายุ · RT-", perm: "inventory.adjust" },
+  { to: "/warehouse/new/receipt", title: t("รับของเข้าคลังกลาง"), sub: t("จากแหล่งสินค้า · IN-"), perm: "inventory.receive" },
+  { to: "/warehouse/new/transfer", title: t("ส่งของไปสาขา"), sub: t("จากคลังกลาง · TR-"), perm: "inventory.transfer" },
+  { to: "/warehouse/new/return", title: t("สาขาส่งคืนคลัง"), sub: t("ของเกินหรือใกล้หมดอายุ · RT-"), perm: "inventory.adjust" },
 ] as const;
 
 export function Warehouse() {
@@ -35,10 +36,10 @@ export function Warehouse() {
   return (
     <>
       <div className="topbar">
-        <h1>คลังสินค้า</h1>
+        <h1>{t("คลังสินค้า")}</h1>
         {newSlips.length > 0 && (
           <div style={{ position: "relative" }}>
-            <button type="button" className="mh-btn mh-btn--primary mh-btn--sm" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}>สร้างเอกสาร ▾</button>
+            <button type="button" className="mh-btn mh-btn--primary mh-btn--sm" aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => setMenuOpen((o) => !o)}>{t("สร้างเอกสาร ▾")}</button>
             {menuOpen && (
               <div role="menu" style={{ position: "absolute", right: 0, top: 44, zIndex: 5, width: 280, padding: 6, background: "var(--surface-200)", border: "1px solid var(--line)", borderRadius: 12, boxShadow: "var(--shadow-pop)", display: "flex", flexDirection: "column" }}>
                 {newSlips.map((n) => (
@@ -51,7 +52,7 @@ export function Warehouse() {
           </div>
         )}
       </div>
-      <div className="list-tabs" role="tablist" aria-label="ส่วนของคลัง">
+      <div className="list-tabs" role="tablist" aria-label={t("ส่วนของคลัง")}>
         {visible.map((t) => (
           <button key={t.key} type="button" className="tab" role="tab" aria-selected={tab === t.key} aria-pressed={tab === t.key} onClick={() => setParams({ tab: t.key })}>{t.label}</button>
         ))}

@@ -13,6 +13,7 @@ from ninja.files import UploadedFile
 from PIL import Image, UnidentifiedImageError
 
 from maehai.core.auth import requires
+from maehai.core.i18n import tr
 from maehai.core.models import audit
 from maehai.core.permissions import check
 
@@ -106,7 +107,7 @@ MAX_IMAGES = 10
 def _check_image(image: UploadedFile) -> str:
     """Refuses anything that is not a real JPG, PNG or WebP within the size limit. Returns the file extension to store."""
     if image.size > settings.IMAGE_MAX_BYTES:
-        raise HttpError(422, f"รูปใหญ่เกิน {settings.IMAGE_MAX_MB} MB")
+        raise HttpError(422, tr("รูปใหญ่เกิน {0} MB", settings.IMAGE_MAX_MB))
     try:
         with Image.open(image) as im:
             fmt = im.format
@@ -124,7 +125,7 @@ def add_image(request, product_id: int, image: File[UploadedFile]):
     """Adds a photo at the end of the gallery. The first photo is the one customers see in the grid."""
     p = get_object_or_404(Product, pk=product_id)
     if p.images.count() >= MAX_IMAGES:
-        raise HttpError(422, f"เพิ่มรูปได้สูงสุด {MAX_IMAGES} รูปต่อสินค้า")
+        raise HttpError(422, tr("เพิ่มรูปได้สูงสุด {0} รูปต่อสินค้า", MAX_IMAGES))
     ext = _check_image(image)
     last = p.images.aggregate(m=Max("sort_order"))["m"]
     im = ProductImage(product=p, sort_order=0 if last is None else last + 1)
@@ -268,11 +269,11 @@ def _warnings(p: Promotion) -> list[str]:
         qs = qs.filter(product__in=p.products.all())
     elif p.scope == Promotion.Scope.CATEGORIES:
         qs = qs.filter(product__category__in=p.categories.all())
-    return [f"{v.product.name} ({v.label}) ราคาไม่มากกว่าส่วนลด จะไม่ถูกลดราคา" for v in qs[:10]]
+    return [tr("{0} ({1}) ราคาไม่มากกว่าส่วนลด จะไม่ถูกลดราคา", v.product.name, v.label) for v in qs[:10]]
 
 
 def _promo_out(p: Promotion) -> dict:
-    return {"id": p.id, "name": p.name, "name_en": p.name_en, "kind": p.kind, "value": p.value, "label": p.label, "scope": p.scope,
+    return {"id": p.id, "name": p.name, "name_en": p.name_en, "kind": p.kind, "value": p.value, "label": p.customer_label, "scope": p.scope,
             "product_ids": [x.id for x in p.products.all()], "category_ids": [x.id for x in p.categories.all()],
             "starts_at": p.starts_at, "ends_at": p.ends_at, "is_active": p.is_active,
             "state": _state(p, timezone.now()), "warnings": _warnings(p)}

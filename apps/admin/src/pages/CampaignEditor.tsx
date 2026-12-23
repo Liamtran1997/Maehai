@@ -4,21 +4,22 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { ErrorNotice } from "../components/Notice";
 import { api, unwrap, uploadFile, type Campaign, type CampaignIn } from "../lib/api";
 import { useAuth } from "../lib/auth";
+import { t } from "../i18n";
 
 /** Where the shop lives. In production it is the same site; in development the shop runs on its own port. */
 const SHOP_URL = import.meta.env.VITE_SHOP_URL ?? "/";
 
 const THEMES = [
-  { v: "default", l: "ปกติ", c: "#1f6b43" },
-  { v: "candle_festival", l: "แห่เทียนพรรษา", c: "#9a4a10" },
-  { v: "songkran", l: "สงกรานต์", c: "#0b5d82" },
-  { v: "new_year", l: "ปีใหม่", c: "#8a6d1d" },
+  { v: "default", l: t("ปกติ"), c: "#1f6b43" },
+  { v: "candle_festival", l: t("แห่เทียนพรรษา"), c: "#9a4a10" },
+  { v: "songkran", l: t("สงกรานต์"), c: "#0b5d82" },
+  { v: "new_year", l: t("ปีใหม่"), c: "#8a6d1d" },
 ];
 const HERO = [
-  { v: "none", l: "ใช้แบบปกติ" },
-  { v: "image", l: "รูปภาพ" },
-  { v: "animation", l: "ภาพเคลื่อนไหว (GIF)" },
-  { v: "video", l: "วิดีโอ" },
+  { v: "none", l: t("ใช้แบบปกติ") },
+  { v: "image", l: t("รูปภาพ") },
+  { v: "animation", l: t("ภาพเคลื่อนไหว (GIF)") },
+  { v: "video", l: t("วิดีโอ") },
 ];
 const BKK = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
 
@@ -107,14 +108,14 @@ function Editor({ campaign, loading, loadError, products, canPublish, onSaved, o
       if (current) return unwrap(await api.PUT("/api/admin/campaigns/{campaign_id}", { params: { path: { campaign_id: current.id } }, body }));
       return unwrap(await api.POST("/api/admin/campaigns", { body }));
     },
-    onSuccess: (c) => { setCurrent(c); setNotice("บันทึกร่างแล้ว"); onSaved(c); },
+    onSuccess: (c) => { setCurrent(c); setNotice(t("บันทึกร่างแล้ว")); onSaved(c); },
   });
   const publish = useMutation({
     mutationFn: async () => {
       const saved = await save.mutateAsync();
       return unwrap(await api.POST("/api/admin/campaigns/{campaign_id}/publish", { params: { path: { campaign_id: saved.id } } }));
     },
-    onSuccess: (c) => { setCurrent(c); setNotice(`เผยแพร่แล้ว · ${c.status_label}`); onSaved(c); },
+    onSuccess: (c) => { setCurrent(c); setNotice(t("เผยแพร่แล้ว · {0}", c.status_label)); onSaved(c); },
   });
   const remove = useMutation({
     mutationFn: async () => unwrap(await api.DELETE("/api/admin/campaigns/{campaign_id}", { params: { path: { campaign_id: current!.id } } })),
@@ -126,7 +127,7 @@ function Editor({ campaign, loading, loadError, products, canPublish, onSaved, o
       return uploadFile<Campaign>(`/api/admin/campaigns/${saved.id}/hero`, "image", file);
     },
     onSuccess: (c) => {
-      setCurrent(c); set("hero_kind", c.hero_kind as Form["hero_kind"]); setNotice("อัปโหลดส่วนหัวแล้ว"); onSaved(c);
+      setCurrent(c); set("hero_kind", c.hero_kind as Form["hero_kind"]); setNotice(t("อัปโหลดส่วนหัวแล้ว")); onSaved(c);
     },
   });
   /** Video and poster uploads: each goes to its own endpoint, and the result becomes the current campaign. */
@@ -135,7 +136,7 @@ function Editor({ campaign, loading, loadError, products, canPublish, onSaved, o
       const saved = current ?? (await save.mutateAsync());
       return uploadFile<Campaign>(path(saved.id), field, file);
     },
-    onSuccess: (c) => { setCurrent(c); set("hero_kind", c.hero_kind as Form["hero_kind"]); setNotice("อัปโหลดแล้ว"); onSaved(c); },
+    onSuccess: (c) => { setCurrent(c); set("hero_kind", c.hero_kind as Form["hero_kind"]); setNotice(t("อัปโหลดแล้ว")); onSaved(c); },
   });
   const previewMutation = useMutation({
     mutationFn: async () => {
@@ -149,44 +150,44 @@ function Editor({ campaign, loading, loadError, products, canPublish, onSaved, o
   const toggleProduct = (pid: number) => set("product_ids", f.product_ids.includes(pid) ? f.product_ids.filter((x) => x !== pid) : [...f.product_ids, pid]);
   const error = save.error ?? publish.error ?? remove.error ?? upload.error ?? media.error ?? previewMutation.error ?? loadError;
 
-  if (loading) return <p className="ink-muted">กำลังโหลด…</p>;
+  if (loading) return <p className="ink-muted">{t("กำลังโหลด…")}</p>;
   return (
     <form className="product-editor" onSubmit={onSubmit}>
-      <nav className="crumbs" aria-label="ตำแหน่ง"><Link to="/campaigns">แคมเปญ</Link><span aria-hidden="true"> › </span><span>{current ? current.name : "สร้างแคมเปญ"}</span></nav>
+      <nav className="crumbs" aria-label={t("ตำแหน่ง##crumbs")}><Link to="/campaigns">{t("แคมเปญ")}</Link><span aria-hidden="true"> › </span><span>{current ? current.name : t("สร้างแคมเปญ")}</span></nav>
       <div className="page-head">
         <div>
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
-            <h1>{current ? current.name : "สร้างแคมเปญใหม่"}</h1>
+            <h1>{current ? current.name : t("สร้างแคมเปญใหม่")}</h1>
             {current && <span className="mh-status mh-status--wait" data-glyph="○">{current.status_label}</span>}
           </div>
-          <p>{readOnly ? "แคมเปญนี้เผยแพร่แล้ว แก้ได้เฉพาะเมื่อมีสิทธิ์เผยแพร่" : "ลูกค้ายังไม่เห็นจนกว่าจะกดเผยแพร่"}</p>
+          <p>{readOnly ? t("แคมเปญนี้เผยแพร่แล้ว แก้ได้เฉพาะเมื่อมีสิทธิ์เผยแพร่") : t("ลูกค้ายังไม่เห็นจนกว่าจะกดเผยแพร่")}</p>
         </div>
       </div>
 
-      {isLiveOrScheduled && canPublish && <div className="notice notice--info" role="status"><p>แคมเปญนี้ถูกเผยแพร่แล้ว การบันทึกจะเปลี่ยนหน้าร้านทันที</p></div>}
+      {isLiveOrScheduled && canPublish && <div className="notice notice--info" role="status"><p>{t("แคมเปญนี้ถูกเผยแพร่แล้ว การบันทึกจะเปลี่ยนหน้าร้านทันที")}</p></div>}
       {notice && <div className="notice notice--ok" role="status"><p>{notice}</p></div>}
-      {preview && <div className="notice notice--info" role="status"><p>เปิดหน้าตัวอย่างแล้ว <a href={preview} target="_blank" rel="noreferrer">เปิดอีกครั้ง</a> ลิงก์ใช้ได้ 30 นาที</p></div>}
+      {preview && <div className="notice notice--info" role="status"><p>{t("เปิดหน้าตัวอย่างแล้ว")} <a href={preview} target="_blank" rel="noreferrer">{t("เปิดอีกครั้ง")}</a> {t("ลิงก์ใช้ได้ 30 นาที")}</p></div>}
       <ErrorNotice error={error} />
 
       <div className="editor-grid">
-        <nav className="sectionnav" aria-label="หัวข้อในหน้านี้">
-          <a href="#c-basic">ข้อมูลหลัก</a><a href="#c-look">หน้าตา</a><a href="#c-hero">ส่วนหัว</a><a href="#c-bar">แถบประกาศ</a><a href="#c-products">สินค้าของเทศกาล</a>
+        <nav className="sectionnav" aria-label={t("หัวข้อในหน้านี้")}>
+          <a href="#c-basic">{t("ข้อมูลหลัก")}</a><a href="#c-look">{t("หน้าตา")}</a><a href="#c-hero">{t("ส่วนหัว")}</a><a href="#c-bar">{t("แถบประกาศ")}</a><a href="#c-products">{t("สินค้าของเทศกาล")}</a>
         </nav>
         <fieldset disabled={readOnly && !canPublish} style={{ border: 0, margin: 0, padding: 0, display: "contents" }}>
         <div className="editor-body">
           <section id="c-basic" className="panel">
-            <h2>ข้อมูลหลัก</h2>
-            <div className="mh-field"><label className="mh-label" htmlFor="cn">ชื่อแคมเปญ (ลูกค้าไม่เห็น)</label><input className="mh-input" id="cn" value={f.name} onChange={(e) => set("name", e.target.value)} required /></div>
+            <h2>{t("ข้อมูลหลัก")}</h2>
+            <div className="mh-field"><label className="mh-label" htmlFor="cn">{t("ชื่อแคมเปญ (ลูกค้าไม่เห็น)")}</label><input className="mh-input" id="cn" value={f.name} onChange={(e) => set("name", e.target.value)} required /></div>
             <div className="form-grid">
-              <div className="mh-field"><label className="mh-label" htmlFor="cs">เริ่ม (เวลาไทย)</label><input className="mh-input" id="cs" type="datetime-local" value={f.starts_at} onChange={(e) => set("starts_at", e.target.value)} required /></div>
-              <div className="mh-field"><label className="mh-label" htmlFor="ce">จบ (เวลาไทย)</label><input className="mh-input" id="ce" type="datetime-local" value={f.ends_at} onChange={(e) => set("ends_at", e.target.value)} required /></div>
+              <div className="mh-field"><label className="mh-label" htmlFor="cs">{t("เริ่ม (เวลาไทย)")}</label><input className="mh-input" id="cs" type="datetime-local" value={f.starts_at} onChange={(e) => set("starts_at", e.target.value)} required /></div>
+              <div className="mh-field"><label className="mh-label" htmlFor="ce">{t("จบ (เวลาไทย)")}</label><input className="mh-input" id="ce" type="datetime-local" value={f.ends_at} onChange={(e) => set("ends_at", e.target.value)} required /></div>
             </div>
           </section>
 
           <section id="c-look" className="panel">
-            <h2>หน้าตา</h2>
-            <p className="small muted" style={{ margin: 0 }}>เปลี่ยนเฉพาะหน้าแรก ส่วนตะกร้า ชำระเงิน และ PromptPay คงสีประจำร้านเสมอ</p>
-            <div role="radiogroup" aria-label="ธีม" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 12 }}>
+            <h2>{t("หน้าตา")}</h2>
+            <p className="small muted" style={{ margin: 0 }}>{t("เปลี่ยนเฉพาะหน้าแรก ส่วนตะกร้า ชำระเงิน และ PromptPay คงสีประจำร้านเสมอ")}</p>
+            <div role="radiogroup" aria-label={t("ธีม")} style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(150px, 1fr))", gap: 12 }}>
               {THEMES.map((t) => (
                 <button key={t.v} type="button" role="radio" aria-checked={f.theme === t.v} onClick={() => set("theme", t.v)}
                   style={{ textAlign: "left", padding: 10, borderRadius: 12, cursor: "pointer", background: "var(--surface-200)", border: f.theme === t.v ? "2px solid var(--leaf)" : "1.5px solid var(--line)", font: "inherit", color: "var(--ink)" }}>
@@ -197,103 +198,103 @@ function Editor({ campaign, loading, loadError, products, canPublish, onSaved, o
             </div>
             <div className="form-grid">
               <div className="mh-field">
-                <label className="mh-label" htmlFor="ca">สีหลัก (เว้นว่าง = ใช้สีของธีม)</label>
+                <label className="mh-label" htmlFor="ca">{t("สีหลัก (เว้นว่าง = ใช้สีของธีม)")}</label>
                 <input className="mh-input" id="ca" placeholder="#9A4A10" value={f.accent_color} onChange={(e) => set("accent_color", e.target.value)} style={{ maxWidth: 160 }} />
-                <span className="mh-help">ต้องอ่านตัวอักษรขาวได้ชัด (อัตราส่วนความต่างอย่างน้อย 4.5 : 1)</span>
+                <span className="mh-help">{t("ต้องอ่านตัวอักษรขาวได้ชัด (อัตราส่วนความต่างอย่างน้อย 4.5 : 1)")}</span>
               </div>
               <label className="mh-row" style={{ gap: 10, alignItems: "flex-start", paddingTop: 24 }}>
                 <input type="checkbox" checked={f.decorations} onChange={(e) => set("decorations", e.target.checked)} style={{ width: 24, height: 24, accentColor: "var(--leaf)" }} />
-                <span><b style={{ fontSize: 14 }}>ลายตกแต่ง</b><br /><span className="small muted">ลายจาง ๆ ที่มุมส่วนหัว ไม่ขยับ</span></span>
+                <span><b style={{ fontSize: 14 }}>{t("ลายตกแต่ง")}</b><br /><span className="small muted">{t("ลายจาง ๆ ที่มุมส่วนหัว ไม่ขยับ")}</span></span>
               </label>
             </div>
           </section>
 
           <section id="c-hero" className="panel">
-            <h2>ส่วนหัวหน้าแรก</h2>
-            <div className="mh-chips" role="radiogroup" aria-label="ชนิดส่วนหัว">
+            <h2>{t("ส่วนหัวหน้าแรก")}</h2>
+            <div className="mh-chips" role="radiogroup" aria-label={t("ชนิดส่วนหัว")}>
               {HERO.map((h) => <button key={h.v} type="button" role="radio" className="mh-chip" aria-checked={f.hero_kind === h.v} aria-pressed={f.hero_kind === h.v} onClick={() => set("hero_kind", h.v as Form["hero_kind"])}>{h.l}</button>)}
             </div>
             {(f.hero_kind === "image" || f.hero_kind === "animation") && (
               <div className="mh-field">
-                <span className="mh-label">{f.hero_kind === "animation" ? "ไฟล์ GIF หรือ WebP แบบเคลื่อนไหว (ไม่เกิน 8 MB)" : "ไฟล์รูป JPG, PNG หรือ WebP (ไม่เกิน 8 MB)"}</span>
+                <span className="mh-label">{f.hero_kind === "animation" ? t("ไฟล์ GIF หรือ WebP แบบเคลื่อนไหว (ไม่เกิน 8 MB)") : t("ไฟล์รูป JPG, PNG หรือ WebP (ไม่เกิน 8 MB)")}</span>
                 {current?.hero_image_url && (
-                  <img src={current.hero_image_url} alt="ส่วนหัวปัจจุบัน" style={{ width: "100%", maxWidth: 480, aspectRatio: "16 / 7", objectFit: "cover", borderRadius: 12, border: "1px solid var(--line)" }} />
+                  <img src={current.hero_image_url} alt={t("ส่วนหัวปัจจุบัน")} style={{ width: "100%", maxWidth: 480, aspectRatio: "16 / 7", objectFit: "cover", borderRadius: 12, border: "1px solid var(--line)" }} />
                 )}
-                <input type="file" accept={f.hero_kind === "animation" ? "image/gif,image/webp" : "image/jpeg,image/png,image/webp"} aria-label="เลือกไฟล์ส่วนหัว"
+                <input type="file" accept={f.hero_kind === "animation" ? "image/gif,image/webp" : "image/jpeg,image/png,image/webp"} aria-label={t("เลือกไฟล์ส่วนหัว")}
                   disabled={upload.isPending || readOnly} onChange={(e) => { const file = e.target.files?.[0]; if (file) upload.mutate(file); e.target.value = ""; }} />
-                {upload.isPending && <span className="mh-help">กำลังอัปโหลด…</span>}
-                {!current?.hero_image_url && <span className="mh-help" style={{ color: "var(--danger)" }}>ต้องมีไฟล์ส่วนหัวก่อนเผยแพร่</span>}
+                {upload.isPending && <span className="mh-help">{t("กำลังอัปโหลด…")}</span>}
+                {!current?.hero_image_url && <span className="mh-help" style={{ color: "var(--danger)" }}>{t("ต้องมีไฟล์ส่วนหัวก่อนเผยแพร่")}</span>}
               </div>
             )}
             {f.hero_kind === "video" && (
               <div className="mh-field">
-                <span className="mh-label">วิดีโอ MP4 หรือ WebM (ไม่เกิน 25 MB) เล่นเองแบบไม่มีเสียงและวนซ้ำ</span>
+                <span className="mh-label">{t("วิดีโอ MP4 หรือ WebM (ไม่เกิน 25 MB) เล่นเองแบบไม่มีเสียงและวนซ้ำ")}</span>
                 {current?.hero_video_url && (
-                  <video src={current.hero_video_url} poster={current.hero_poster_url ?? undefined} muted loop playsInline controls aria-label="วิดีโอส่วนหัวปัจจุบัน"
+                  <video src={current.hero_video_url} poster={current.hero_poster_url ?? undefined} muted loop playsInline controls aria-label={t("วิดีโอส่วนหัวปัจจุบัน")}
                     style={{ width: "100%", maxWidth: 480, aspectRatio: "16 / 7", objectFit: "cover", borderRadius: 12, border: "1px solid var(--line)", background: "#000" }} />
                 )}
-                <input type="file" accept="video/mp4,video/webm" aria-label="เลือกไฟล์วิดีโอ" disabled={media.isPending || readOnly}
+                <input type="file" accept="video/mp4,video/webm" aria-label={t("เลือกไฟล์วิดีโอ")} disabled={media.isPending || readOnly}
                   onChange={(e) => { const file = e.target.files?.[0]; if (file) media.mutate({ path: (id) => `/api/admin/campaigns/${id}/hero-video`, field: "video", file }); e.target.value = ""; }} />
-                <span className="mh-label" style={{ marginTop: 8 }}>วิดีโอแนวตั้งสำหรับมือถือ (ไม่บังคับ)</span>
-                {current?.hero_video_mobile_url && <span className="small muted">มีไฟล์สำหรับมือถือแล้ว</span>}
-                <input type="file" accept="video/mp4,video/webm" aria-label="เลือกวิดีโอสำหรับมือถือ" disabled={media.isPending || readOnly}
+                <span className="mh-label" style={{ marginTop: 8 }}>{t("วิดีโอแนวตั้งสำหรับมือถือ (ไม่บังคับ)")}</span>
+                {current?.hero_video_mobile_url && <span className="small muted">{t("มีไฟล์สำหรับมือถือแล้ว")}</span>}
+                <input type="file" accept="video/mp4,video/webm" aria-label={t("เลือกวิดีโอสำหรับมือถือ")} disabled={media.isPending || readOnly}
                   onChange={(e) => { const file = e.target.files?.[0]; if (file) media.mutate({ path: (id) => `/api/admin/campaigns/${id}/hero-video-mobile`, field: "video", file }); e.target.value = ""; }} />
-                <span className="mh-label" style={{ marginTop: 8 }}>ภาพปกของวิดีโอ (JPG, PNG หรือ WebP)</span>
-                {current?.hero_poster_url && <img src={current.hero_poster_url} alt="ภาพปกปัจจุบัน" style={{ width: 160, aspectRatio: "16 / 9", objectFit: "cover", borderRadius: 8 }} />}
-                <input type="file" accept="image/jpeg,image/png,image/webp" aria-label="เลือกภาพปกของวิดีโอ" disabled={media.isPending || readOnly}
+                <span className="mh-label" style={{ marginTop: 8 }}>{t("ภาพปกของวิดีโอ (JPG, PNG หรือ WebP)")}</span>
+                {current?.hero_poster_url && <img src={current.hero_poster_url} alt={t("ภาพปกปัจจุบัน")} style={{ width: 160, aspectRatio: "16 / 9", objectFit: "cover", borderRadius: 8 }} />}
+                <input type="file" accept="image/jpeg,image/png,image/webp" aria-label={t("เลือกภาพปกของวิดีโอ")} disabled={media.isPending || readOnly}
                   onChange={(e) => { const file = e.target.files?.[0]; if (file) media.mutate({ path: (id) => `/api/admin/campaigns/${id}/hero-poster`, field: "image", file }); e.target.value = ""; }} />
-                {media.isPending && <span className="mh-help">กำลังอัปโหลด…</span>}
-                {!current?.hero_video_url && <span className="mh-help" style={{ color: "var(--danger)" }}>ต้องมีไฟล์วิดีโอก่อนเผยแพร่</span>}
-                {!current?.hero_poster_url && <span className="mh-help" style={{ color: "var(--danger)" }}>ต้องมีภาพปกก่อนเผยแพร่</span>}
+                {media.isPending && <span className="mh-help">{t("กำลังอัปโหลด…")}</span>}
+                {!current?.hero_video_url && <span className="mh-help" style={{ color: "var(--danger)" }}>{t("ต้องมีไฟล์วิดีโอก่อนเผยแพร่")}</span>}
+                {!current?.hero_poster_url && <span className="mh-help" style={{ color: "var(--danger)" }}>{t("ต้องมีภาพปกก่อนเผยแพร่")}</span>}
               </div>
             )}
             <div className="form-grid">
-              <div className="mh-field"><label className="mh-label" htmlFor="ht">หัวข้อ</label><input className="mh-input" id="ht" value={f.hero_title} onChange={(e) => set("hero_title", e.target.value)} /></div>
-              <div className="mh-field"><label className="mh-label" htmlFor="hte">หัวข้อ (อังกฤษ)</label><input className="mh-input" id="hte" lang="en" maxLength={80} value={f.hero_title_en} onChange={(e) => set("hero_title_en", e.target.value)} /></div>
-              <div className="mh-field"><label className="mh-label" htmlFor="hs">ข้อความรอง</label><input className="mh-input" id="hs" value={f.hero_subtitle} onChange={(e) => set("hero_subtitle", e.target.value)} /></div>
-              <div className="mh-field"><label className="mh-label" htmlFor="hse">ข้อความรอง (อังกฤษ)</label><input className="mh-input" id="hse" lang="en" maxLength={160} value={f.hero_subtitle_en} onChange={(e) => set("hero_subtitle_en", e.target.value)} /></div>
-              <div className="mh-field"><label className="mh-label" htmlFor="hl">ปุ่ม: ข้อความ</label><input className="mh-input" id="hl" value={f.hero_cta_label} onChange={(e) => set("hero_cta_label", e.target.value)} /></div>
-              <div className="mh-field"><label className="mh-label" htmlFor="hle">ปุ่ม: ข้อความ (อังกฤษ)</label><input className="mh-input" id="hle" lang="en" maxLength={40} value={f.hero_cta_label_en} onChange={(e) => set("hero_cta_label_en", e.target.value)} /></div>
-              <div className="mh-field"><label className="mh-label" htmlFor="hu">ปุ่ม: ลิงก์</label><input className="mh-input" id="hu" placeholder="/ หรือ https://…" value={f.hero_cta_url} onChange={(e) => set("hero_cta_url", e.target.value)} /></div>
+              <div className="mh-field"><label className="mh-label" htmlFor="ht">{t("หัวข้อ")}</label><input className="mh-input" id="ht" value={f.hero_title} onChange={(e) => set("hero_title", e.target.value)} /></div>
+              <div className="mh-field"><label className="mh-label" htmlFor="hte">{t("หัวข้อ (อังกฤษ)")}</label><input className="mh-input" id="hte" lang="en" maxLength={80} value={f.hero_title_en} onChange={(e) => set("hero_title_en", e.target.value)} /></div>
+              <div className="mh-field"><label className="mh-label" htmlFor="hs">{t("ข้อความรอง")}</label><input className="mh-input" id="hs" value={f.hero_subtitle} onChange={(e) => set("hero_subtitle", e.target.value)} /></div>
+              <div className="mh-field"><label className="mh-label" htmlFor="hse">{t("ข้อความรอง (อังกฤษ)")}</label><input className="mh-input" id="hse" lang="en" maxLength={160} value={f.hero_subtitle_en} onChange={(e) => set("hero_subtitle_en", e.target.value)} /></div>
+              <div className="mh-field"><label className="mh-label" htmlFor="hl">{t("ปุ่ม: ข้อความ")}</label><input className="mh-input" id="hl" value={f.hero_cta_label} onChange={(e) => set("hero_cta_label", e.target.value)} /></div>
+              <div className="mh-field"><label className="mh-label" htmlFor="hle">{t("ปุ่ม: ข้อความ (อังกฤษ)")}</label><input className="mh-input" id="hle" lang="en" maxLength={40} value={f.hero_cta_label_en} onChange={(e) => set("hero_cta_label_en", e.target.value)} /></div>
+              <div className="mh-field"><label className="mh-label" htmlFor="hu">{t("ปุ่ม: ลิงก์")}</label><input className="mh-input" id="hu" placeholder={t("/ หรือ https://…")} value={f.hero_cta_url} onChange={(e) => set("hero_cta_url", e.target.value)} /></div>
             </div>
           </section>
 
           <section id="c-bar" className="panel">
-            <div className="panel-head"><h2>แถบประกาศ</h2>
+            <div className="panel-head"><h2>{t("แถบประกาศ")}</h2>
               <label className="mh-row" style={{ marginLeft: "auto", gap: 8, fontSize: 14 }}>
-                <input type="checkbox" checked={f.bar_enabled} onChange={(e) => set("bar_enabled", e.target.checked)} style={{ width: 24, height: 24, accentColor: "var(--leaf)" }} />แสดง
+                <input type="checkbox" checked={f.bar_enabled} onChange={(e) => set("bar_enabled", e.target.checked)} style={{ width: 24, height: 24, accentColor: "var(--leaf)" }} />{t("แสดง")}
               </label>
             </div>
             <div className="form-grid">
-              <div className="mh-field"><label className="mh-label" htmlFor="bt">ข้อความ (ไม่เกิน 80 ตัวอักษร)</label><input className="mh-input" id="bt" maxLength={80} value={f.bar_text} onChange={(e) => set("bar_text", e.target.value)} /></div>
-              <div className="mh-field"><label className="mh-label" htmlFor="bte">ข้อความ (อังกฤษ)</label><input className="mh-input" id="bte" lang="en" maxLength={80} value={f.bar_text_en} onChange={(e) => set("bar_text_en", e.target.value)} /></div>
-              <div className="mh-field"><label className="mh-label" htmlFor="bu">ลิงก์ (ถ้ามี)</label><input className="mh-input" id="bu" value={f.bar_url} onChange={(e) => set("bar_url", e.target.value)} /></div>
+              <div className="mh-field"><label className="mh-label" htmlFor="bt">{t("ข้อความ (ไม่เกิน 80 ตัวอักษร)")}</label><input className="mh-input" id="bt" maxLength={80} value={f.bar_text} onChange={(e) => set("bar_text", e.target.value)} /></div>
+              <div className="mh-field"><label className="mh-label" htmlFor="bte">{t("ข้อความ (อังกฤษ)")}</label><input className="mh-input" id="bte" lang="en" maxLength={80} value={f.bar_text_en} onChange={(e) => set("bar_text_en", e.target.value)} /></div>
+              <div className="mh-field"><label className="mh-label" htmlFor="bu">{t("ลิงก์ (ถ้ามี)")}</label><input className="mh-input" id="bu" value={f.bar_url} onChange={(e) => set("bar_url", e.target.value)} /></div>
             </div>
           </section>
 
           <section id="c-products" className="panel">
-            <h2>สินค้าของเทศกาล</h2>
-            <div className="mh-field"><label className="mh-label" htmlFor="cc">ชื่อหมวดบนหน้าแรก</label><input className="mh-input" id="cc" value={f.collection_title} onChange={(e) => set("collection_title", e.target.value)} /></div>
-            <div className="mh-field"><label className="mh-label" htmlFor="cce">ชื่อหมวดบนหน้าแรก (อังกฤษ)</label><input className="mh-input" id="cce" lang="en" maxLength={80} value={f.collection_title_en} onChange={(e) => set("collection_title_en", e.target.value)} /></div>
-            <div className="mh-chips" role="group" aria-label="เลือกสินค้า">
+            <h2>{t("สินค้าของเทศกาล")}</h2>
+            <div className="mh-field"><label className="mh-label" htmlFor="cc">{t("ชื่อหมวดบนหน้าแรก")}</label><input className="mh-input" id="cc" value={f.collection_title} onChange={(e) => set("collection_title", e.target.value)} /></div>
+            <div className="mh-field"><label className="mh-label" htmlFor="cce">{t("ชื่อหมวดบนหน้าแรก (อังกฤษ)")}</label><input className="mh-input" id="cce" lang="en" maxLength={80} value={f.collection_title_en} onChange={(e) => set("collection_title_en", e.target.value)} /></div>
+            <div className="mh-chips" role="group" aria-label={t("เลือกสินค้า")}>
               {products.map((p) => (
                 <button key={p.id} type="button" className="mh-chip" aria-pressed={f.product_ids.includes(p.id)} onClick={() => toggleProduct(p.id)}>{p.name}</button>
               ))}
             </div>
-            <span className="mh-help">เลือกแล้ว {f.product_ids.length} รายการ ลูกค้าจะเห็นตามลำดับที่เลือก</span>
+            <span className="mh-help">{t("เลือกแล้ว")} {f.product_ids.length} {t("รายการ ลูกค้าจะเห็นตามลำดับที่เลือก")}</span>
           </section>
         </div>
         </fieldset>
       </div>
 
       <div className="action-bar action-bar--wrap">
-        <span className="grow">{current ? "บันทึกร่างไม่กระทบหน้าร้าน" : "บันทึกร่างก่อน จึงจะอัปโหลดส่วนหัวและเผยแพร่ได้"}</span>
-        <button type="button" className="mh-btn mh-btn--secondary" onClick={onLeave}>กลับ</button>
+        <span className="grow">{current ? t("บันทึกร่างไม่กระทบหน้าร้าน") : t("บันทึกร่างก่อน จึงจะอัปโหลดส่วนหัวและเผยแพร่ได้")}</span>
+        <button type="button" className="mh-btn mh-btn--secondary" onClick={onLeave}>{t("กลับ")}</button>
         {current?.status === "draft" && <button type="button" className="mh-btn mh-btn--secondary" style={{ color: "var(--danger)" }} disabled={remove.isPending}
-          onClick={() => { if (window.confirm("ลบร่างนี้ใช่หรือไม่")) remove.mutate(); }}>ลบร่าง</button>}
-        <button type="button" className="mh-btn mh-btn--secondary" disabled={previewMutation.isPending} onClick={() => previewMutation.mutate()}>ดูตัวอย่าง</button>
-        <button type="submit" className="mh-btn mh-btn--secondary" disabled={save.isPending || (readOnly && !canPublish)}>{save.isPending ? "กำลังบันทึก…" : "บันทึกร่าง"}</button>
-        {canPublish && current?.status === "draft" && <button type="button" className="mh-btn mh-btn--primary" disabled={publish.isPending} onClick={() => publish.mutate()}>{publish.isPending ? "กำลังเผยแพร่…" : "เผยแพร่"}</button>}
+          onClick={() => { if (window.confirm(t("ลบร่างนี้ใช่หรือไม่"))) remove.mutate(); }}>{t("ลบร่าง")}</button>}
+        <button type="button" className="mh-btn mh-btn--secondary" disabled={previewMutation.isPending} onClick={() => previewMutation.mutate()}>{t("ดูตัวอย่าง")}</button>
+        <button type="submit" className="mh-btn mh-btn--secondary" disabled={save.isPending || (readOnly && !canPublish)}>{save.isPending ? t("กำลังบันทึก…") : t("บันทึกร่าง")}</button>
+        {canPublish && current?.status === "draft" && <button type="button" className="mh-btn mh-btn--primary" disabled={publish.isPending} onClick={() => publish.mutate()}>{publish.isPending ? t("กำลังเผยแพร่…") : t("เผยแพร่")}</button>}
       </div>
     </form>
   );

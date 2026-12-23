@@ -7,6 +7,7 @@ from ninja.errors import HttpError
 from ninja.pagination import LimitOffsetPagination, paginate
 
 from maehai.core.auth import requires
+from maehai.core.i18n import tr
 from maehai.core.models import audit
 from maehai.core.permissions import check, has
 from maehai.inventory import services as stock
@@ -38,7 +39,7 @@ def list_orders(request, status: str | None = None, q: str | None = None):
 
 
 def order_out_summary(o: Order) -> dict:
-    return {"number": o.number, "status": o.status, "status_label": OrderStatus(o.status).label,
+    return {"number": o.number, "status": o.status, "status_label": tr(OrderStatus(o.status).label),
             "customer_name": o.customer_name, "phone": o.phone, "shipping_method": o.shipping_method,
             "requested_date": o.requested_date, "total_satang": o.total_satang, "created_at": o.created_at}
 

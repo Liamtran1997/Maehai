@@ -9,6 +9,7 @@ from ninja.errors import HttpError
 
 from .api import password_errors
 from .auth import requires
+from .i18n import tr
 from .models import AuditLog, StaffProfile, audit
 from .permissions import ALL_BRANCH_ROLES, PERMISSIONS, ROLES
 
@@ -80,7 +81,7 @@ class AuditOut(Schema):
 def _out(p: StaffProfile) -> dict:
     u = p.user
     return {"id": u.id, "username": u.get_username(), "display_name": p.display_name, "role": p.role,
-            "role_label": ROLES[p.role]["label"], "is_active": u.is_active, "must_change_password": p.must_change_password,
+            "role_label": tr(ROLES[p.role]["label"]), "is_active": u.is_active, "must_change_password": p.must_change_password,
             "last_login": u.last_login.isoformat() if u.last_login else None, "created_at": p.created_at.isoformat(),
             "branch_codes": sorted(p.branches.values_list("code", flat=True)) if p.pk else []}
 
@@ -116,8 +117,8 @@ def _active_owners() -> int:
 
 @router.get("/roles", auth=MANAGE, response=RolesOut)
 def roles(request):
-    return {"roles": [{"key": k, "label": v["label"], "description": v["description"], "permissions": sorted(v["permissions"])} for k, v in ROLES.items()],
-            "permissions": [{"key": k, "label": v} for k, v in PERMISSIONS.items()]}
+    return {"roles": [{"key": k, "label": tr(v["label"]), "description": tr(v["description"]), "permissions": sorted(v["permissions"])} for k, v in ROLES.items()],
+            "permissions": [{"key": k, "label": tr(v)} for k, v in PERMISSIONS.items()]}
 
 
 @router.get("/staff", auth=MANAGE, response=list[StaffOut])

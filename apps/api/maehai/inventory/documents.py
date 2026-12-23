@@ -21,6 +21,7 @@ from django.utils import timezone
 from ninja.errors import HttpError
 
 from maehai.catalog.models import ProductVariant
+from maehai.core.i18n import tr
 from maehai.notifications import events as notify
 
 from . import services as stock
@@ -65,7 +66,7 @@ def _received(value, *, sent: Decimal, integer: bool) -> Decimal:
     except (InvalidOperation, ValueError):
         raise HttpError(422, "จำนวนที่รับไม่ถูกต้อง") from None
     if not d.is_finite() or d < 0 or d > sent:
-        raise HttpError(422, f"รับได้ตั้งแต่ 0 ถึง {sent:g}")
+        raise HttpError(422, tr("รับได้ตั้งแต่ 0 ถึง {0:g}", sent))
     if d.quantize(Q3) != d or (integer and d != d.to_integral_value()):
         raise HttpError(422, "จำนวนที่รับไม่ถูกต้อง")
     return d.quantize(Q3)
@@ -76,7 +77,7 @@ def _resolve_lines(lines) -> list[dict]:
     if not lines:
         raise HttpError(422, "ต้องมีรายการสินค้าอย่างน้อย 1 รายการ")
     if len(lines) > MAX_LINES:
-        raise HttpError(422, f"มีได้ไม่เกิน {MAX_LINES} รายการต่อใบ")
+        raise HttpError(422, tr("มีได้ไม่เกิน {0} รายการต่อใบ", MAX_LINES))
     out, seen = [], set()
     for ln in lines:
         sku = (ln.get("sku") or "").strip()
@@ -86,15 +87,15 @@ def _resolve_lines(lines) -> list[dict]:
         if sku:
             v = ProductVariant.objects.select_related("product").filter(sku=sku, is_active=True, product__is_active=True).first()
             if v is None:
-                raise HttpError(422, f"ไม่พบสินค้า SKU {sku}")
+                raise HttpError(422, tr("ไม่พบสินค้า SKU {0}", sku))
             if not v.track_stock:
-                raise HttpError(409, f"{v.product.name} ({v.label}) ต้องเปิดนับสต็อกก่อน")
+                raise HttpError(409, tr("{0} ({1}) ต้องเปิดนับสต็อกก่อน", v.product.name, v.label))
             item = ("variant", v)
             qty = _qty(ln.get("quantity"), integer=True)
         else:
             m = Material.objects.filter(code=code, is_active=True).first()
             if m is None:
-                raise HttpError(422, f"ไม่พบรายการวัตถุดิบ {code}")
+                raise HttpError(422, tr("ไม่พบรายการวัตถุดิบ {0}", code))
             item = ("material", m)
             qty = _qty(ln.get("quantity"), integer=False)
         key = (item[0], item[1].pk)
@@ -156,7 +157,7 @@ def _take(branch: Branch, item: dict, qty: Decimal, reason: str, doc: Document, 
         lv = StockLevel.objects.select_for_update().get(pk=lv.pk)
         # Units promised to online orders stay put: only what is free can leave.
         if lv.available < int(qty):
-            raise HttpError(409, f"{_item_name(item)} ที่{branch.name}มีให้ส่งได้แค่ {max(lv.available, 0)}")
+            raise HttpError(409, tr("{0} ที่{1}มีให้ส่งได้แค่ {2}", _item_name(item), branch.name, max(lv.available, 0)))
         lv.on_hand -= int(qty)
         lv.save(update_fields=["on_hand"])
         StockMovement.objects.create(branch=branch, variant=v, delta=-int(qty), on_hand_after=lv.on_hand, reason=reason,
@@ -167,7 +168,7 @@ def _take(branch: Branch, item: dict, qty: Decimal, reason: str, doc: Document, 
         ml, _ = MaterialLevel.objects.get_or_create(branch=branch, material=m)
         ml = MaterialLevel.objects.select_for_update().get(pk=ml.pk)
         if ml.on_hand < qty:
-            raise HttpError(409, f"{m.name} ที่{branch.name}มีแค่ {ml.on_hand:g} {m.unit}")
+            raise HttpError(409, tr("{0} ที่{1}มีแค่ {2:g} {3}", m.name, branch.name, ml.on_hand, m.unit))
         ml.on_hand -= qty
         ml.save(update_fields=["on_hand"])
         MaterialMovement.objects.create(branch=branch, material=m, delta=-qty, on_hand_after=ml.on_hand, reason=reason,
@@ -291,7 +292,7 @@ def receive_transfer(doc: Document, *, actor: str, lines, substitute_reason: str
                 ln.refuse_note = note[:300]
                 refused_lines.append(ln)
             else:
-                raise HttpError(422, f"{_item_name(item)} ไม่รับ {short:g} ต้องเลือกเหตุผล")
+                raise HttpError(422, tr("{0} ไม่รับ {1:g} ต้องเลือกเหตุผล", _item_name(item), short))
         if recv > 0:
             _add(branch, item, recv, StockMovement.Reason.TRANSFER_IN if integer else MaterialMovement.Reason.TRANSFER_IN, doc, actor)
         ln.save(update_fields=["received", "refused", "missing", "refuse_reason", "refuse_note"])
@@ -359,7 +360,7 @@ def receive_return(doc: Document, *, actor: str, lines) -> Document:
         restock = _received(a.get("restock", 0), sent=ln.sent, integer=integer)
         discard = _received(a.get("discard", 0), sent=ln.sent, integer=integer)
         if restock + discard > ln.sent:
-            raise HttpError(422, f"{_item_name(item)}: เข้าสต็อกกับทิ้งรวมเกินที่ส่งมา")
+            raise HttpError(422, tr("{0}: เข้าสต็อกกับทิ้งรวมเกินที่ส่งมา", _item_name(item)))
         ln.restocked = restock
         ln.discarded = discard
         ln.missing = ln.sent - restock - discard

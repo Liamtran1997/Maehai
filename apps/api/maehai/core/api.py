@@ -5,6 +5,7 @@ from django.middleware.csrf import get_token
 from ninja import Router, Schema
 
 from . import ratelimit
+from .i18n import tr
 from .auth import account_auth
 from .models import audit
 from .permissions import ROLES, permissions_of, role_of
@@ -35,7 +36,7 @@ def me_out(user) -> dict:
     role = role_of(user)
     profile = getattr(user, "staff_profile", None)
     return {"username": user.get_username(), "display_name": (profile.display_name if profile else "") or user.get_username(),
-            "role": role, "role_label": ROLES[role]["label"], "permissions": sorted(permissions_of(user)),
+            "role": role, "role_label": tr(ROLES[role]["label"]), "permissions": sorted(permissions_of(user)),
             "must_change_password": bool(profile and profile.must_change_password)}
 
 
@@ -48,12 +49,12 @@ THAI_PASSWORD_MESSAGES = {
 
 
 def password_errors(user, password: str) -> list[str]:
-    """Why a password is refused, in Thai. Empty list = acceptable."""
+    """Why a password is refused. Empty list = acceptable."""
     try:
         validate_password(password, user)
         return []
     except ValidationError as e:
-        return [THAI_PASSWORD_MESSAGES.get(err.code, "รหัสผ่านนี้ไม่ปลอดภัยพอ") for err in e.error_list]
+        return [tr(THAI_PASSWORD_MESSAGES.get(err.code, "รหัสผ่านนี้ไม่ปลอดภัยพอ")) for err in e.error_list]
 
 
 @router.post("/login", response={200: MeOut, 401: dict})
@@ -66,7 +67,7 @@ def login_view(request, data: LoginIn):
     if user is None or not user.is_staff or role_of(user) is None:
         ratelimit.failed("login_fail_ip", ip)
         ratelimit.failed("login_fail_user", name)
-        return 401, {"detail": "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง"}
+        return 401, {"detail": tr("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง")}
     ratelimit.forgive("login_fail_user", name)
     login(request, user)
     return 200, me_out(user)
@@ -90,9 +91,9 @@ def change_password(request, data: PasswordIn):
     ratelimit.blocked("login_fail_user", name)                  # guessing the current password is throttled like logging in
     if not user.check_password(data.current_password):
         ratelimit.failed("login_fail_user", name)
-        return 400, {"detail": "รหัสผ่านปัจจุบันไม่ถูกต้อง"}
+        return 400, {"detail": tr("รหัสผ่านปัจจุบันไม่ถูกต้อง")}
     if data.new_password == data.current_password:
-        return 422, {"detail": "รหัสผ่านใหม่ต้องไม่ซ้ำรหัสเดิม"}
+        return 422, {"detail": tr("รหัสผ่านใหม่ต้องไม่ซ้ำรหัสเดิม")}
     errors = password_errors(user, data.new_password)
     if errors:
         return 422, {"detail": " ".join(errors)}

@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { api, unwrap } from "../../lib/api";
+import { t } from "../../i18n";
 
 export function useBranches() {
   return useQuery({ queryKey: ["branches"], queryFn: async () => unwrap(await api.GET("/api/admin/inventory/branches")) });
@@ -26,16 +27,16 @@ export function LineBuilder({ lines, onChange, items, withCost }: {
     <div style={{ display: "grid", gap: 8 }}>
       {lines.map((l, i) => (
         <div key={i} className="mh-row" style={{ gap: 8, flexWrap: "nowrap" }}>
-          <select className="mh-select" aria-label={`รายการที่ ${i + 1}`} style={{ flex: 1, minWidth: 0 }} value={l.item} onChange={(e) => set(i, { item: e.target.value })}>
-            <option value="">— เลือกรายการ —</option>
+          <select className="mh-select" aria-label={t("รายการที่ {0}", i + 1)} style={{ flex: 1, minWidth: 0 }} value={l.item} onChange={(e) => set(i, { item: e.target.value })}>
+            <option value="">{t("— เลือกรายการ —")}</option>
             {items.map((it) => <option key={it.value} value={it.value}>{it.label}</option>)}
           </select>
-          <input className="mh-input num" aria-label={`จำนวนที่ ${i + 1}`} inputMode="decimal" placeholder="จำนวน" style={{ width: 110 }} value={l.quantity} onChange={(e) => set(i, { quantity: e.target.value })} />
-          {withCost && <input className="mh-input num" aria-label={`ราคาต่อหน่วย (สตางค์) ${i + 1}`} inputMode="numeric" placeholder="ราคา/หน่วย" style={{ width: 120 }} value={l.cost} onChange={(e) => set(i, { cost: e.target.value })} />}
-          <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => onChange(lines.filter((_, j) => j !== i))}>ลบ</button>
+          <input className="mh-input num" aria-label={t("จำนวนที่ {0}", i + 1)} inputMode="decimal" placeholder={t("จำนวน")} style={{ width: 110 }} value={l.quantity} onChange={(e) => set(i, { quantity: e.target.value })} />
+          {withCost && <input className="mh-input num" aria-label={t("ราคาต่อหน่วย (สตางค์) {0}", i + 1)} inputMode="numeric" placeholder={t("ราคา/หน่วย")} style={{ width: 120 }} value={l.cost} onChange={(e) => set(i, { cost: e.target.value })} />}
+          <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => onChange(lines.filter((_, j) => j !== i))}>{t("ลบ")}</button>
         </div>
       ))}
-      <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" style={{ justifySelf: "start" }} onClick={() => onChange([...lines, { item: "", quantity: "", cost: "" }])}>+ เพิ่มรายการ</button>
+      <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" style={{ justifySelf: "start" }} onClick={() => onChange([...lines, { item: "", quantity: "", cost: "" }])}>{t("+ เพิ่มรายการ")}</button>
     </div>
   );
 }
@@ -62,14 +63,14 @@ export function itemOptions(stock: StockRow[] | undefined, mats: MatRow[] | unde
 
 export function Created({ number }: { number: string | null }) {
   if (!number) return null;
-  return <div className="notice notice--ok" role="status"><p>บันทึกแล้ว เลขที่ {number}</p></div>;
+  return <div className="notice notice--ok" role="status"><p>{t("บันทึกแล้ว เลขที่")} {number}</p></div>;
 }
 
 export const REFUSE = [
-  { v: "damaged", l: "ชำรุด" },
-  { v: "wrong", l: "ไม่ตรงรายการ" },
-  { v: "other", l: "อื่นๆ" },
-  { v: "missing", l: "ขาด (หายระหว่างทาง)" },
+  { v: "damaged", l: t("ชำรุด") },
+  { v: "wrong", l: t("ไม่ตรงรายการ") },
+  { v: "other", l: t("อื่นๆ") },
+  { v: "missing", l: t("ขาด (หายระหว่างทาง)") },
 ];
 
 export type StockRow = { sku: string; product_name: string; variant_label: string; track_stock: boolean };

@@ -14,6 +14,7 @@ from PIL import Image, UnidentifiedImageError
 
 from maehai.catalog.models import Product
 from maehai.core.auth import requires
+from maehai.core.i18n import tr
 from maehai.core.models import audit
 from maehai.core.permissions import check
 from maehai.core.urls import public_file_url
@@ -48,7 +49,7 @@ def _out(request, c: Campaign) -> dict:
     return {
         "id": c.pk, "name": c.name, "theme": c.theme, "accent_color": c.accent_color, "decorations": c.decorations,
         "starts_at": c.starts_at, "ends_at": c.ends_at, "published_at": c.published_at, "ended_at": c.ended_at,
-        "status": st, "status_label": services.STATUS_LABEL[st],
+        "status": st, "status_label": tr(services.STATUS_LABEL[st]),
         "hero_kind": c.hero_kind, "hero_image_url": _url(request, c.hero_image), "hero_poster_url": _url(request, c.hero_poster),
         "hero_video_url": _url(request, c.hero_video), "hero_video_mobile_url": _url(request, c.hero_video_mobile),
         "hero_title": c.hero_title, "hero_subtitle": c.hero_subtitle, "hero_cta_label": c.hero_cta_label, "hero_cta_url": c.hero_cta_url,
@@ -232,7 +233,7 @@ def upload_hero_poster(request, campaign_id: int, image: File[UploadedFile]):
     c = _get(campaign_id)
     _guard_edit(request, c)
     if image.size > settings.IMAGE_MAX_BYTES:
-        raise HttpError(422, f"รูปใหญ่เกิน {settings.IMAGE_MAX_MB} MB")
+        raise HttpError(422, tr("รูปใหญ่เกิน {0} MB", settings.IMAGE_MAX_MB))
     try:
         with Image.open(image) as im:
             fmt = im.format
@@ -277,7 +278,7 @@ def campaign_summary(request):
     for c in Campaign.objects.order_by("-starts_at"):
         agg = services.campaign_orders(c).aggregate(n=Count("id"), goods=Sum("subtotal_satang"))
         items.append({
-            "id": c.pk, "name": c.name, "status": services.status(c), "status_label": services.STATUS_LABEL[services.status(c)],
+            "id": c.pk, "name": c.name, "status": services.status(c), "status_label": tr(services.STATUS_LABEL[services.status(c)]),
             "starts_at": c.starts_at, "ends_at": c.ends_at, "orders": agg["n"] or 0,
             "goods_satang": agg["goods"] or 0, "hero_clicks": c.hero_clicks,
         })

@@ -74,7 +74,7 @@ def _out(c: Coupon, stats: dict | None = None) -> dict:
         state = "exhausted"
     else:
         state = "running"
-    return {"id": c.id, "code": c.code, "name": c.name, "kind": c.kind, "value": c.value, "label": c.label,
+    return {"id": c.id, "code": c.code, "name": c.name, "kind": c.kind, "value": c.value, "label": c.customer_label,
             "max_discount_satang": c.max_discount_satang, "min_subtotal_satang": c.min_subtotal_satang,
             "exclude_discounted_items": c.exclude_discounted_items, "usage_limit": c.usage_limit,
             "per_phone_limit": c.per_phone_limit, "starts_at": c.starts_at, "ends_at": c.ends_at, "is_active": c.is_active,

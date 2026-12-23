@@ -2,7 +2,9 @@ import { BrandLogo } from "@maehai/ui";
 import { useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../lib/auth";
+import { LangSwitch } from "../components/LangSwitch";
 import { ErrorNotice } from "../components/Notice";
+import { t } from "../i18n";
 
 export function Login() {
   const { user, login } = useAuth();
@@ -25,12 +27,12 @@ export function Login() {
 
   return (
     <form onSubmit={onSubmit} className="panel" style={{ maxWidth: 380, margin: "10vh auto", gap: 16 }}>
-      <div className="brand" style={{ marginRight: 0 }}><BrandLogo src={`${import.meta.env.BASE_URL}brand/logo.png`} height={48} /> <span className="tag">หลังบ้าน</span></div>
-      <h1 style={{ font: "500 24px/1.4 var(--font-display)" }}>เข้าสู่ระบบ</h1>
-      <div className="mh-field"><label className="mh-label" htmlFor="u">ชื่อผู้ใช้</label><input className="mh-input" id="u" name="u" autoComplete="username" required autoFocus /></div>
-      <div className="mh-field"><label className="mh-label" htmlFor="p">รหัสผ่าน</label><input className="mh-input" id="p" name="p" type="password" autoComplete="current-password" required /></div>
+      <div className="brand" style={{ marginRight: 0 }}><BrandLogo src={`${import.meta.env.BASE_URL}brand/logo.png`} height={48} alt={t("หมูยอแม่ฮาย")} /> <span className="tag">{t("หลังบ้าน")}</span><LangSwitch /></div>
+      <h1 style={{ font: "500 24px/1.4 var(--font-display)" }}>{t("เข้าสู่ระบบ")}</h1>
+      <div className="mh-field"><label className="mh-label" htmlFor="u">{t("ชื่อผู้ใช้")}</label><input className="mh-input" id="u" name="u" autoComplete="username" required autoFocus /></div>
+      <div className="mh-field"><label className="mh-label" htmlFor="p">{t("รหัสผ่าน")}</label><input className="mh-input" id="p" name="p" type="password" autoComplete="current-password" required /></div>
       <ErrorNotice error={error} />
-      <button className="mh-btn mh-btn--primary" type="submit" disabled={busy}>{busy ? "กำลังเข้าสู่ระบบ…" : "เข้าสู่ระบบ"}</button>
+      <button className="mh-btn mh-btn--primary" type="submit" disabled={busy}>{busy ? t("กำลังเข้าสู่ระบบ…") : t("เข้าสู่ระบบ")}</button>
     </form>
   );
 }

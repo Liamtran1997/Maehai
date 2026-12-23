@@ -9,6 +9,8 @@ from django.utils import timezone
 from ninja.errors import HttpError
 from PIL import Image, UnidentifiedImageError
 
+from maehai.core.i18n import tr
+
 from .models import Campaign
 
 DRAFT, SCHEDULED, LIVE, ENDED = "draft", "scheduled", "live", "ended"
@@ -77,7 +79,7 @@ def check_window(starts_at: datetime, ends_at: datetime, exclude_id: int | None 
         clashes = overlapping(starts_at, ends_at, exclude_id)
         if clashes:
             names = ", ".join(c.name for c in clashes)
-            raise HttpError(422, f"ช่วงเวลานี้ชนกับแคมเปญที่เผยแพร่แล้ว: {names}")
+            raise HttpError(422, tr("ช่วงเวลานี้ชนกับแคมเปญที่เผยแพร่แล้ว: {0}", names))
 
 
 def check_publishable(c: Campaign) -> None:
@@ -95,7 +97,7 @@ def check_publishable(c: Campaign) -> None:
     if c.bar_enabled and not c.bar_text.strip():
         problems.append("เปิดแถบประกาศแล้วต้องมีข้อความ")
     if problems:
-        raise HttpError(422, "เผยแพร่ไม่ได้: " + " · ".join(problems))
+        raise HttpError(422, tr("เผยแพร่ไม่ได้: {0}", " · ".join(tr(p) for p in problems)))
 
 
 def poster_from_first_frame(upload) -> ContentFile:
@@ -118,7 +120,7 @@ VIDEO_MAGIC = {"mp4": (4, b"ftyp"), "webm": (0, b"\x1a\x45\xdf\xa3")}
 def check_video(upload, max_bytes: int) -> str:
     """MP4 or WebM within the size limit. Judged by the file's first bytes, never by its name. Returns the extension."""
     if upload.size > max_bytes:
-        raise HttpError(422, f"วิดีโอใหญ่เกิน {max_bytes // (1024 * 1024)} MB")
+        raise HttpError(422, tr("วิดีโอใหญ่เกิน {0} MB", max_bytes // (1024 * 1024)))
     head = upload.read(12)
     upload.seek(0)
     for ext, (offset, magic) in VIDEO_MAGIC.items():

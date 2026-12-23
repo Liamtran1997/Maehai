@@ -46,3 +46,13 @@ test("wrong password says so in Thai and does not sign in", async ({ page }) => 
   await signIn(page, "owner", "wrong-password");
   await expect(page.getByText("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง")).toBeVisible();
 });
+
+test("the back office is Thai until this browser switches to English, and remembers it", async ({ page }) => {
+  await signIn(page, "owner", "E2e-owner-pass-1");
+  await expect(page.getByRole("heading", { name: "ภาพรวม" })).toBeVisible();
+  await page.getByRole("button", { name: "EN", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
+  await page.goto(`${ADMIN}/products`);
+  await expect(page.getByRole("heading", { name: "Products" })).toBeVisible();
+  await expect(page.getByText("หมูยอพริกไทยดำ").first()).toBeVisible();        // what staff typed is not translated
+});

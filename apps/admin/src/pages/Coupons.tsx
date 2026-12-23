@@ -6,13 +6,14 @@ import { ErrorNotice } from "../components/Notice";
 import { api, bahtToSatang, unwrap, type Coupon, type CouponIn } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { fromLocalInput, showDateTime, toLocalInput } from "../lib/datetime";
+import { t } from "../i18n";
 
 const STATE: Record<string, { label: string; cls: string; glyph: string }> = {
-  running: { label: "ใช้ได้", cls: "done", glyph: "●" },
-  scheduled: { label: "ตั้งเวลาไว้", cls: "paid", glyph: "○" },
-  ended: { label: "หมดเวลาแล้ว", cls: "wait", glyph: "✓" },
-  exhausted: { label: "ใช้ครบแล้ว", cls: "wait", glyph: "◐" },
-  off: { label: "ปิดอยู่", cls: "cancel", glyph: "✕" },
+  running: { label: t("ใช้ได้"), cls: "done", glyph: "●" },
+  scheduled: { label: t("ตั้งเวลาไว้"), cls: "paid", glyph: "○" },
+  ended: { label: t("หมดเวลาแล้ว"), cls: "wait", glyph: "✓" },
+  exhausted: { label: t("ใช้ครบแล้ว"), cls: "wait", glyph: "◐" },
+  off: { label: t("ปิดอยู่"), cls: "cancel", glyph: "✕" },
 };
 
 const baht = (satang: number) => String(satang / 100);
@@ -39,21 +40,21 @@ const posInt = (t: string) => (/^\d+$/.test(t.trim()) && parseInt(t, 10) > 0 ? p
 
 function toPayload(f: Form): CouponIn | string {
   const code = f.code.trim().toUpperCase();
-  if (!/^[A-Z0-9][A-Z0-9-]{1,23}$/.test(code)) return "โค้ดใช้ตัวอักษร A-Z ตัวเลข และขีดกลาง ยาว 2 ถึง 24 ตัว";
-  if (!f.name.trim()) return "ตั้งชื่อโค้ด (สำหรับจำภายในร้าน)";
+  if (!/^[A-Z0-9][A-Z0-9-]{1,23}$/.test(code)) return t("โค้ดใช้ตัวอักษร A-Z ตัวเลข และขีดกลาง ยาว 2 ถึง 24 ตัว");
+  if (!f.name.trim()) return t("ตั้งชื่อโค้ด (สำหรับจำภายในร้าน)");
   const value = f.kind === "free_shipping" ? 1 : f.kind === "percent" ? posInt(f.value) : bahtToSatang(f.value);
-  if (f.kind === "percent" && (value === null || value > 90)) return "ลดได้ 1 ถึง 90 เปอร์เซ็นต์";
-  if (f.kind === "amount" && (value === null || value === 0)) return "กรอกจำนวนเงินที่ลด";
+  if (f.kind === "percent" && (value === null || value > 90)) return t("ลดได้ 1 ถึง 90 เปอร์เซ็นต์");
+  if (f.kind === "amount" && (value === null || value === 0)) return t("กรอกจำนวนเงินที่ลด");
   const max = f.max_discount.trim() ? bahtToSatang(f.max_discount) : null;
-  if (f.kind === "percent" && f.max_discount.trim() && (max === null || max === 0)) return "เพดานส่วนลดต้องเป็นจำนวนเงิน";
+  if (f.kind === "percent" && f.max_discount.trim() && (max === null || max === 0)) return t("เพดานส่วนลดต้องเป็นจำนวนเงิน");
   const min = f.min_subtotal.trim() ? bahtToSatang(f.min_subtotal) : 0;
-  if (min === null) return "ยอดขั้นต่ำต้องเป็นจำนวนเงิน";
+  if (min === null) return t("ยอดขั้นต่ำต้องเป็นจำนวนเงิน");
   const usage = f.usage_limit.trim() ? posInt(f.usage_limit) : null;
-  if (f.usage_limit.trim() && usage === null) return "จำนวนครั้งรวมต้องเป็นตัวเลขมากกว่า 0";
+  if (f.usage_limit.trim() && usage === null) return t("จำนวนครั้งรวมต้องเป็นตัวเลขมากกว่า 0");
   const perPhone = f.per_phone_limit.trim() ? posInt(f.per_phone_limit) : null;
-  if (f.per_phone_limit.trim() && perPhone === null) return "จำนวนครั้งต่อเบอร์ต้องเป็นตัวเลขมากกว่า 0";
-  if (!f.starts) return "เลือกวันเริ่ม";
-  if (f.ends && new Date(f.ends) <= new Date(f.starts)) return "วันสิ้นสุดต้องอยู่หลังวันเริ่ม";
+  if (f.per_phone_limit.trim() && perPhone === null) return t("จำนวนครั้งต่อเบอร์ต้องเป็นตัวเลขมากกว่า 0");
+  if (!f.starts) return t("เลือกวันเริ่ม");
+  if (f.ends && new Date(f.ends) <= new Date(f.starts)) return t("วันสิ้นสุดต้องอยู่หลังวันเริ่ม");
   return { code, name: f.name.trim(), kind: f.kind, value: value!, max_discount_satang: f.kind === "percent" ? max : null, min_subtotal_satang: min,
     exclude_discounted_items: f.exclude_discounted_items, usage_limit: usage, per_phone_limit: perPhone, starts_at: fromLocalInput(f.starts)!,
     ends_at: fromLocalInput(f.ends), is_active: f.is_active };
@@ -95,31 +96,31 @@ export function Coupons() {
   return (
     <>
       <div className="page-head">
-        <div><h1>โค้ดส่วนลด</h1><p>โค้ดที่ลูกค้าใส่ตอนชำระเงิน</p></div>
-        {canManage && <div className="actions"><button className="mh-btn mh-btn--primary mh-btn--sm" onClick={() => open({ ...blank(), code: randomCode() })}>สร้างโค้ด</button></div>}
+        <div><h1>{t("โค้ดส่วนลด")}</h1><p>{t("โค้ดที่ลูกค้าใส่ตอนชำระเงิน")}</p></div>
+        {canManage && <div className="actions"><button className="mh-btn mh-btn--primary mh-btn--sm" onClick={() => open({ ...blank(), code: randomCode() })}>{t("สร้างโค้ด")}</button></div>}
       </div>
-      <p className="sm ink-muted">ลูกค้ากรอกโค้ดตอนสั่งซื้อ ส่วนลดคิดจากยอดสินค้าหลังหักโปรโมชันรายสินค้าแล้ว ไม่รวมค่าจัดส่ง ใช้ร่วมกับโปรโมชันรายสินค้าได้ (หรือเลือกไม่ให้ใช้กับสินค้าที่ลดอยู่แล้ว) ยกเลิกคำสั่งซื้อจะคืนสิทธิ์การใช้โค้ด</p>
+      <p className="sm ink-muted">{t("ลูกค้ากรอกโค้ดตอนสั่งซื้อ ส่วนลดคิดจากยอดสินค้าหลังหักโปรโมชันรายสินค้าแล้ว ไม่รวมค่าจัดส่ง ใช้ร่วมกับโปรโมชันรายสินค้าได้ (หรือเลือกไม่ให้ใช้กับสินค้าที่ลดอยู่แล้ว) ยกเลิกคำสั่งซื้อจะคืนสิทธิ์การใช้โค้ด")}</p>
       <ErrorNotice error={list.error ?? end.error} />
       <div className="cols cols--2-1" style={{ alignItems: "start" }}>
         <div className="mh-tablewrap">
           <table className="mh-table">
-            <thead><tr><th>โค้ด</th><th>ส่วนลด</th><th className="r">ใช้แล้ว</th><th className="r">ลดไปแล้ว</th><th>ช่วงเวลา</th><th>สถานะ</th><th /></tr></thead>
+            <thead><tr><th>{t("โค้ด")}</th><th>{t("ส่วนลด")}</th><th className="r">{t("ใช้แล้ว")}</th><th className="r">{t("ลดไปแล้ว")}</th><th>{t("ช่วงเวลา")}</th><th>{t("สถานะ")}</th><th /></tr></thead>
             <tbody>
               {list.data?.map((c) => (
                 <tr key={c.id} className={form?.id === c.id ? "sel" : ""}>
                   <td><span className="mh-code bold">{c.code}</span><br /><span className="xs ink-muted">{c.name}</span></td>
-                  <td>{c.label}{c.min_subtotal_satang > 0 && <><br /><span className="xs ink-muted">ขั้นต่ำ {formatTHB(c.min_subtotal_satang, { hideZeroSatang: true })}</span></>}</td>
+                  <td>{c.label}{c.min_subtotal_satang > 0 && <><br /><span className="xs ink-muted">{t("ขั้นต่ำ")} {formatTHB(c.min_subtotal_satang, { hideZeroSatang: true })}</span></>}</td>
                   <td className="r">{c.used_count}{c.usage_limit ? ` / ${c.usage_limit}` : ""}</td>
                   <td className="r">{formatTHB(c.discount_given_satang, { hideZeroSatang: true })}</td>
-                  <td className="xs">{showDateTime(c.starts_at)}<br />ถึง {showDateTime(c.ends_at)}</td>
+                  <td className="xs">{showDateTime(c.starts_at)}<br />{t("ถึง")} {showDateTime(c.ends_at)}</td>
                   <td><span className={`mh-status mh-status--${STATE[c.state].cls}`} data-glyph={STATE[c.state].glyph}>{STATE[c.state].label}</span></td>
                   <td className="mh-row" style={{ gap: 8 }}>
-                    {canManage && <button className="mh-btn mh-btn--secondary mh-btn--sm" aria-label={`แก้ไขโค้ด ${c.code}`} onClick={() => open(fromCoupon(c))}>แก้ไข</button>}
-                    {c.used_count > 0 && <button className="mh-btn mh-btn--secondary mh-btn--sm" aria-label={`ประวัติการใช้โค้ด ${c.code}`} onClick={() => setHistoryOf(c)}>ประวัติ</button>}
+                    {canManage && <button className="mh-btn mh-btn--secondary mh-btn--sm" aria-label={t("แก้ไขโค้ด {0}", c.code)} onClick={() => open(fromCoupon(c))}>{t("แก้ไข")}</button>}
+                    {c.used_count > 0 && <button className="mh-btn mh-btn--secondary mh-btn--sm" aria-label={t("ประวัติการใช้โค้ด {0}", c.code)} onClick={() => setHistoryOf(c)}>{t("ประวัติ")}</button>}
                   </td>
                 </tr>
               ))}
-              {list.data?.length === 0 && <tr><td colSpan={7}><EmptyState title="ยังไม่มีโค้ดส่วนลด" hint="สร้างโค้ดให้ลูกค้ากรอกตอนสั่งซื้อ เช่น ลด 10% หรือส่งฟรี ตั้งขั้นต่ำและวันหมดอายุได้">{canManage && <button type="button" className="mh-btn mh-btn--primary mh-btn--sm" onClick={() => open({ ...blank(), code: randomCode() })}>สร้างโค้ดแรก</button>}</EmptyState></td></tr>}
+              {list.data?.length === 0 && <tr><td colSpan={7}><EmptyState title={t("ยังไม่มีโค้ดส่วนลด")} hint={t("สร้างโค้ดให้ลูกค้ากรอกตอนสั่งซื้อ เช่น ลด 10% หรือส่งฟรี ตั้งขั้นต่ำและวันหมดอายุได้")}>{canManage && <button type="button" className="mh-btn mh-btn--primary mh-btn--sm" onClick={() => open({ ...blank(), code: randomCode() })}>{t("สร้างโค้ดแรก")}</button>}</EmptyState></td></tr>}
             </tbody>
           </table>
         </div>
@@ -127,39 +128,39 @@ export function Coupons() {
         <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
           {form && (
             <form className="apanel" onSubmit={onSubmit}>
-              <div className="apanel-head"><h2>{form.id ? "แก้ไขโค้ด" : "สร้างโค้ดส่วนลด"}</h2><button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setForm(null)}>ปิด</button></div>
+              <div className="apanel-head"><h2>{form.id ? t("แก้ไขโค้ด") : t("สร้างโค้ดส่วนลด")}</h2><button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setForm(null)}>{t("ปิด")}</button></div>
               <div className="mh-field">
-                <label className="mh-label" htmlFor="cc">โค้ด</label>
+                <label className="mh-label" htmlFor="cc">{t("โค้ด")}</label>
                 <div className="mh-row" style={{ gap: 8, flexWrap: "nowrap" }}>
                   <input className="mh-input mh-code" id="cc" style={{ textTransform: "uppercase" }} maxLength={24} value={form.code} onChange={(e) => set("code", e.target.value)} disabled={!!editing && editing.used_count > 0} />
-                  {!form.id && <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" style={{ whiteSpace: "nowrap" }} onClick={() => set("code", randomCode())}>สุ่มใหม่</button>}
+                  {!form.id && <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" style={{ whiteSpace: "nowrap" }} onClick={() => set("code", randomCode())}>{t("สุ่มใหม่")}</button>}
                 </div>
-                <span className="mh-help">{editing && editing.used_count > 0 ? "โค้ดที่ถูกใช้แล้วเปลี่ยนตัวโค้ดไม่ได้" : "ลูกค้าพิมพ์ตัวเล็กตัวใหญ่ก็ได้ ตัวอักษร A-Z ตัวเลข และขีดกลาง"}</span>
+                <span className="mh-help">{editing && editing.used_count > 0 ? t("โค้ดที่ถูกใช้แล้วเปลี่ยนตัวโค้ดไม่ได้") : t("ลูกค้าพิมพ์ตัวเล็กตัวใหญ่ก็ได้ ตัวอักษร A-Z ตัวเลข และขีดกลาง")}</span>
               </div>
-              <div className="mh-field"><label className="mh-label" htmlFor="cn">ชื่อ (ใช้ภายในร้าน)</label><input className="mh-input" id="cn" maxLength={100} value={form.name} onChange={(e) => set("name", e.target.value)} placeholder="เช่น แจกลูกค้าเก่า ต.ค." /></div>
+              <div className="mh-field"><label className="mh-label" htmlFor="cn">{t("ชื่อ (ใช้ภายในร้าน)")}</label><input className="mh-input" id="cn" maxLength={100} value={form.name} onChange={(e) => set("name", e.target.value)} placeholder={t("เช่น แจกลูกค้าเก่า ต.ค.")} /></div>
               <div className="form-grid">
-                <div className="mh-field"><label className="mh-label" htmlFor="ck">ลดแบบ</label><select className="mh-select" id="ck" value={form.kind} onChange={(e) => set("kind", e.target.value)}><option value="percent">เปอร์เซ็นต์</option><option value="amount">จำนวนเงินต่อออเดอร์</option><option value="free_shipping">ส่งฟรี (ยกเว้นค่าจัดส่ง)</option></select></div>
-                {form.kind !== "free_shipping" && <div className="mh-field"><label className="mh-label" htmlFor="cv">{form.kind === "percent" ? "ลดกี่ % (1 ถึง 90)" : "ลดกี่บาท"}</label><input className="mh-input num" id="cv" inputMode="decimal" value={form.value} onChange={(e) => set("value", e.target.value)} /></div>}
+                <div className="mh-field"><label className="mh-label" htmlFor="ck">{t("ลดแบบ")}</label><select className="mh-select" id="ck" value={form.kind} onChange={(e) => set("kind", e.target.value)}><option value="percent">{t("เปอร์เซ็นต์")}</option><option value="amount">{t("จำนวนเงินต่อออเดอร์")}</option><option value="free_shipping">{t("ส่งฟรี (ยกเว้นค่าจัดส่ง)")}</option></select></div>
+                {form.kind !== "free_shipping" && <div className="mh-field"><label className="mh-label" htmlFor="cv">{form.kind === "percent" ? t("ลดกี่ % (1 ถึง 90)") : t("ลดกี่บาท")}</label><input className="mh-input num" id="cv" inputMode="decimal" value={form.value} onChange={(e) => set("value", e.target.value)} /></div>}
               </div>
-              {form.kind === "percent" && <div className="mh-field"><label className="mh-label" htmlFor="cm">ลดสูงสุดไม่เกิน (บาท, ไม่บังคับ)</label><input className="mh-input num" id="cm" inputMode="decimal" value={form.max_discount} onChange={(e) => set("max_discount", e.target.value)} placeholder="เช่น 100" /></div>}
-              <div className="mh-field"><label className="mh-label" htmlFor="cmin">ยอดสินค้าขั้นต่ำ (บาท)</label><input className="mh-input num" id="cmin" inputMode="decimal" value={form.min_subtotal} onChange={(e) => set("min_subtotal", e.target.value)} placeholder="ไม่มีขั้นต่ำ" /><span className="mh-help">นับจากยอดสินค้าหลังโปรโมชัน ไม่รวมค่าจัดส่ง</span></div>
-              <label className="mh-row" style={{ gap: 8 }}><input type="checkbox" checked={form.exclude_discounted_items} onChange={(e) => set("exclude_discounted_items", e.target.checked)} style={{ width: 20, height: 20, accentColor: "var(--leaf)" }} /> ไม่ใช้กับสินค้าที่ลดราคาอยู่แล้ว</label>
+              {form.kind === "percent" && <div className="mh-field"><label className="mh-label" htmlFor="cm">{t("ลดสูงสุดไม่เกิน (บาท, ไม่บังคับ)")}</label><input className="mh-input num" id="cm" inputMode="decimal" value={form.max_discount} onChange={(e) => set("max_discount", e.target.value)} placeholder={t("เช่น 100")} /></div>}
+              <div className="mh-field"><label className="mh-label" htmlFor="cmin">{t("ยอดสินค้าขั้นต่ำ (บาท)")}</label><input className="mh-input num" id="cmin" inputMode="decimal" value={form.min_subtotal} onChange={(e) => set("min_subtotal", e.target.value)} placeholder={t("ไม่มีขั้นต่ำ")} /><span className="mh-help">{t("นับจากยอดสินค้าหลังโปรโมชัน ไม่รวมค่าจัดส่ง")}</span></div>
+              <label className="mh-row" style={{ gap: 8 }}><input type="checkbox" checked={form.exclude_discounted_items} onChange={(e) => set("exclude_discounted_items", e.target.checked)} style={{ width: 20, height: 20, accentColor: "var(--leaf)" }} /> {t("ไม่ใช้กับสินค้าที่ลดราคาอยู่แล้ว")}</label>
               <div className="form-grid">
-                <div className="mh-field"><label className="mh-label" htmlFor="cu">ใช้ได้รวมกี่ครั้ง</label><input className="mh-input num" id="cu" inputMode="numeric" value={form.usage_limit} onChange={(e) => set("usage_limit", e.target.value)} placeholder="ไม่จำกัด" /></div>
-                <div className="mh-field"><label className="mh-label" htmlFor="cp">ต่อเบอร์โทรกี่ครั้ง</label><input className="mh-input num" id="cp" inputMode="numeric" value={form.per_phone_limit} onChange={(e) => set("per_phone_limit", e.target.value)} placeholder="ไม่จำกัด" /></div>
+                <div className="mh-field"><label className="mh-label" htmlFor="cu">{t("ใช้ได้รวมกี่ครั้ง")}</label><input className="mh-input num" id="cu" inputMode="numeric" value={form.usage_limit} onChange={(e) => set("usage_limit", e.target.value)} placeholder={t("ไม่จำกัด")} /></div>
+                <div className="mh-field"><label className="mh-label" htmlFor="cp">{t("ต่อเบอร์โทรกี่ครั้ง")}</label><input className="mh-input num" id="cp" inputMode="numeric" value={form.per_phone_limit} onChange={(e) => set("per_phone_limit", e.target.value)} placeholder={t("ไม่จำกัด")} /></div>
               </div>
               <div className="form-grid">
-                <div className="mh-field"><label className="mh-label" htmlFor="cs">เริ่ม</label><input className="mh-input" id="cs" type="datetime-local" value={form.starts} onChange={(e) => set("starts", e.target.value)} /></div>
-                <div className="mh-field"><label className="mh-label" htmlFor="ce">สิ้นสุด (ว่าง = จนกว่าจะปิด)</label><input className="mh-input" id="ce" type="datetime-local" value={form.ends} onChange={(e) => set("ends", e.target.value)} /></div>
+                <div className="mh-field"><label className="mh-label" htmlFor="cs">{t("เริ่ม")}</label><input className="mh-input" id="cs" type="datetime-local" value={form.starts} onChange={(e) => set("starts", e.target.value)} /></div>
+                <div className="mh-field"><label className="mh-label" htmlFor="ce">{t("สิ้นสุด (ว่าง = จนกว่าจะปิด)")}</label><input className="mh-input" id="ce" type="datetime-local" value={form.ends} onChange={(e) => set("ends", e.target.value)} /></div>
               </div>
-              <label className="mh-row" style={{ gap: 8 }}><input type="checkbox" checked={form.is_active} onChange={(e) => set("is_active", e.target.checked)} style={{ width: 20, height: 20, accentColor: "var(--leaf)" }} /> เปิดใช้</label>
+              <label className="mh-row" style={{ gap: 8 }}><input type="checkbox" checked={form.is_active} onChange={(e) => set("is_active", e.target.checked)} style={{ width: 20, height: 20, accentColor: "var(--leaf)" }} /> {t("เปิดใช้")}</label>
               <ErrorNotice error={save.error ?? remove.error} />
-              {save.isSuccess && <div className="notice notice--ok" role="status"><p>บันทึกแล้ว</p></div>}
-              <button className="mh-btn mh-btn--primary" type="submit" disabled={save.isPending}>{save.isPending ? "กำลังบันทึก…" : "บันทึก"}</button>
+              {save.isSuccess && <div className="notice notice--ok" role="status"><p>{t("บันทึกแล้ว")}</p></div>}
+              <button className="mh-btn mh-btn--primary" type="submit" disabled={save.isPending}>{save.isPending ? t("กำลังบันทึก…") : t("บันทึก")}</button>
               {editing && (
                 <div className="mh-row" style={{ gap: 8 }}>
-                  {(editing.state === "running" || editing.state === "scheduled") && <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" disabled={end.isPending} onClick={() => end.mutate(editing.id)}>ปิดโค้ดตอนนี้</button>}
-                  {editing.used_count === 0 && <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" disabled={remove.isPending} onClick={() => remove.mutate(editing.id)}>ลบโค้ด</button>}
+                  {(editing.state === "running" || editing.state === "scheduled") && <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" disabled={end.isPending} onClick={() => end.mutate(editing.id)}>{t("ปิดโค้ดตอนนี้")}</button>}
+                  {editing.used_count === 0 && <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" disabled={remove.isPending} onClick={() => remove.mutate(editing.id)}>{t("ลบโค้ด")}</button>}
                 </div>
               )}
             </form>
@@ -167,14 +168,14 @@ export function Coupons() {
 
           {historyOf && (
             <section className="apanel">
-              <div className="apanel-head"><h2>ประวัติการใช้ {historyOf.code}</h2><button className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setHistoryOf(null)}>ปิด</button></div>
+              <div className="apanel-head"><h2>{t("ประวัติการใช้")} {historyOf.code}</h2><button className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setHistoryOf(null)}>{t("ปิด")}</button></div>
               <div className="mh-tablewrap" style={{ border: 0 }}>
                 <table className="mh-table">
-                  <thead><tr><th>คำสั่งซื้อ</th><th>เบอร์โทร</th><th className="r">ลด</th><th>เมื่อ</th></tr></thead>
+                  <thead><tr><th>{t("คำสั่งซื้อ")}</th><th>{t("เบอร์โทร")}</th><th className="r">{t("ลด")}</th><th>{t("เมื่อ")}</th></tr></thead>
                   <tbody>
                     {history.data?.map((r) => (
                       <tr key={r.order_number}>
-                        <td><a className="mh-code" href={`${import.meta.env.BASE_URL}orders/${r.order_number}`}>{r.order_number}</a>{r.released && <><br /><span className="xs ink-muted">ยกเลิก คืนสิทธิ์แล้ว</span></>}</td>
+                        <td><a className="mh-code" href={`${import.meta.env.BASE_URL}orders/${r.order_number}`}>{r.order_number}</a>{r.released && <><br /><span className="xs ink-muted">{t("ยกเลิก คืนสิทธิ์แล้ว")}</span></>}</td>
                         <td className="num">{r.phone}</td><td className="r">{formatTHB(r.discount_satang)}</td><td className="xs">{showDateTime(r.created_at)}</td>
                       </tr>
                     ))}

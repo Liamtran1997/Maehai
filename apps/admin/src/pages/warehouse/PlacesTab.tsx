@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { ErrorNotice } from "../../components/Notice";
 import { api, unwrap } from "../../lib/api";
+import { t } from "../../i18n";
 
 export function PlacesTab() {
   const qc = useQueryClient();
@@ -18,22 +19,22 @@ export function PlacesTab() {
   });
   return (
     <div style={{ display: "grid", gap: 12, maxWidth: 820 }}>
-      <p className="sm ink-muted">แจ้งเตือนคลังของแต่ละสาขาจะส่งเข้ากลุ่ม LINE ของสาขานั้น เว้นว่างไว้จะใช้กลุ่มกลางของร้าน รหัสกลุ่มขึ้นต้นด้วย C ดูได้จากบอท LINE (พิมพ์ /id ในกลุ่ม)</p>
+      <p className="sm ink-muted">{t("แจ้งเตือนคลังของแต่ละสาขาจะส่งเข้ากลุ่ม LINE ของสาขานั้น เว้นว่างไว้จะใช้กลุ่มกลางของร้าน รหัสกลุ่มขึ้นต้นด้วย C ดูได้จากบอท LINE (พิมพ์ /id ในกลุ่ม)")}</p>
       <ErrorNotice error={save.error} />
       <div className="mh-tablewrap">
         <table className="mh-table">
-          <thead><tr><th>สาขา</th><th>ประเภท</th><th>รหัสกลุ่ม LINE</th><th /></tr></thead>
+          <thead><tr><th>{t("สาขา")}</th><th>{t("ประเภท")}</th><th>{t("รหัสกลุ่ม LINE")}</th><th /></tr></thead>
           <tbody>
             {places.data?.map((p) => {
               const value = drafts[p.code] ?? p.line_group_id;
               return (
                 <tr key={p.code}>
                   <td className="bold">{p.name}</td>
-                  <td>{p.kind === "central" ? "คลังกลาง" : "สาขา"}</td>
-                  <td><input className="mh-input" aria-label={`รหัสกลุ่ม LINE ${p.name}`} value={value} maxLength={64} placeholder="ใช้กลุ่มกลาง"
+                  <td>{p.kind === "central" ? t("คลังกลาง") : t("สาขา")}</td>
+                  <td><input className="mh-input" aria-label={t("รหัสกลุ่ม LINE {0}", p.name)} value={value} maxLength={64} placeholder={t("ใช้กลุ่มกลาง")}
                     onChange={(e) => setDrafts({ ...drafts, [p.code]: e.target.value })} /></td>
                   <td><button className="mh-btn mh-btn--secondary mh-btn--sm" disabled={save.isPending || drafts[p.code] === undefined}
-                    onClick={() => save.mutate(p.code)}>บันทึก</button></td>
+                    onClick={() => save.mutate(p.code)}>{t("บันทึก")}</button></td>
                 </tr>
               );
             })}

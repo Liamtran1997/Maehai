@@ -1,6 +1,6 @@
 # Spec: Bản tiếng Anh cho shop và trang quản trị
 
-Trạng thái: **giai đoạn 1 (shop) đã làm xong** (23/12/2026); giai đoạn 2 (quản trị) chưa làm. Cập nhật: 23/12/2026.
+Trạng thái: **đã làm xong cả hai giai đoạn** (23/12/2026); còn các mục chờ chủ tiệm xác nhận (mục 9). Cập nhật: 23/12/2026.
 
 Mục tiêu: khách và nhân viên không đọc được tiếng Thái vẫn dùng được hệ thống. **Tiếng Thái luôn là mặc định**; ai không chọn tiếng Anh thì không thấy gì thay đổi, trừ nút đổi ngôn ngữ.
 
@@ -51,6 +51,8 @@ Thêm ô tiếng Anh, không bắt buộc:
 - Dịch toàn bộ menu, form, bảng, thông báo và lỗi.
 - Tên sản phẩm, ghi chú và nội dung nhân viên gõ giữ nguyên như đã nhập.
 - Phiếu kho in ra giữ tiếng Thái.
+- Đổi ngôn ngữ sẽ tải lại trang, nên lưu form đang nhập trước khi đổi.
+- Thêm chữ mới: viết `t("chữ Thái")` rồi thêm vào `apps/admin/src/i18n/en.ts` (thiếu thì không build được). Câu lỗi mới của API thêm vào `apps/api/maehai/core/translations.py` (thiếu thì test báo lỗi).
 
 ## 6. Giữ tiếng Thái
 

@@ -56,14 +56,15 @@
 
 /* TH | EN. A phone shows only the language that is not on, so the header keeps to one line. */
 .langsw { display: flex; flex: none; font: 600 14px/1 var(--font-sans); margin-left: auto; }
-.langsw a { display: grid; place-items: center; min-width: 44px; min-height: 44px; color: var(--ink); text-decoration: none; border-radius: 999px; }
-.langsw a[aria-current] { display: none; }
+.langsw a, .langsw button { display: grid; place-items: center; min-width: 44px; min-height: 44px; color: var(--ink); text-decoration: none; border-radius: 999px; }
+.langsw button { border: 0; background: none; font: inherit; cursor: pointer; }
+.langsw a[aria-current], .langsw button[aria-pressed="true"] { display: none; }
 @media (min-width: 900px) {
   .langsw { margin-left: 0; }
-  .langsw a { min-width: 36px; }
-  .langsw a:hover { color: var(--leaf); text-decoration: underline; }
-  .langsw a[aria-current] { display: grid; color: var(--ink-muted); }
-  .langsw a + a { border-left: 1px solid var(--line-strong); border-radius: 0; min-height: 20px; }
+  .langsw a, .langsw button { min-width: 36px; }
+  .langsw a:hover, .langsw button:hover { color: var(--leaf); text-decoration: underline; }
+  .langsw a[aria-current], .langsw button[aria-pressed="true"] { display: grid; color: var(--ink-muted); }
+  .langsw a + a, .langsw button + button { border-left: 1px solid var(--line-strong); border-radius: 0; min-height: 20px; }
 }
 @media (min-width: 1200px) {
   :lang(en) > * .hdr-nav { gap: 18px; }          /* English names are longer */

@@ -7,14 +7,15 @@ import { api, unwrap, type AdminProduct } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { ProductEditor } from "./products/ProductEditor";
 import { blank, fromProduct, toPayload, type Form } from "./products/form";
+import { t } from "../i18n";
 
-const STATUS = [{ v: "", l: "ทุกสถานะ" }, { v: "on", l: "แสดงบนร้าน" }, { v: "off", l: "ซ่อนอยู่" }, { v: "featured", l: "แสดงหน้าแรก" }, { v: "noimage", l: "ยังไม่มีรูป" }, { v: "promo", l: "มีโปรโมชัน" }];
+const STATUS = [{ v: "", l: t("ทุกสถานะ") }, { v: "on", l: t("แสดงบนร้าน") }, { v: "off", l: t("ซ่อนอยู่") }, { v: "featured", l: t("แสดงหน้าแรก") }, { v: "noimage", l: t("ยังไม่มีรูป") }, { v: "promo", l: t("มีโปรโมชัน") }];
 
 function priceRange(p: AdminProduct) {
   const prices = p.variants.map((v) => v.price_satang);
   if (!prices.length) return "—";
   const lo = Math.min(...prices), hi = Math.max(...prices), f = (n: number) => formatTHB(n, { hideZeroSatang: true });
-  return lo === hi ? f(lo) : `${f(lo)} ถึง ${f(hi)}`;
+  return lo === hi ? f(lo) : t("{0} ถึง {1}", f(lo), f(hi));
 }
 
 export function Products() {
@@ -52,33 +53,33 @@ export function Products() {
   return (
     <>
       <div className="page-head">
-        <div><h1>สินค้า</h1><p>{products.data?.length ?? 0} รายการ · แก้ราคาปกติที่นี่ ส่วนลดตั้งที่โปรโมชัน</p></div>
+        <div><h1>{t("สินค้า")}</h1><p>{products.data?.length ?? 0} {t("รายการ · แก้ราคาปกติที่นี่ ส่วนลดตั้งที่โปรโมชัน")}</p></div>
         <div className="actions">
-          <Link className="mh-btn mh-btn--secondary mh-btn--sm" to="/categories">จัดการหมวดหมู่</Link>
-          <Link className="mh-btn mh-btn--secondary mh-btn--sm" to="/promotions">โปรโมชัน</Link>
-          {canEdit && canPrice && <button className="mh-btn mh-btn--primary mh-btn--sm" onClick={() => setEditing(blank(cats.data?.[0]?.slug ?? ""))}>เพิ่มสินค้า</button>}
+          <Link className="mh-btn mh-btn--secondary mh-btn--sm" to="/categories">{t("จัดการหมวดหมู่")}</Link>
+          <Link className="mh-btn mh-btn--secondary mh-btn--sm" to="/promotions">{t("โปรโมชัน")}</Link>
+          {canEdit && canPrice && <button className="mh-btn mh-btn--primary mh-btn--sm" onClick={() => setEditing(blank(cats.data?.[0]?.slug ?? ""))}>{t("เพิ่มสินค้า")}</button>}
         </div>
       </div>
-      <div className="seg" role="group" aria-label="กรองตามสถานะ" style={{ alignSelf: "flex-start" }}>
+      <div className="seg" role="group" aria-label={t("กรองตามสถานะ")} style={{ alignSelf: "flex-start" }}>
         {STATUS.map((s) => <button key={s.v} type="button" aria-pressed={status === s.v} onClick={() => setStatus(s.v)}>{s.l}</button>)}
       </div>
       <div className="toolbar">
         <div className="searchbox">
           <svg className="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
-          <label htmlFor="pq" style={{ position: "absolute", left: -9999 }}>ค้นหาสินค้า</label>
-          <input className="mh-input" id="pq" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ค้นหาชื่อ หรือ slug" />
+          <label htmlFor="pq" style={{ position: "absolute", left: -9999 }}>{t("ค้นหาสินค้า")}</label>
+          <input className="mh-input" id="pq" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("ค้นหาชื่อ หรือ slug")} />
         </div>
-        <select className="mh-select" style={{ width: "auto" }} aria-label="หมวดหมู่" value={cat} onChange={(e) => setCat(e.target.value)}>
-          <option value="">ทุกหมวดหมู่</option>{cats.data?.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
+        <select className="mh-select" style={{ width: "auto" }} aria-label={t("หมวดหมู่")} value={cat} onChange={(e) => setCat(e.target.value)}>
+          <option value="">{t("ทุกหมวดหมู่")}</option>{cats.data?.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
         </select>
-        <span className="sm ink-muted">{shown.length} จาก {products.data?.length ?? 0} รายการ</span>
+        <span className="sm ink-muted">{shown.length} {t("จาก")} {products.data?.length ?? 0} {t("รายการ##count")}</span>
       </div>
       <ErrorNotice error={products.error ?? toggle.error} />
 
       <div className="cols" style={{ alignItems: "start" }}>
         <div className="mh-tablewrap">
           <table className="mh-table">
-            <thead><tr><th>สินค้า</th><th>หมวดหมู่</th><th className="r">ราคา (ก่อนลด)</th><th>แสดงบนร้าน</th><th><span style={{ position: "absolute", left: -9999 }}>แก้ไข</span></th></tr></thead>
+            <thead><tr><th>{t("สินค้า")}</th><th>{t("หมวดหมู่")}</th><th className="r">{t("ราคา (ก่อนลด)")}</th><th>{t("แสดงบนร้าน")}</th><th><span style={{ position: "absolute", left: -9999 }}>{t("แก้ไข")}</span></th></tr></thead>
             <tbody>
               {shown.map((p) => (
                 <tr key={p.id}>
@@ -86,18 +87,18 @@ export function Products() {
                     <div className="name">
                       <span className="thumb-s">{p.image_url ? <img src={p.image_url} alt="" style={{ width: "100%", aspectRatio: "1", objectFit: "cover", borderRadius: 6 }} /> : <LogMark />}</span>
                       <span><span className="bold">{p.name}</span><br />
-                        <span className="xs ink-muted">{p.variants.length} ขนาด{p.is_featured && " · หน้าแรก"}{!p.image_url && " · ไม่มีรูป"}</span>
+                        <span className="xs ink-muted">{p.variants.length} {t("ขนาด")}{p.is_featured && t(" · หน้าแรก")}{!p.image_url && t(" · ไม่มีรูป")}</span>
                         {p.promotion_label && <><br /><span className="mh-status mh-status--cancel" data-glyph="%" style={{ fontSize: 12 }}>{p.promotion_label}</span></>}
                       </span>
                     </div>
                   </td>
                   <td>{p.category.name}</td>
                   <td className="r">{priceRange(p)}</td>
-                  <td><button className="mh-chip" style={{ minHeight: 32 }} aria-pressed={p.is_active} disabled={toggle.isPending || !canEdit} onClick={() => toggle.mutate(p)}>{p.is_active ? "แสดง" : "ซ่อน"}</button></td>
-                  <td><button className="mh-btn mh-btn--secondary mh-btn--sm" aria-label={`${canEdit ? "แก้ไข" : "ดู"}สินค้า ${p.name}`} onClick={() => setEditing(fromProduct(p))}>{canEdit ? "แก้ไข" : "ดู"}</button></td>
+                  <td><button className="mh-chip" style={{ minHeight: 32 }} aria-pressed={p.is_active} disabled={toggle.isPending || !canEdit} onClick={() => toggle.mutate(p)}>{p.is_active ? t("แสดง##state") : t("ซ่อน")}</button></td>
+                  <td><button className="mh-btn mh-btn--secondary mh-btn--sm" aria-label={t("{0}สินค้า {1}", canEdit ? t("แก้ไข") : t("ดู"), p.name)} onClick={() => setEditing(fromProduct(p))}>{canEdit ? t("แก้ไข") : t("ดู")}</button></td>
                 </tr>
               ))}
-              {products.data && shown.length === 0 && <tr><td colSpan={5} className="ink-muted">ไม่พบสินค้าตามที่กรอง</td></tr>}
+              {products.data && shown.length === 0 && <tr><td colSpan={5} className="ink-muted">{t("ไม่พบสินค้าตามที่กรอง")}</td></tr>}
             </tbody>
           </table>
         </div>

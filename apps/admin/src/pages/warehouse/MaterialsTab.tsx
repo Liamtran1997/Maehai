@@ -4,6 +4,7 @@ import { ErrorNotice } from "../../components/Notice";
 import { api, unwrap } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { useMaterials, type MatRow } from "./shared";
+import { t } from "../../i18n";
 
 export function MaterialsTab() {
   const qc = useQueryClient();
@@ -25,7 +26,7 @@ export function MaterialsTab() {
     <div className="cols cols--2-1" style={{ alignItems: "start" }}>
       <div className="mh-tablewrap">
         <table className="mh-table">
-          <thead><tr><th>รายการ</th><th>ประเภท</th><th>หน่วย</th><th>เตือนเมื่อเหลือ</th><th /></tr></thead>
+          <thead><tr><th>{t("รายการ")}</th><th>{t("ประเภท")}</th><th>{t("หน่วย")}</th><th>{t("เตือนเมื่อเหลือ")}</th><th /></tr></thead>
           <tbody>
             {mats.data?.map((m) => (
               <tr key={m.code} className={editing?.code === m.code ? "sel" : ""}>
@@ -33,31 +34,31 @@ export function MaterialsTab() {
                 <td>{m.kind_label}</td>
                 <td>{m.unit}</td>
                 <td className="num">{m.low_stock_threshold ?? "—"}</td>
-                <td>{can("inventory.receive") && <button className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => { setEditing(m); setForm({ code: m.code, name: m.name, kind: m.kind, unit: m.unit, low: m.low_stock_threshold ?? "", note: m.note }); }}>แก้ไข</button>}</td>
+                <td>{can("inventory.receive") && <button className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => { setEditing(m); setForm({ code: m.code, name: m.name, kind: m.kind, unit: m.unit, low: m.low_stock_threshold ?? "", note: m.note }); }}>{t("แก้ไข")}</button>}</td>
               </tr>
             ))}
-            {mats.data?.length === 0 && <tr><td colSpan={5} className="ink-muted">ยังไม่มีวัตถุดิบหรือวัสดุ</td></tr>}
+            {mats.data?.length === 0 && <tr><td colSpan={5} className="ink-muted">{t("ยังไม่มีวัตถุดิบหรือวัสดุ")}</td></tr>}
           </tbody>
         </table>
       </div>
       <div style={{ display: "grid", gap: 16, minWidth: 0 }}>
         {can("inventory.receive") && (
           <form className="apanel" onSubmit={onSubmit}>
-            <div className="apanel-head"><h2>{editing ? "แก้ไขรายการ" : "เพิ่มวัตถุดิบหรือวัสดุ"}</h2>{editing && <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setEditing(null)}>ยกเลิก</button>}</div>
-            <div className="mh-field"><label className="mh-label" htmlFor="mn">ชื่อ</label><input className="mh-input" id="mn" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></div>
-            {!editing && <div className="mh-field"><label className="mh-label" htmlFor="mc">รหัส (a-z ตัวเลข ขีดกลาง)</label><input className="mh-input" id="mc" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toLowerCase() })} required pattern="[a-z0-9][a-z0-9\-]+" /></div>}
+            <div className="apanel-head"><h2>{editing ? t("แก้ไขรายการ") : t("เพิ่มวัตถุดิบหรือวัสดุ")}</h2>{editing && <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setEditing(null)}>{t("ยกเลิก")}</button>}</div>
+            <div className="mh-field"><label className="mh-label" htmlFor="mn">{t("ชื่อ")}</label><input className="mh-input" id="mn" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></div>
+            {!editing && <div className="mh-field"><label className="mh-label" htmlFor="mc">{t("รหัส (a-z ตัวเลข ขีดกลาง)")}</label><input className="mh-input" id="mc" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toLowerCase() })} required pattern="[a-z0-9][a-z0-9\-]+" /></div>}
             <div className="form-grid">
-              <div className="mh-field"><label className="mh-label" htmlFor="mk">ประเภท</label>
+              <div className="mh-field"><label className="mh-label" htmlFor="mk">{t("ประเภท")}</label>
                 <select className="mh-select" id="mk" value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}>
-                  <option value="material">วัตถุดิบ</option><option value="supply">วัสดุ/บรรจุภัณฑ์</option><option value="other">อื่นๆ</option>
+                  <option value="material">{t("วัตถุดิบ")}</option><option value="supply">{t("วัสดุ/บรรจุภัณฑ์")}</option><option value="other">{t("อื่นๆ")}</option>
                 </select></div>
-              {!editing && <div className="mh-field"><label className="mh-label" htmlFor="mu">หน่วย</label><input className="mh-input" id="mu" value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} placeholder="กก., ชิ้น, ถุง" required /></div>}
-              <div className="mh-field"><label className="mh-label" htmlFor="ml">เตือนเมื่อเหลือ</label><input className="mh-input num" id="ml" inputMode="decimal" value={form.low} onChange={(e) => setForm({ ...form, low: e.target.value })} /></div>
+              {!editing && <div className="mh-field"><label className="mh-label" htmlFor="mu">{t("หน่วย")}</label><input className="mh-input" id="mu" value={form.unit} onChange={(e) => setForm({ ...form, unit: e.target.value })} placeholder={t("กก., ชิ้น, ถุง")} required /></div>}
+              <div className="mh-field"><label className="mh-label" htmlFor="ml">{t("เตือนเมื่อเหลือ")}</label><input className="mh-input num" id="ml" inputMode="decimal" value={form.low} onChange={(e) => setForm({ ...form, low: e.target.value })} /></div>
             </div>
-            <div className="mh-field"><label className="mh-label" htmlFor="mnote">หมายเหตุ</label><input className="mh-input" id="mnote" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></div>
-            {editing?.in_use && <p className="xs ink-muted">หน่วยเปลี่ยนไม่ได้แล้ว เพราะมีการเคลื่อนไหวแล้ว</p>}
+            <div className="mh-field"><label className="mh-label" htmlFor="mnote">{t("หมายเหตุ")}</label><input className="mh-input" id="mnote" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></div>
+            {editing?.in_use && <p className="xs ink-muted">{t("หน่วยเปลี่ยนไม่ได้แล้ว เพราะมีการเคลื่อนไหวแล้ว")}</p>}
             <ErrorNotice error={save.error} />
-            <button className="mh-btn mh-btn--primary" type="submit" disabled={save.isPending}>{save.isPending ? "กำลังบันทึก…" : "บันทึก"}</button>
+            <button className="mh-btn mh-btn--primary" type="submit" disabled={save.isPending}>{save.isPending ? t("กำลังบันทึก…") : t("บันทึก")}</button>
           </form>
         )}
       </div>

@@ -1,4 +1,5 @@
 import { createApiClient, type Schemas } from "@maehai/api-client";
+import { LANG_HEADERS, t } from "../i18n";
 
 export const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 
@@ -31,6 +32,7 @@ function csrfToken(): string | null {
 
 api.use({
   onRequest({ request }) {
+    for (const [k, v] of Object.entries(LANG_HEADERS)) request.headers.set(k, v);
     if (!["GET", "HEAD", "OPTIONS"].includes(request.method)) {
       const token = csrfToken();
       if (token) request.headers.set("X-CSRFToken", token);
@@ -49,11 +51,11 @@ export class ApiError extends Error {
 export function unwrap<T>(res: { data?: T; error?: unknown; response: Response }): T {
   if (res.data !== undefined) return res.data;
   const d = (res.error as { detail?: unknown } | undefined)?.detail;
-  const msg = typeof d === "string" ? d : Array.isArray(d) ? "ข้อมูลที่กรอกไม่ถูกต้อง" : `เกิดข้อผิดพลาด (${res.response.status})`;
+  const msg = typeof d === "string" ? d : Array.isArray(d) ? t("ข้อมูลที่กรอกไม่ถูกต้อง") : t("เกิดข้อผิดพลาด ({0})", res.response.status);
   throw new ApiError(res.response.status, msg);
 }
 
-export const errorMessage = (e: unknown) => (e instanceof Error ? e.message : "เกิดข้อผิดพลาด");
+export const errorMessage = (e: unknown) => (e instanceof Error ? e.message : t("เกิดข้อผิดพลาด"));
 
 /** Baht text typed by staff ("120" or "1,250.50") to integer satang. Returns null if invalid. */
 export function bahtToSatang(text: string): number | null {
@@ -67,8 +69,8 @@ export async function uploadFile<T>(path: string, field: string, file: File): Pr
   const fd = new FormData();
   fd.append(field, file);
   const token = csrfToken();
-  const r = await fetch(`${API_URL}${path}`, { method: "POST", body: fd, credentials: "include", headers: token ? { "X-CSRFToken": token } : {} });
+  const r = await fetch(`${API_URL}${path}`, { method: "POST", body: fd, credentials: "include", headers: { ...LANG_HEADERS, ...(token ? { "X-CSRFToken": token } : {}) } });
   const body = await r.json().catch(() => ({}));
-  if (!r.ok) throw new ApiError(r.status, typeof body.detail === "string" ? body.detail : `อัปโหลดไม่สำเร็จ (${r.status})`);
+  if (!r.ok) throw new ApiError(r.status, typeof body.detail === "string" ? body.detail : t("อัปโหลดไม่สำเร็จ ({0})", r.status));
   return body as T;
 }

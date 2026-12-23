@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { ErrorNotice } from "../../components/Notice";
 import { api, unwrap } from "../../lib/api";
+import { t } from "../../i18n";
 
 type Preview = NonNullable<Awaited<ReturnType<typeof previewCsv>>>;
 async function previewCsv(csv: string) {
@@ -41,31 +42,31 @@ export function ImportPanel({ onClose, onDone }: { onClose: () => void; onDone: 
 
   return (
     <section className="apanel">
-      <div className="apanel-head"><h2>นำเข้าสต็อกจากไฟล์ CSV</h2><button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={onClose}>ปิด</button></div>
+      <div className="apanel-head"><h2>{t("นำเข้าสต็อกจากไฟล์ CSV")}</h2><button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={onClose}>{t("ปิด")}</button></div>
       <ol className="sm" style={{ paddingLeft: 20, display: "grid", gap: 4 }}>
-        <li>ดาวน์โหลดไฟล์ตัวอย่าง (มีทุกสินค้าและทุกสาขา พร้อมตัวเลขปัจจุบัน)</li>
-        <li>เปิดด้วย Excel แล้วกรอก <code>tracking</code> เป็น <code>stock</code> (นับสต็อก) หรือ <code>none</code> (ไม่นับ), จำนวน <code>on_hand</code>, โควตาออนไลน์ และจุดเตือน (เว้นว่างได้)</li>
-        <li>เลือกไฟล์กลับเข้ามา ระบบตรวจให้ก่อน ยังไม่บันทึก</li>
-        <li>ไม่มีแถวผิดเลย จึงกด “ยืนยัน” ได้</li>
+        <li>{t("ดาวน์โหลดไฟล์ตัวอย่าง (มีทุกสินค้าและทุกสาขา พร้อมตัวเลขปัจจุบัน)")}</li>
+        <li>{t("เปิดด้วย Excel แล้วกรอก")} <code>tracking</code> {t("เป็น")} <code>stock</code> {t("(นับสต็อก) หรือ")} <code>none</code> {t("(ไม่นับ), จำนวน")} <code>on_hand</code>{t(", โควตาออนไลน์ และจุดเตือน (เว้นว่างได้)")}</li>
+        <li>{t("เลือกไฟล์กลับเข้ามา ระบบตรวจให้ก่อน ยังไม่บันทึก")}</li>
+        <li>{t("ไม่มีแถวผิดเลย จึงกด “ยืนยัน” ได้")}</li>
       </ol>
       <div className="mh-row" style={{ gap: 8 }}>
-        <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" disabled={download.isPending} onClick={() => download.mutate()}>ดาวน์โหลดไฟล์ตัวอย่าง</button>
+        <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" disabled={download.isPending} onClick={() => download.mutate()}>{t("ดาวน์โหลดไฟล์ตัวอย่าง")}</button>
         <label className="mh-btn mh-btn--secondary mh-btn--sm" style={{ cursor: "pointer" }}>
-          เลือกไฟล์ CSV
+          {t("เลือกไฟล์ CSV")}
           <input type="file" accept=".csv,text/csv" style={{ display: "none" }} onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ""; }} />
         </label>
         {fileName && <span className="xs ink-muted">{fileName}</span>}
       </div>
       <ErrorNotice error={download.error ?? preview.error ?? apply.error} />
-      {preview.isPending && <p className="ink-muted">กำลังตรวจไฟล์…</p>}
+      {preview.isPending && <p className="ink-muted">{t("กำลังตรวจไฟล์…")}</p>}
       {p && !result && (
         <>
           <div className={`notice ${p.error_count ? "notice--warn" : "notice--ok"}`} role="status">
-            <p>{p.total} แถว · ถูกต้อง {p.ok_count} · ผิด {p.error_count}{p.error_count ? " (แก้ไฟล์แล้วเลือกใหม่)" : ""}</p>
+            <p>{p.total} {t("แถว · ถูกต้อง")} {p.ok_count} {t("· ผิด")} {p.error_count}{p.error_count ? t(" (แก้ไฟล์แล้วเลือกใหม่)") : ""}</p>
           </div>
           <div className="mh-tablewrap" style={{ maxHeight: 360, overflowY: "auto" }}>
             <table className="mh-table">
-              <thead><tr><th>แถว</th><th>สินค้า</th><th>สาขา</th><th>นับ</th><th className="r">มีอยู่</th><th className="r">เปลี่ยน</th><th>ปัญหา</th></tr></thead>
+              <thead><tr><th>{t("แถว")}</th><th>{t("สินค้า")}</th><th>{t("สาขา")}</th><th>{t("นับ")}</th><th className="r">{t("มีอยู่")}</th><th className="r">{t("เปลี่ยน")}</th><th>{t("ปัญหา")}</th></tr></thead>
               <tbody>
                 {shown.map((r) => (
                   <tr key={r.line} className={r.errors.length ? "sel" : ""}>
@@ -74,19 +75,19 @@ export function ImportPanel({ onClose, onDone }: { onClose: () => void; onDone: 
                     <td>{r.branch_code}</td><td>{r.tracking}</td>
                     <td className="r">{r.on_hand ?? "—"}</td>
                     <td className="r">{r.delta == null ? "—" : r.delta > 0 ? `+${r.delta}` : r.delta}</td>
-                    <td className="wrap" style={{ minWidth: 180 }}>{r.errors.length ? r.errors.join(" · ") : <span className="ink-muted">ถูกต้อง</span>}</td>
+                    <td className="wrap" style={{ minWidth: 180 }}>{r.errors.length ? r.errors.join(" · ") : <span className="ink-muted">{t("ถูกต้อง")}</span>}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-          {p.rows.length > shown.length && <p className="xs ink-muted">แสดง {shown.length} จาก {p.rows.length} แถว (แถวที่ผิดอยู่ก่อน)</p>}
+          {p.rows.length > shown.length && <p className="xs ink-muted">{t("แสดง##count")} {shown.length} {t("จาก")} {p.rows.length} {t("แถว (แถวที่ผิดอยู่ก่อน)")}</p>}
           <button type="button" className="mh-btn mh-btn--primary" disabled={apply.isPending || p.error_count > 0 || p.total === 0} onClick={() => apply.mutate()}>
-            {apply.isPending ? "กำลังบันทึก…" : "ยืนยันนำเข้า"}
+            {apply.isPending ? t("กำลังบันทึก…") : t("ยืนยันนำเข้า")}
           </button>
         </>
       )}
-      {result && <div className="notice notice--ok" role="status"><p>นำเข้าแล้ว {result.rows} แถว มีการเปลี่ยนแปลง {result.changed} รายการ ดูได้ในประวัติด้านล่าง</p></div>}
+      {result && <div className="notice notice--ok" role="status"><p>{t("นำเข้าแล้ว")} {result.rows} {t("แถว มีการเปลี่ยนแปลง")} {result.changed} {t("รายการ ดูได้ในประวัติด้านล่าง")}</p></div>}
     </section>
   );
 }

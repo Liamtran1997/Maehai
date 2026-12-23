@@ -1,6 +1,7 @@
-import { formatThaiDate, formatTHB } from "@maehai/ui";
+import { formatTHB } from "@maehai/ui";
 import { useQuery } from "@tanstack/react-query";
 import { api, unwrap } from "../lib/api";
+import { showDate, t } from "../i18n";
 
 /** Every price change of a product's sizes: who, when, from what to what. Pricing managers only. */
 export function PriceHistory({ productId }: { productId: number }) {
@@ -12,15 +13,15 @@ export function PriceHistory({ productId }: { productId: number }) {
   if (rows.error) return null;                          // no permission to see prices: show nothing
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-      <p className="mh-label">ประวัติการเปลี่ยนราคา</p>
-      {rows.data?.length === 0 && <p className="xs ink-muted">ยังไม่เคยเปลี่ยนราคา</p>}
+      <p className="mh-label">{t("ประวัติการเปลี่ยนราคา")}</p>
+      {rows.data?.length === 0 && <p className="xs ink-muted">{t("ยังไม่เคยเปลี่ยนราคา")}</p>}
       <ol className="tl" style={{ maxHeight: 240, overflowY: "auto" }}>
         {rows.data?.map((r, i) => (
           <li key={i} className="done">
             <span className="pt" />
             <div>
-              <h3>{r.label} · {r.old_price_satang === null ? `ตั้งราคาเริ่มต้น ${formatTHB(r.new_price_satang)}` : `${formatTHB(r.old_price_satang)} → ${formatTHB(r.new_price_satang)}`}</h3>
-              <p className="xs ink-muted">{formatThaiDate(r.created_at)} · {r.actor}</p>
+              <h3>{r.label} · {r.old_price_satang === null ? t("ตั้งราคาเริ่มต้น {0}", formatTHB(r.new_price_satang)) : `${formatTHB(r.old_price_satang)} → ${formatTHB(r.new_price_satang)}`}</h3>
+              <p className="xs ink-muted">{showDate(r.created_at)} · {r.actor}</p>
             </div>
           </li>
         ))}

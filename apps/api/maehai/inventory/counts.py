@@ -15,6 +15,8 @@ from django.db import transaction
 from django.utils import timezone
 from ninja.errors import HttpError
 
+from maehai.core.i18n import tr
+
 from maehai.catalog.models import ProductVariant
 
 from . import documents
@@ -78,13 +80,13 @@ def record_counts(doc: Document, *, entries) -> Document:
         try:
             value = Decimal(raw)
         except Exception:
-            raise HttpError(422, f"{_item_name(ln)}: จำนวนไม่ถูกต้อง") from None
+            raise HttpError(422, tr("{0}: จำนวนไม่ถูกต้อง", _item_name(ln))) from None
         if not value.is_finite() or value < 0 or value > Decimal(1_000_000):
-            raise HttpError(422, f"{_item_name(ln)}: จำนวนต้องอยู่ระหว่าง 0 ถึง 1,000,000")
+            raise HttpError(422, tr("{0}: จำนวนต้องอยู่ระหว่าง 0 ถึง 1,000,000", _item_name(ln)))
         if value.quantize(Decimal("0.001")) != value:
-            raise HttpError(422, f"{_item_name(ln)}: ทศนิยมได้ไม่เกิน 3 ตำแหน่ง")
+            raise HttpError(422, tr("{0}: ทศนิยมได้ไม่เกิน 3 ตำแหน่ง", _item_name(ln)))
         if ln.variant_id and value != value.to_integral_value():
-            raise HttpError(422, f"{_item_name(ln)}: สินค้าสำเร็จรูปต้องเป็นจำนวนเต็ม")
+            raise HttpError(422, tr("{0}: สินค้าสำเร็จรูปต้องเป็นจำนวนเต็ม", _item_name(ln)))
         ln.expected = _on_hand(doc.to_branch, ln)
         ln.counted = value.quantize(Decimal("0.001"))
         ln.counted_at = timezone.now()
@@ -110,10 +112,10 @@ def submit_count(doc: Document, *, actor: str, can_approve: bool) -> Document:
     lines = list(doc.lines.select_related("variant__product", "material"))
     missing = [_item_name(ln) for ln in lines if ln.counted is None]
     if missing:
-        raise HttpError(422, f"ยังนับไม่ครบ {len(missing)} รายการ เช่น {missing[0]}")
+        raise HttpError(422, tr("ยังนับไม่ครบ {0} รายการ เช่น {1}", len(missing), missing[0]))
     stale = [_item_name(ln) for ln in lines if _moved_since(doc, ln)]
     if stale:
-        raise HttpError(409, f"สต็อกเปลี่ยนหลังนับ ต้องนับใหม่: {', '.join(stale[:5])}")
+        raise HttpError(409, tr("สต็อกเปลี่ยนหลังนับ ต้องนับใหม่: {0}", ", ".join(stale[:5])))
     total = sum((abs(variance(ln)) for ln in lines), Decimal(0))
     if total <= AUTO_APPROVE_UNITS:
         return _post(doc, actor=actor)
@@ -163,7 +165,7 @@ def _post(doc: Document, *, actor: str) -> Document:
             lv = StockLevel.objects.select_for_update().get(pk=lv.pk)
             new = lv.on_hand + int(diff)
             if new < lv.reserved:
-                raise HttpError(409, f"{_item_name(ln)}: ของที่นับได้น้อยกว่าที่จองไว้ ({lv.reserved})")
+                raise HttpError(409, tr("{0}: ของที่นับได้น้อยกว่าที่จองไว้ ({1})", _item_name(ln), lv.reserved))
             lv.on_hand = new
             lv.save(update_fields=["on_hand"])
             StockMovement.objects.create(branch=branch, variant_id=ln.variant_id, delta=int(diff), on_hand_after=new,
@@ -174,7 +176,7 @@ def _post(doc: Document, *, actor: str) -> Document:
             ml = MaterialLevel.objects.select_for_update().get(pk=ml.pk)
             new = ml.on_hand + diff
             if new < 0:
-                raise HttpError(409, f"{_item_name(ln)}: ของที่นับได้ติดลบ")
+                raise HttpError(409, tr("{0}: ของที่นับได้ติดลบ", _item_name(ln)))
             ml.on_hand = new
             ml.save(update_fields=["on_hand"])
             MaterialMovement.objects.create(branch=branch, material_id=ln.material_id, delta=diff, on_hand_after=new,
@@ -200,7 +202,7 @@ def day_close(*, branch: Branch, sales: list[dict], actor: str, note: str = "") 
             continue
         v = ProductVariant.objects.select_related("product").filter(sku=sku).first()
         if v is None or not v.track_stock:
-            raise HttpError(422, f"{sku} ไม่ได้เปิดนับสต็อก")
+            raise HttpError(422, tr("{0} ไม่ได้เปิดนับสต็อก", sku))
         documents._take(branch, {"kind": "variant", "obj": v, "qty": Decimal(qty), "cost": None}, Decimal(qty),
                         StockMovement.Reason.COUNTER_SALE, None, actor)
         done.append({"sku": sku, "sold": qty})

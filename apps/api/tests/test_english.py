@@ -190,3 +190,63 @@ def test_fill_english_does_not_translate_a_text_staff_have_changed(seeded):
     Product.objects.filter(slug=SLUG).update(name="หมูยอสูตรใหม่")
     call_command("fill_english")
     assert Product.objects.get(slug=SLUG).name_en == ""
+
+
+# ---------- nothing is forgotten ----------
+def _texts():
+    """Every Thai text in the code that can be sent to a person: errors, tr() calls and labels."""
+    import ast
+    from pathlib import Path
+
+    from maehai.cms.services import STATUS_LABEL
+    from maehai.core.permissions import PERMISSIONS, ROLES
+    from maehai.inventory import models as inv
+    from maehai.orders.models import OrderStatus
+
+    def thai(s):
+        return isinstance(s, str) and any("\u0e01" <= c <= "\u0e3e" or "\u0e40" <= c <= "\u0e7f" for c in s)
+
+    for path in Path("maehai").rglob("*.py"):
+        if "migrations" in path.parts:
+            continue
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Call) and getattr(node.func, "id", "") in ("tr", "HttpError", "CouponError"):
+                for arg in node.args:
+                    if isinstance(arg, ast.Constant) and thai(arg.value):
+                        yield str(path), arg.value
+                    if isinstance(arg, ast.JoinedStr) and any(isinstance(v, ast.Constant) and thai(v.value) for v in arg.values):
+                        yield str(path), f"use tr() instead of an f-string: {ast.unparse(arg)}"
+    for enum in (OrderStatus, inv.StockMovement.Reason, inv.MaterialMovement.Reason, inv.Source.Kind, inv.Material.Kind,
+                 inv.Document.Kind, inv.Document.Status):
+        yield from ((enum.__qualname__, label) for label in enum.labels)
+    yield from (("roles", t) for r in ROLES.values() for t in (r["label"], r["description"]))
+    yield from (("permissions", t) for t in PERMISSIONS.values())
+    yield from (("campaign status", t) for t in STATUS_LABEL.values())
+
+
+def test_every_text_has_english():
+    from maehai.core.translations import EN as TABLE
+
+    assert sorted({(where, text) for where, text in _texts() if text not in TABLE}) == []
+
+
+def test_staff_labels_and_errors_in_english(staff_client, stocked):
+    me = staff_client.get("/api/auth/me", **EN).json()
+    assert me["role_label"] == "Owner" and staff_client.get("/api/auth/me").json()["role_label"] == "เจ้าของร้าน"
+    moves = staff_client.get("/api/admin/inventory/movements", **EN).json()
+    assert {m["reason_label"] for m in moves} >= {"Goods in"}
+    docs = staff_client.get("/api/admin/inventory/documents", **EN).json()
+    assert {d["kind_label"] for d in docs} >= {"Goods receipt"}
+    csv = "sku,branch_code,tracking,on_hand\nnope,srinarong,stock,1\n"
+    row = post(staff_client, "/api/admin/inventory/import/preview", {"csv": csv}, **EN).json()["rows"][0]
+    assert row["errors"] == ["SKU not found"]
+    r = post(staff_client, "/api/admin/inventory/documents/receipts", {"source_id": 1, "lines": [{"sku": "nope", "quantity": 1}]}, **EN)
+    assert r.json()["detail"] == "No product with SKU nope"
+
+
+def test_the_activity_log_stays_in_thai(staff_client, seeded):
+    from maehai.core.models import AuditLog
+
+    post(staff_client, "/api/admin/coupons", {"code": "SAVE10", "name": "x", "kind": "percent", "value": 10,
+                                              "starts_at": timezone.now().isoformat()}, **EN)
+    assert AuditLog.objects.get(action="coupon.create").detail == "ลด 10%"

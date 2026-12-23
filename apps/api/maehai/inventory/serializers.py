@@ -3,6 +3,8 @@ from decimal import Decimal
 
 from django.utils import timezone
 
+from maehai.core.i18n import tr
+
 from .counts import variance
 from .models import Document, DocumentLine, Material, OnlineSale, Source, StockLevel, StockMovement
 
@@ -29,7 +31,7 @@ def movement_out(m: StockMovement) -> dict:
     return {
         "created_at": m.created_at.isoformat(), "branch": m.branch.code, "sku": m.variant.sku,
         "product_name": m.variant.product.name, "variant_label": m.variant.label, "delta": m.delta,
-        "on_hand_after": m.on_hand_after, "reason": m.reason, "reason_label": m.get_reason_display(), "note": m.note,
+        "on_hand_after": m.on_hand_after, "reason": m.reason, "reason_label": tr(m.get_reason_display()), "note": m.note,
         "order_number": m.order.number if m.order else None,
         "document_number": m.document.number if m.document_id else None, "actor": m.actor,
     }
@@ -40,7 +42,7 @@ def _low_line(m: Material) -> str | None:
 
 
 def material_out(m: Material, *, in_use: bool) -> dict:
-    return {"code": m.code, "name": m.name, "kind": m.kind, "kind_label": m.get_kind_display(), "unit": m.unit,
+    return {"code": m.code, "name": m.name, "kind": m.kind, "kind_label": tr(m.get_kind_display()), "unit": m.unit,
             "low_stock_threshold": _low_line(m), "note": m.note, "is_active": m.is_active, "in_use": in_use}
 
 
@@ -52,14 +54,14 @@ def material_stock_out(m: Material, on_hand: dict[str, Decimal]) -> dict:
 
 
 def source_out(s: Source) -> dict:
-    return {"id": s.id, "name": s.name, "kind": s.kind, "kind_label": s.get_kind_display(), "phone": s.phone,
+    return {"id": s.id, "name": s.name, "kind": s.kind, "kind_label": tr(s.get_kind_display()), "phone": s.phone,
             "note": s.note, "is_active": s.is_active}
 
 
 def document_out(doc: Document) -> dict:
     return {
-        "number": doc.number, "kind": doc.kind, "kind_label": doc.get_kind_display(), "status": doc.status,
-        "status_label": doc.get_status_display(),
+        "number": doc.number, "kind": doc.kind, "kind_label": tr(doc.get_kind_display()), "status": doc.status,
+        "status_label": tr(doc.get_status_display()),
         "from_branch": doc.from_branch.code if doc.from_branch_id else None,
         "to_branch": doc.to_branch.code if doc.to_branch_id else None,
         "source": doc.source.name if doc.source_id else None,

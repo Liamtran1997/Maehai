@@ -1,19 +1,22 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { Campaign } from "../lib/api";
+import { lang, t } from "../i18n";
 
-const MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+const MONTHS = [t("ม.ค."), t("ก.พ."), t("มี.ค."), t("เม.ย."), t("พ.ค."), t("มิ.ย."), t("ก.ค."), t("ส.ค."), t("ก.ย."), t("ต.ค."), t("พ.ย."), t("ธ.ค.")];
 const TONE: Record<string, string> = { live: "var(--leaf)", scheduled: "#0b5d82", draft: "var(--surface-300)", ended: "var(--ink-muted)" };
 /** Festivals worth a campaign. Months are approximate: lunar dates move every year, so staff set the exact days. */
 const FESTIVALS = [
-  { name: "ตรุษจีน", keyword: "ตรุษจีน", month: 2 },
-  { name: "สงกรานต์", keyword: "สงกรานต์", month: 4 },
-  { name: "แห่เทียนพรรษา", keyword: "เทียนพรรษา", month: 7 },
-  { name: "วันแม่", keyword: "วันแม่", month: 8 },
-  { name: "เทศกาลกินเจ", keyword: "กินเจ", month: 10 },
-  { name: "ลอยกระทง", keyword: "ลอยกระทง", month: 11 },
-  { name: "ปีใหม่", keyword: "ปีใหม่", month: 12 },
+  { name: t("ตรุษจีน"), keyword: "ตรุษจีน", month: 2 },
+  { name: t("สงกรานต์"), keyword: "สงกรานต์", month: 4 },
+  { name: t("แห่เทียนพรรษา"), keyword: "เทียนพรรษา", month: 7 },
+  { name: t("วันแม่"), keyword: "วันแม่", month: 8 },
+  { name: t("เทศกาลกินเจ"), keyword: "กินเจ", month: 10 },
+  { name: t("ลอยกระทง"), keyword: "ลอยกระทง", month: 11 },
+  { name: t("ปีใหม่"), keyword: "ปีใหม่", month: 12 },
 ];
+/** Thai readers see the Buddhist year. */
+const shownYear = (year: number) => (lang === "th" ? year + 543 : year);
 const BKK_YEAR = (iso: string) => Number(new Intl.DateTimeFormat("en", { timeZone: "Asia/Bangkok", year: "numeric" }).format(new Date(iso)));
 
 /** The year at a glance: one row per campaign, a bar over the months it runs. Click a bar to open it. */
@@ -29,17 +32,17 @@ export function CampaignCalendar({ campaigns }: { campaigns: Campaign[] }) {
   const pct = (t: number) => Math.min(100, Math.max(0, ((t - yearStart) / span) * 100));
 
   return (
-    <section className="panel" aria-label={`ปฏิทินแคมเปญปี ${year + 543}`} style={{ overflowX: "auto" }}>
+    <section className="panel" aria-label={t("ปฏิทินแคมเปญปี {0}", shownYear(year))} style={{ overflowX: "auto" }}>
       <div className="mh-row" style={{ gap: 8 }}>
-        <button className="mh-btn mh-btn--secondary mh-btn--sm" type="button" aria-label="ปีก่อน" onClick={() => setYear(year - 1)}>‹</button>
-        <b style={{ font: "500 18px/1 var(--font-display)" }}>ปี {year + 543}</b>
-        <button className="mh-btn mh-btn--secondary mh-btn--sm" type="button" aria-label="ปีถัดไป" onClick={() => setYear(year + 1)}>›</button>
-        {year !== thisYear && <button className="mh-btn mh-btn--secondary mh-btn--sm" type="button" onClick={() => setYear(thisYear)}>ปีนี้</button>}
+        <button className="mh-btn mh-btn--secondary mh-btn--sm" type="button" aria-label={t("ปีก่อน")} onClick={() => setYear(year - 1)}>‹</button>
+        <b style={{ font: "500 18px/1 var(--font-display)" }}>{t("ปี")} {shownYear(year)}</b>
+        <button className="mh-btn mh-btn--secondary mh-btn--sm" type="button" aria-label={t("ปีถัดไป")} onClick={() => setYear(year + 1)}>›</button>
+        {year !== thisYear && <button className="mh-btn mh-btn--secondary mh-btn--sm" type="button" onClick={() => setYear(thisYear)}>{t("ปีนี้")}</button>}
       </div>
       <div style={{ minWidth: 760, display: "grid", gridTemplateColumns: "180px repeat(12, minmax(0, 1fr))", gap: "8px 0", fontSize: 13, marginTop: 12 }}>
         <span />
         {MONTHS.map((m) => <span key={m} className="muted" style={{ fontWeight: 600, textAlign: "center" }}>{m}</span>)}
-        {rows.length === 0 && <p className="ink-muted" style={{ gridColumn: "1 / -1", margin: 0 }}>ยังไม่มีแคมเปญในปีนี้</p>}
+        {rows.length === 0 && <p className="ink-muted" style={{ gridColumn: "1 / -1", margin: 0 }}>{t("ยังไม่มีแคมเปญในปีนี้")}</p>}
         {rows.map((c) => {
           const s = pct(Math.max(Date.parse(c.starts_at), yearStart));
           const e = pct(Math.min(Date.parse(c.ends_at), yearEnd));
@@ -59,17 +62,17 @@ export function CampaignCalendar({ campaigns }: { campaigns: Campaign[] }) {
       </div>
       {missing.length > 0 && (
         <div style={{ marginTop: 16 }}>
-          <b style={{ fontSize: 14 }}>dịp lễ ปี {year + 543} ที่ยังไม่มีแคมเปญ</b>
-          <p className="small muted" style={{ margin: "4px 0 8px" }}>เดือนโดยประมาณ วันที่แน่นอนของวันลอยกระทงหรือตรุษจีน ขึ้นกับปฏิทินจันทรคติ ให้ระบุเองตอนสร้างแคมเปญ</p>
+          <b style={{ fontSize: 14 }}>{t("เทศกาลปี")} {shownYear(year)} {t("ที่ยังไม่มีแคมเปญ")}</b>
+          <p className="small muted" style={{ margin: "4px 0 8px" }}>{t("เดือนโดยประมาณ วันที่แน่นอนของวันลอยกระทงหรือตรุษจีน ขึ้นกับปฏิทินจันทรคติ ให้ระบุเองตอนสร้างแคมเปญ")}</p>
           <div className="mh-chips">
             {missing.map((f) => (
-              <Link key={f.name} className="mh-chip" to="/campaigns/new" style={{ textDecoration: "none" }}>{f.name} · {MONTHS[f.month - 1]} + สร้าง</Link>
+              <Link key={f.name} className="mh-chip" to="/campaigns/new" style={{ textDecoration: "none" }}>{f.name} · {MONTHS[f.month - 1]} {t("+ สร้าง")}</Link>
             ))}
           </div>
         </div>
       )}
       <div className="small muted" style={{ display: "flex", flexWrap: "wrap", gap: 16, marginTop: 12 }}>
-        <span>● กำลังแสดง</span><span>● ตั้งเวลาแล้ว</span><span>● จบแล้ว</span><span>ร่างมีเส้นประ</span>
+        <span>{t("● กำลังแสดง")}</span><span>{t("● ตั้งเวลาแล้ว")}</span><span>{t("● จบแล้ว")}</span><span>{t("ร่างมีเส้นประ")}</span>
       </div>
     </section>
   );

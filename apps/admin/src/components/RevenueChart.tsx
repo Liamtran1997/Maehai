@@ -1,4 +1,5 @@
-import { formatTHB, formatThaiDate } from "@maehai/ui";
+import { formatTHB } from "@maehai/ui";
+import { showDate, t } from "../i18n";
 
 type Day = { date: string; revenue_satang: number };
 const W = 640, H = 220, L = 56, R = 16, T = 28, B = 34;
@@ -25,7 +26,7 @@ export function RevenueChart({ daily }: { daily: Day[] }) {
 
   return (
     <svg className="chart" viewBox={`0 0 ${W} ${H}`} role="img"
-      aria-label={total === 0 ? "ยังไม่มียอดขายในช่วงนี้" : `กราฟเส้นยอดขายรายวัน สูงสุด ${formatTHB(peak.revenue_satang)} วันที่ ${formatThaiDate(peak.date)}`}>
+      aria-label={total === 0 ? t("ยังไม่มียอดขายในช่วงนี้") : t("กราฟเส้นยอดขายรายวัน สูงสุด {0} วันที่ {1}", formatTHB(peak.revenue_satang), showDate(peak.date))}>
       {ticks.map((t) => (
         <g key={t}><line className="grid" x1={L} x2={W - R} y1={y(t)} y2={y(t)} /><text x={L - 8} y={y(t) + 4} textAnchor="end">{short(t)}</text></g>
       ))}

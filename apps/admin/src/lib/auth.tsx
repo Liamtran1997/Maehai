@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext, type ReactNode } from "react";
 import { api, unwrap, type Me } from "./api";
+import { t } from "../i18n";
 
 type AuthCtx = {
   user: Me | null;
@@ -34,7 +35,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async login(username, password) {
       await api.GET("/api/auth/csrf"); // sets the csrftoken cookie
       const res = await api.POST("/api/auth/login", { body: { username, password } });
-      if (res.response.status === 401) throw new Error("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง");
+      if (res.response.status === 401) throw new Error(t("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง"));
       qc.setQueryData(["me"], unwrap(res));
     },
     async logout() {
@@ -47,7 +48,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     async changePassword(current_password, new_password) {
       const res = await api.POST("/api/auth/change-password", { body: { current_password, new_password } });
       if (res.response.status === 400 || res.response.status === 422) {
-        throw new Error((res.error as { detail?: string } | undefined)?.detail ?? "เปลี่ยนรหัสผ่านไม่สำเร็จ");
+        throw new Error((res.error as { detail?: string } | undefined)?.detail ?? t("เปลี่ยนรหัสผ่านไม่สำเร็จ"));
       }
       qc.setQueryData(["me"], unwrap(res));
     },

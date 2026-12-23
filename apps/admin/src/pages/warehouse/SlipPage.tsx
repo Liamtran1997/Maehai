@@ -6,6 +6,7 @@ import { ErrorNotice } from "../../components/Notice";
 import { api, unwrap } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { REFUSE, useBranches, type DocLine, type FullDoc } from "./shared";
+import { showDate, unitText, t } from "../../i18n";
 
 /** One slip (IN-, TR-, RT-): its lines, the counting a branch or the central warehouse does, and the steps it has passed. */
 export function SlipPage() {
@@ -19,32 +20,32 @@ export function SlipPage() {
   });
   const refresh = () => { for (const k of ["documents", "document", "stock", "materials", "report", "summary", "todo"]) void qc.invalidateQueries({ queryKey: [k] }); };
   const doc = detail.data;
-  if (detail.error) return <div className="notice notice--warn" role="alert"><p>ไม่พบเอกสารนี้ หรือไม่มีสิทธิ์ดูสาขานี้</p></div>;
-  if (!doc) return <p className="ink-muted">กำลังโหลด…</p>;
+  if (detail.error) return <div className="notice notice--warn" role="alert"><p>{t("ไม่พบเอกสารนี้ หรือไม่มีสิทธิ์ดูสาขานี้")}</p></div>;
+  if (!doc) return <p className="ink-muted">{t("กำลังโหลด…")}</p>;
   const receiving = doc.kind === "transfer" && doc.status === "sent" && can("inventory.receive_transfer");
   const returning = doc.kind === "return" && doc.status === "sent_back" && can("inventory.receive_return");
   const aside = (
     <aside className="slip-aside">
       <section className="panel" aria-labelledby="info-h">
-        <h2 id="info-h">ข้อมูลใบ</h2>
+        <h2 id="info-h">{t("ข้อมูลใบ")}</h2>
         <dl className="kv">
-          {doc.from_branch && <><dt>จาก</dt><dd>{doc.from_branch}</dd></>}
-          {doc.to_branch && <><dt>ไป</dt><dd><b>{doc.to_branch}</b></dd></>}
-          {doc.source && <><dt>แหล่ง</dt><dd>{doc.source}</dd></>}
-          {doc.vehicle && <><dt>รถ</dt><dd>{doc.vehicle}</dd></>}
-          {doc.carrier && <><dt>ผู้นำส่ง</dt><dd>{doc.carrier}</dd></>}
-          {doc.origin && <><dt>ของใบ</dt><dd className="mh-code">{doc.origin}</dd></>}
-          <dt>สร้างโดย</dt><dd>{doc.created_by}</dd>
-          <dt>หมายเหตุ</dt><dd className="muted">{doc.note || "—"}</dd>
+          {doc.from_branch && <><dt>{t("จาก##slip")}</dt><dd>{doc.from_branch}</dd></>}
+          {doc.to_branch && <><dt>{t("ไป")}</dt><dd><b>{doc.to_branch}</b></dd></>}
+          {doc.source && <><dt>{t("แหล่ง")}</dt><dd>{doc.source}</dd></>}
+          {doc.vehicle && <><dt>{t("รถ")}</dt><dd>{doc.vehicle}</dd></>}
+          {doc.carrier && <><dt>{t("ผู้นำส่ง")}</dt><dd>{doc.carrier}</dd></>}
+          {doc.origin && <><dt>{t("ของใบ")}</dt><dd className="mh-code">{doc.origin}</dd></>}
+          <dt>{t("สร้างโดย")}</dt><dd>{doc.created_by}</dd>
+          <dt>{t("หมายเหตุ")}</dt><dd className="muted">{doc.note || "—"}</dd>
         </dl>
       </section>
       <section className="panel" aria-labelledby="hist-h">
-        <h2 id="hist-h">ความเคลื่อนไหว</h2>
+        <h2 id="hist-h">{t("ความเคลื่อนไหว")}</h2>
         <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 12, fontSize: 14 }}>
-          <li><b>สร้างใบ</b><br /><span className="small muted">{formatThaiDate(doc.created_at)} · {doc.created_by}</span></li>
-          {doc.sent_at && <li><b>ส่งออก</b><br /><span className="small muted">{formatThaiDate(doc.sent_at)}</span></li>}
-          {doc.closed_at && <li><b>{doc.status === "cancelled" ? "ยกเลิก" : "ปิดใบ"}</b><br /><span className="small muted">{formatThaiDate(doc.closed_at)} · {doc.closed_by}</span>{doc.substitute_reason && <><br /><span className="small">รับแทนสาขา: {doc.substitute_reason}</span></>}</li>}
-          {doc.cancel_reason && <li><span className="small">เหตุผลที่ยกเลิก: {doc.cancel_reason}</span></li>}
+          <li><b>{t("สร้างใบ")}</b><br /><span className="small muted">{showDate(doc.created_at)} · {doc.created_by}</span></li>
+          {doc.sent_at && <li><b>{t("ส่งออก")}</b><br /><span className="small muted">{showDate(doc.sent_at)}</span></li>}
+          {doc.closed_at && <li><b>{doc.status === "cancelled" ? t("ยกเลิก##status") : t("ปิดใบ")}</b><br /><span className="small muted">{showDate(doc.closed_at)} · {doc.closed_by}</span>{doc.substitute_reason && <><br /><span className="small">{t("รับแทนสาขา:")} {doc.substitute_reason}</span></>}</li>}
+          {doc.cancel_reason && <li><span className="small">{t("เหตุผลที่ยกเลิก:")} {doc.cancel_reason}</span></li>}
         </ol>
       </section>
       {doc.kind === "transfer" && doc.status === "sent" && can("inventory.transfer") && <CancelSlip number={doc.number} onDone={refresh} />}
@@ -52,8 +53,8 @@ export function SlipPage() {
   );
   return (
     <div className={receiving ? "slip-receiving" : undefined}>
-      <Link className="slip-back" to="/warehouse?tab=docs">‹ เอกสาร</Link>
-      <nav className="crumbs" aria-label="ตำแหน่ง"><Link to="/warehouse?tab=docs">คลังสินค้า</Link><span aria-hidden="true">›</span><Link to="/warehouse?tab=docs">เอกสาร</Link><span aria-hidden="true">›</span><span>{doc.number}</span></nav>
+      <Link className="slip-back" to="/warehouse?tab=docs">{t("‹ เอกสาร")}</Link>
+      <nav className="crumbs" aria-label={t("ตำแหน่ง##crumbs")}><Link to="/warehouse?tab=docs">{t("คลังสินค้า")}</Link><span aria-hidden="true">›</span><Link to="/warehouse?tab=docs">{t("เอกสาร")}</Link><span aria-hidden="true">›</span><span>{doc.number}</span></nav>
       <div className="page-head">
         <div>
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
@@ -63,7 +64,7 @@ export function SlipPage() {
           <p>{routeLine(doc)}</p>
         </div>
         <div className="actions">
-          {doc.kind === "transfer" && <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => window.print()}>พิมพ์ใบส่งสินค้า</button>}
+          {doc.kind === "transfer" && <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => window.print()}>{t("พิมพ์ใบส่งสินค้า")}</button>}
         </div>
       </div>
 
@@ -76,7 +77,7 @@ export function SlipPage() {
           : (
             <div className="slip-grid">
               <section className="panel" aria-labelledby="lines-h">
-                <div className="panel-head"><h2 id="lines-h">รายการ</h2><span className="small muted">{doc.lines.length} รายการ</span></div>
+                <div className="panel-head"><h2 id="lines-h">{t("รายการ")}</h2><span className="small muted">{doc.lines.length} {t("รายการ##count")}</span></div>
                 <ReadOnlyLines lines={doc.lines} />
               </section>
               {aside}
@@ -101,8 +102,8 @@ function statusGlyph(status: string) {
 }
 
 function routeLine(doc: FullDoc) {
-  if (doc.kind === "receipt") return `แหล่ง ${doc.source ?? "—"} → ${doc.to_branch ?? "คลังกลาง"}`;
-  if (doc.kind === "transfer") return `${doc.from_branch ?? "—"} → ${doc.to_branch ?? "—"} · ส่งเมื่อ ${doc.sent_at ? formatThaiDate(doc.sent_at) : "—"}`;
+  if (doc.kind === "receipt") return t("แหล่ง {0} → {1}", doc.source ?? "—", doc.to_branch ?? t("คลังกลาง"));
+  if (doc.kind === "transfer") return t("{0} → {1} · ส่งเมื่อ {2}", doc.from_branch ?? "—", doc.to_branch ?? "—", doc.sent_at ? showDate(doc.sent_at) : "—");
   return `${doc.from_branch ?? "—"} → ${doc.to_branch ?? "—"}`;
 }
 
@@ -110,13 +111,13 @@ function routeLine(doc: FullDoc) {
 function Steps({ doc }: { doc: FullDoc }) {
   const steps: { label: string; state: "done" | "now" | "todo" }[] =
     doc.kind === "transfer"
-      ? [{ label: "ส่งออกจากคลังกลาง", state: "done" }, { label: "สาขาตรวจรับ", state: doc.status === "sent" ? "now" : "done" }, { label: "ปิดใบ", state: doc.status === "sent" ? "todo" : "done" }]
+      ? [{ label: t("ส่งออกจากคลังกลาง"), state: "done" }, { label: t("สาขาตรวจรับ"), state: doc.status === "sent" ? "now" : "done" }, { label: t("ปิดใบ"), state: doc.status === "sent" ? "todo" : "done" }]
       : doc.kind === "return"
-        ? [{ label: "สาขาส่งคืน", state: "done" }, { label: "คลังกลางรับคืน", state: doc.status === "sent_back" ? "now" : "done" }]
-        : [{ label: "บันทึกใบ", state: "done" }];
-  if (doc.status === "cancelled") return <div className="slip-steps"><span className="slip-step slip-step--now"><i>✕</i>ยกเลิกแล้ว</span></div>;
+        ? [{ label: t("สาขาส่งคืน"), state: "done" }, { label: t("คลังกลางรับคืน"), state: doc.status === "sent_back" ? "now" : "done" }]
+        : [{ label: t("บันทึกใบ"), state: "done" }];
+  if (doc.status === "cancelled") return <div className="slip-steps"><span className="slip-step slip-step--now"><i>✕</i>{t("ยกเลิกแล้ว")}</span></div>;
   return (
-    <div className="slip-steps" aria-label="ขั้นตอน">
+    <div className="slip-steps" aria-label={t("ขั้นตอน")}>
       {steps.map((s, i) => (
         <span key={s.label} style={{ display: "contents" }}>
           {i > 0 && <span className="slip-step-line" aria-hidden="true" />}
@@ -133,12 +134,12 @@ function ReadOnlyLines({ lines }: { lines: DocLine[] }) {
   return (
     <div className="mh-tablewrap" style={{ border: 0 }}>
       <table className="mh-table">
-        <thead><tr><th>รายการ</th><th className="r">ส่ง</th><th className="r">รับ</th><th className="r">คืน</th><th className="r">หาย</th></tr></thead>
+        <thead><tr><th>{t("รายการ")}</th><th className="r">{t("ส่ง")}</th><th className="r">{t("รับ")}</th><th className="r">{t("คืน")}</th><th className="r">{t("หาย")}</th></tr></thead>
         <tbody>
           {lines.map((l) => (
             <tr key={l.id}>
               <td className="wrap">{l.name}{l.refuse_reason && <><br /><span className="xs ink-muted">{REFUSE.find((r) => r.v === l.refuse_reason)?.l ?? l.refuse_reason}{l.refuse_note ? ` · ${l.refuse_note}` : ""}</span></>}</td>
-              <td className="r">{Number(l.sent)} {l.unit}</td>
+              <td className="r">{Number(l.sent)} {unitText(l.unit)}</td>
               <td className="r">{l.received === null ? "—" : Number(l.received)}</td>
               <td className="r">{Number(l.refused) > 0 ? Number(l.refused) : "—"}</td>
               <td className="r">{Number(l.missing) > 0 ? Number(l.missing) : "—"}</td>
@@ -156,9 +157,9 @@ function Qty({ value, onChange, label, max }: { value: string; onChange: (v: str
   const step = (d: number) => onChange(String(Math.min(max, Math.max(0, n + d))));
   return (
     <span className="qty">
-      <button type="button" aria-label={`ลด ${label}`} onClick={() => step(-1)}>−</button>
-      <input aria-label={`จำนวนที่รับ ${label}`} inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} />
-      <button type="button" aria-label={`เพิ่ม ${label}`} onClick={() => step(1)}>+</button>
+      <button type="button" aria-label={t("ลด {0}", label)} onClick={() => step(-1)}>−</button>
+      <input aria-label={t("จำนวนที่รับ {0}", label)} inputMode="decimal" value={value} onChange={(e) => onChange(e.target.value)} />
+      <button type="button" aria-label={t("เพิ่ม {0}", label)} onClick={() => step(1)}>+</button>
     </span>
   );
 }
@@ -183,28 +184,28 @@ function ReceiveSlip({ doc, toName, isSubstitute, onDone, aside }: { doc: FullDo
     <>
       <div className="slip-grid">
         <section className="panel" aria-labelledby="lines-h">
-          <div className="panel-head"><h2 id="lines-h">รายการ</h2><span className="small muted">{doc.lines.length} รายการ</span></div>
+          <div className="panel-head"><h2 id="lines-h">{t("รายการ")}</h2><span className="small muted">{doc.lines.length} {t("รายการ##count")}</span></div>
           <form id="receive-form" onSubmit={(e) => { e.preventDefault(); confirm.mutate(); }} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <p className="small" style={{ margin: 0 }}>รับที่ <b>{toName}</b></p>
-            <p className="small muted" style={{ margin: 0 }}>นับของที่มาถึงจริง ถ้าไม่ครบให้เลือกเหตุผล ของที่ชำรุดหรือไม่ตรงจะกลับคลังกลาง ของที่หายระหว่างทางจะไม่กลับ</p>
+            <p className="small" style={{ margin: 0 }}>{t("รับที่")} <b>{toName}</b></p>
+            <p className="small muted" style={{ margin: 0 }}>{t("นับของที่มาถึงจริง ถ้าไม่ครบให้เลือกเหตุผล ของที่ชำรุดหรือไม่ตรงจะกลับคลังกลาง ของที่หายระหว่างทางจะไม่กลับ")}</p>
             {rows.map((r, i) => {
               const short = Number(r.received) < Number(r.sent);
               return (
                 <div key={r.line_id} style={{ display: "grid", gap: 8, paddingBottom: 12, borderBottom: "1px solid var(--line)" }}>
                   <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
                     <b style={{ flex: "1 1 200px" }}>{r.name}</b>
-                    <span className="small muted">ส่ง {Number(r.sent)} {r.unit}</span>
+                    <span className="small muted">{t("ส่ง")} {Number(r.sent)} {unitText(r.unit)}</span>
                     <Qty value={r.received} onChange={(v) => set(i, { received: v })} label={r.name} max={Number(r.sent)} />
                   </div>
                   {short && (
                     <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-                      <div className="mh-chips" role="group" aria-label={`เหตุผลที่ไม่ครบ ${r.name}`}>
+                      <div className="mh-chips" role="group" aria-label={t("เหตุผลที่ไม่ครบ {0}", r.name)}>
                         {REFUSE.map((o) => (
                           <button key={o.v} type="button" className="mh-chip" aria-pressed={r.reason === o.v} style={{ minHeight: 40 }} onClick={() => set(i, { reason: o.v })}>{o.l}</button>
                         ))}
                       </div>
                       {r.reason && r.reason !== "missing" && (
-                        <input className="mh-input" aria-label={`รายละเอียด ${r.name}`} placeholder={r.reason === "other" ? "ต้องพิมพ์รายละเอียด" : "รายละเอียด (ถ้ามี)"} style={{ flex: "1 1 220px" }} value={r.note} onChange={(e) => set(i, { note: e.target.value })} />
+                        <input className="mh-input" aria-label={t("รายละเอียด {0}", r.name)} placeholder={r.reason === "other" ? t("ต้องพิมพ์รายละเอียด") : t("รายละเอียด (ถ้ามี)")} style={{ flex: "1 1 220px" }} value={r.note} onChange={(e) => set(i, { note: e.target.value })} />
                       )}
                     </div>
                   )}
@@ -212,8 +213,8 @@ function ReceiveSlip({ doc, toName, isSubstitute, onDone, aside }: { doc: FullDo
               );
             })}
             {isSubstitute && (
-              <div className="mh-field"><label className="mh-label" htmlFor="sub">รับแทนผู้จัดการสาขา: เหตุผล</label>
-                <input className="mh-input" id="sub" value={substitute} onChange={(e) => setSubstitute(e.target.value)} placeholder="เช่น ผู้จัดการสาขาไม่อยู่" />
+              <div className="mh-field"><label className="mh-label" htmlFor="sub">{t("รับแทนผู้จัดการสาขา: เหตุผล")}</label>
+                <input className="mh-input" id="sub" value={substitute} onChange={(e) => setSubstitute(e.target.value)} placeholder={t("เช่น ผู้จัดการสาขาไม่อยู่")} />
               </div>
             )}
             <ErrorNotice error={confirm.error} />
@@ -222,8 +223,8 @@ function ReceiveSlip({ doc, toName, isSubstitute, onDone, aside }: { doc: FullDo
         {aside}
       </div>
       <div className="action-bar">
-        <span className="grow">{shortTotal > 0 ? <><b style={{ color: "var(--ink)" }}>ไม่ครบ {shortTotal} ชิ้น</b> · จะมีใบคืนสินค้าสำหรับส่วนที่ไม่รับ</> : <>รับครบทุกรายการ</>}</span>
-        <button form="receive-form" className="mh-btn mh-btn--primary" type="submit" disabled={confirm.isPending}>{confirm.isPending ? "กำลังบันทึก…" : "ยืนยันรับของ"}</button>
+        <span className="grow">{shortTotal > 0 ? <><b style={{ color: "var(--ink)" }}>{t("ไม่ครบ")} {shortTotal} {t("ชิ้น")}</b> {t("· จะมีใบคืนสินค้าสำหรับส่วนที่ไม่รับ")}</> : <>{t("รับครบทุกรายการ")}</>}</span>
+        <button form="receive-form" className="mh-btn mh-btn--primary" type="submit" disabled={confirm.isPending}>{confirm.isPending ? t("กำลังบันทึก…") : t("ยืนยันรับของ")}</button>
       </div>
     </>
   );
@@ -243,16 +244,16 @@ function ReceiveReturnSlip({ doc, onDone, aside }: { doc: FullDoc; onDone: () =>
     <>
       <div className="slip-grid">
         <section className="panel" aria-labelledby="lines-h">
-          <div className="panel-head"><h2 id="lines-h">รายการ</h2><span className="small muted">{doc.lines.length} รายการ</span></div>
+          <div className="panel-head"><h2 id="lines-h">{t("รายการ")}</h2><span className="small muted">{doc.lines.length} {t("รายการ##count")}</span></div>
           <form id="receive-form" onSubmit={(e) => { e.preventDefault(); confirm.mutate(); }} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-            <p className="small muted" style={{ margin: 0 }}>เข้าสต็อก = ยังขายได้ · ทิ้ง = เสียหายไม่กลับเข้าสต็อก · ส่วนที่นับไม่ครบจะถือว่าหาย</p>
+            <p className="small muted" style={{ margin: 0 }}>{t("เข้าสต็อก = ยังขายได้ · ทิ้ง = เสียหายไม่กลับเข้าสต็อก · ส่วนที่นับไม่ครบจะถือว่าหาย")}</p>
             {rows.map((r, i) => (
               <div key={r.line_id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, paddingBottom: 12, borderBottom: "1px solid var(--line)" }}>
                 <b style={{ flex: "1 1 200px" }}>{r.name}</b>
-                <span className="small muted">ส่งคืน {Number(r.sent)} {r.unit}</span>
-                <label className="small">เข้าสต็อก <input className="mh-input num" aria-label={`เข้าสต็อก ${r.name}`} style={{ width: 90 }} value={r.restock}
+                <span className="small muted">{t("ส่งคืน")} {Number(r.sent)} {unitText(r.unit)}</span>
+                <label className="small">{t("เข้าสต็อก")} <input className="mh-input num" aria-label={t("เข้าสต็อก {0}", r.name)} style={{ width: 90 }} value={r.restock}
                   onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, restock: e.target.value } : x)))} /></label>
-                <label className="small">ทิ้ง <input className="mh-input num" aria-label={`ทิ้ง ${r.name}`} style={{ width: 90 }} value={r.discard}
+                <label className="small">{t("ทิ้ง")} <input className="mh-input num" aria-label={t("ทิ้ง {0}", r.name)} style={{ width: 90 }} value={r.discard}
                   onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, discard: e.target.value } : x)))} /></label>
               </div>
             ))}
@@ -262,8 +263,8 @@ function ReceiveReturnSlip({ doc, onDone, aside }: { doc: FullDoc; onDone: () =>
         {aside}
       </div>
       <div className="action-bar">
-        <span className="grow">รับคืนเข้าคลังกลาง</span>
-        <button form="receive-form" className="mh-btn mh-btn--primary" type="submit" disabled={confirm.isPending}>{confirm.isPending ? "กำลังบันทึก…" : "ยืนยันรับคืน"}</button>
+        <span className="grow">{t("รับคืนเข้าคลังกลาง")}</span>
+        <button form="receive-form" className="mh-btn mh-btn--primary" type="submit" disabled={confirm.isPending}>{confirm.isPending ? t("กำลังบันทึก…") : t("ยืนยันรับคืน")}</button>
       </div>
     </>
   );
@@ -277,11 +278,11 @@ function CancelSlip({ number, onDone }: { number: string; onDone: () => void }) 
   });
   return (
     <form className="panel" onSubmit={(e) => { e.preventDefault(); cancel.mutate(); }}>
-      <h2>ยกเลิกใบส่ง</h2>
-      <p className="small muted" style={{ margin: 0 }}>ของจะกลับเข้าคลังกลาง ทำได้เฉพาะก่อนสาขารับ</p>
-      <div className="mh-field"><label className="mh-label" htmlFor="cr">เหตุผล</label><input className="mh-input" id="cr" value={reason} onChange={(e) => setReason(e.target.value)} required /></div>
+      <h2>{t("ยกเลิกใบส่ง")}</h2>
+      <p className="small muted" style={{ margin: 0 }}>{t("ของจะกลับเข้าคลังกลาง ทำได้เฉพาะก่อนสาขารับ")}</p>
+      <div className="mh-field"><label className="mh-label" htmlFor="cr">{t("เหตุผล")}</label><input className="mh-input" id="cr" value={reason} onChange={(e) => setReason(e.target.value)} required /></div>
       <ErrorNotice error={cancel.error} />
-      <button className="mh-btn mh-btn--secondary mh-btn--sm" type="submit" disabled={cancel.isPending || !reason.trim()} style={{ color: "var(--danger)" }}>ยกเลิกใบส่ง</button>
+      <button className="mh-btn mh-btn--secondary mh-btn--sm" type="submit" disabled={cancel.isPending || !reason.trim()} style={{ color: "var(--danger)" }}>{t("ยกเลิกใบส่ง")}</button>
     </form>
   );
 }

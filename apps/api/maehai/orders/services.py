@@ -128,7 +128,7 @@ def create_order(*, items: list[tuple[str, int]], customer_name: str, phone: str
 def change_status(order: Order, to: str, *, actor: str, detail: str = "", system: bool = False) -> Order:
     """The only place status changes. `system=True` lets internal flows make money transitions."""
     if to not in TRANSITIONS[order.status]:
-        raise HttpError(409, f"เปลี่ยนสถานะจาก {OrderStatus(order.status).label} เป็น {OrderStatus(to).label} ไม่ได้")
+        raise HttpError(409, tr("เปลี่ยนสถานะจาก {0} เป็น {1} ไม่ได้", tr(OrderStatus(order.status).label), tr(OrderStatus(to).label)))
     if not system and to in (OrderStatus.PAID, OrderStatus.WAITING_PAYMENT):
         raise HttpError(409, "สถานะนี้เปลี่ยนผ่านการแจ้งค่าส่งหรือการยืนยันชำระเงินเท่านั้น")
     order.status = to

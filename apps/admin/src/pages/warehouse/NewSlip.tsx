@@ -4,11 +4,12 @@ import { Link, Navigate, useParams } from "react-router-dom";
 import { ErrorNotice } from "../../components/Notice";
 import { api, unwrap } from "../../lib/api";
 import { Created, LineBuilder, itemOptions, toApiLines, useBranches, useMaterials, useSources, useStockItems, type Line } from "./shared";
+import { t } from "../../i18n";
 
 const KINDS: Record<string, { title: string; back: string }> = {
-  receipt: { title: "รับของเข้าคลังกลาง", back: "ใบรับสินค้า" },
-  transfer: { title: "ส่งของไปสาขา", back: "ใบส่งสินค้า" },
-  return: { title: "สาขาส่งคืนคลัง", back: "ใบคืนสินค้า" },
+  receipt: { title: t("รับของเข้าคลังกลาง"), back: t("ใบรับสินค้า") },
+  transfer: { title: t("ส่งของไปสาขา"), back: t("ใบส่งสินค้า") },
+  return: { title: t("สาขาส่งคืนคลัง"), back: t("ใบคืนสินค้า") },
 };
 
 /** Creating a slip is its own page: /warehouse/new/receipt, /new/transfer or /new/return. */
@@ -18,7 +19,7 @@ export function NewSlipPage() {
   if (!info) return <Navigate to="/warehouse?tab=docs" replace />;
   return (
     <>
-      <nav className="crumbs" aria-label="ตำแหน่ง"><Link to="/warehouse?tab=docs">คลังสินค้า</Link><span aria-hidden="true">›</span><span>{info.title}</span></nav>
+      <nav className="crumbs" aria-label={t("ตำแหน่ง##crumbs")}><Link to="/warehouse?tab=docs">{t("คลังสินค้า")}</Link><span aria-hidden="true">›</span><span>{info.title}</span></nav>
       <div className="page-head">
         <div><h1>{info.title}</h1></div>
       </div>
@@ -51,26 +52,26 @@ export function ReceiptTab() {
   const onSubmit = (e: FormEvent) => { e.preventDefault(); setCreated(null); save.mutate(); };
   return (
     <form className="apanel" style={{ maxWidth: 820 }} onSubmit={onSubmit}>
-      <h2>รับของจากแหล่งสินค้าเข้าคลังกลาง</h2>
-      <p className="sm ink-muted">ของเข้าคลังกลางทันที ไม่ต้องรอสาขายืนยัน ระบุแหล่งที่มาและเลขใบส่งของ (ถ้ามี)</p>
+      <h2>{t("รับของจากแหล่งสินค้าเข้าคลังกลาง")}</h2>
+      <p className="sm ink-muted">{t("ของเข้าคลังกลางทันที ไม่ต้องรอสาขายืนยัน ระบุแหล่งที่มาและเลขใบส่งของ (ถ้ามี)")}</p>
       <div className="form-grid">
-        <div className="mh-field"><label className="mh-label" htmlFor="rs">แหล่งสินค้า</label>
+        <div className="mh-field"><label className="mh-label" htmlFor="rs">{t("แหล่งสินค้า")}</label>
           <select className="mh-select" id="rs" value={sourceId} onChange={(e) => setSourceId(e.target.value)} required>
-            <option value="">— เลือกแหล่ง —</option>
+            <option value="">{t("— เลือกแหล่ง —")}</option>
             {sources.data?.filter((s) => s.is_active).map((s) => <option key={s.id} value={s.id}>{s.name} ({s.kind_label})</option>)}
           </select></div>
-        <div className="mh-field"><label className="mh-label" htmlFor="rref">เลขใบส่งของ/บิลของแหล่ง</label><input className="mh-input" id="rref" value={supplierRef} onChange={(e) => setSupplierRef(e.target.value)} maxLength={60} /></div>
+        <div className="mh-field"><label className="mh-label" htmlFor="rref">{t("เลขใบส่งของ/บิลของแหล่ง")}</label><input className="mh-input" id="rref" value={supplierRef} onChange={(e) => setSupplierRef(e.target.value)} maxLength={60} /></div>
       </div>
-      <div className="mh-field"><span className="mh-label">รายการ</span>
+      <div className="mh-field"><span className="mh-label">{t("รายการ")}</span>
         <LineBuilder lines={lines} onChange={setLines} items={itemOptions(stock.data, mats.data)} withCost />
-        <span className="mh-help">ราคาต่อหน่วยเป็นสตางค์ (เว้นว่างได้) ใช้เก็บไว้สำหรับรายงานต้นทุนภายหลัง</span>
+        <span className="mh-help">{t("ราคาต่อหน่วยเป็นสตางค์ (เว้นว่างได้) ใช้เก็บไว้สำหรับรายงานต้นทุนภายหลัง")}</span>
       </div>
-      <div className="mh-field"><label className="mh-label" htmlFor="rnote">หมายเหตุ</label><input className="mh-input" id="rnote" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} /></div>
+      <div className="mh-field"><label className="mh-label" htmlFor="rnote">{t("หมายเหตุ")}</label><input className="mh-input" id="rnote" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} /></div>
       <Created number={created} />
       <ErrorNotice error={save.error} />
-      <button className="mh-btn mh-btn--primary" type="submit" disabled={save.isPending || !sourceId || !lines.some((l) => l.item)}>{save.isPending ? "กำลังบันทึก…" : "บันทึกใบรับสินค้า"}</button>
-      <p className="xs ink-muted">ยังไม่มีรายการ? สร้างแหล่งสินค้า วัตถุดิบ หรือวัสดุก่อนในแท็บที่เกี่ยวข้อง</p>
-      <p className="xs"><Link to="/warehouse?tab=stock">กลับไปหน้าสต็อก</Link></p>
+      <button className="mh-btn mh-btn--primary" type="submit" disabled={save.isPending || !sourceId || !lines.some((l) => l.item)}>{save.isPending ? t("กำลังบันทึก…") : t("บันทึกใบรับสินค้า")}</button>
+      <p className="xs ink-muted">{t("ยังไม่มีรายการ? สร้างแหล่งสินค้า วัตถุดิบ หรือวัสดุก่อนในแท็บที่เกี่ยวข้อง")}</p>
+      <p className="xs"><Link to="/warehouse?tab=stock">{t("กลับไปหน้าสต็อก")}</Link></p>
     </form>
   );
 }
@@ -99,23 +100,23 @@ export function TransferTab() {
   const onSubmit = (e: FormEvent) => { e.preventDefault(); setCreated(null); save.mutate(); };
   return (
     <form className="apanel" style={{ maxWidth: 820 }} onSubmit={onSubmit}>
-      <h2>ส่งของจากคลังกลางไปสาขา</h2>
-      <p className="sm ink-muted">ของจะออกจากคลังกลางทันที และจะเข้าสาขาเมื่อผู้จัดการสาขาตรวจรับแล้วเท่านั้น</p>
+      <h2>{t("ส่งของจากคลังกลางไปสาขา")}</h2>
+      <p className="sm ink-muted">{t("ของจะออกจากคลังกลางทันที และจะเข้าสาขาเมื่อผู้จัดการสาขาตรวจรับแล้วเท่านั้น")}</p>
       <div className="form-grid">
-        <div className="mh-field"><label className="mh-label" htmlFor="tto">ไปสาขา</label>
+        <div className="mh-field"><label className="mh-label" htmlFor="tto">{t("ไปสาขา")}</label>
           <select className="mh-select" id="tto" value={to || stores[0]?.code || ""} onChange={(e) => setTo(e.target.value)}>
             {stores.map((b) => <option key={b.code} value={b.code}>{b.name}</option>)}
           </select></div>
-        <div className="mh-field"><label className="mh-label" htmlFor="tveh">รถที่ใช้ส่ง</label><input className="mh-input" id="tveh" value={vehicle} onChange={(e) => setVehicle(e.target.value)} maxLength={100} placeholder="เช่น กระบะขาว กข-1234" required /></div>
-        <div className="mh-field"><label className="mh-label" htmlFor="tcar">ผู้นำส่ง (ถ้ามี)</label><input className="mh-input" id="tcar" value={carrier} onChange={(e) => setCarrier(e.target.value)} maxLength={100} /></div>
+        <div className="mh-field"><label className="mh-label" htmlFor="tveh">{t("รถที่ใช้ส่ง")}</label><input className="mh-input" id="tveh" value={vehicle} onChange={(e) => setVehicle(e.target.value)} maxLength={100} placeholder={t("เช่น กระบะขาว กข-1234")} required /></div>
+        <div className="mh-field"><label className="mh-label" htmlFor="tcar">{t("ผู้นำส่ง (ถ้ามี)")}</label><input className="mh-input" id="tcar" value={carrier} onChange={(e) => setCarrier(e.target.value)} maxLength={100} /></div>
       </div>
-      <div className="mh-field"><span className="mh-label">รายการ</span>
+      <div className="mh-field"><span className="mh-label">{t("รายการ")}</span>
         <LineBuilder lines={lines} onChange={setLines} items={itemOptions(stock.data, mats.data)} />
       </div>
-      <div className="mh-field"><label className="mh-label" htmlFor="tnote">หมายเหตุ</label><input className="mh-input" id="tnote" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} /></div>
+      <div className="mh-field"><label className="mh-label" htmlFor="tnote">{t("หมายเหตุ")}</label><input className="mh-input" id="tnote" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} /></div>
       <Created number={created} />
       <ErrorNotice error={save.error} />
-      <button className="mh-btn mh-btn--primary" type="submit" disabled={save.isPending || !vehicle.trim() || !lines.some((l) => l.item)}>{save.isPending ? "กำลังบันทึก…" : "บันทึกใบส่งสินค้า"}</button>
+      <button className="mh-btn mh-btn--primary" type="submit" disabled={save.isPending || !vehicle.trim() || !lines.some((l) => l.item)}>{save.isPending ? t("กำลังบันทึก…") : t("บันทึกใบส่งสินค้า")}</button>
     </form>
   );
 }
@@ -142,19 +143,19 @@ export function StoreReturnTab() {
   const onSubmit = (e: FormEvent) => { e.preventDefault(); setCreated(null); save.mutate(); };
   return (
     <form className="apanel" style={{ maxWidth: 820 }} onSubmit={onSubmit}>
-      <h2>สาขาส่งของคืนคลังกลาง</h2>
-      <p className="sm ink-muted">ใช้เมื่อสาขามีของเกินหรือใกล้หมดอายุ ของจะออกจากสาขาทันทีและกลับเข้าคลังกลางเมื่อคลังกลางรับแล้ว</p>
-      <div className="mh-field"><label className="mh-label" htmlFor="rbr">สาขา</label>
+      <h2>{t("สาขาส่งของคืนคลังกลาง")}</h2>
+      <p className="sm ink-muted">{t("ใช้เมื่อสาขามีของเกินหรือใกล้หมดอายุ ของจะออกจากสาขาทันทีและกลับเข้าคลังกลางเมื่อคลังกลางรับแล้ว")}</p>
+      <div className="mh-field"><label className="mh-label" htmlFor="rbr">{t("สาขา")}</label>
         <select className="mh-select" id="rbr" value={branch || stores[0]?.code || ""} onChange={(e) => setBranch(e.target.value)}>
           {stores.map((b) => <option key={b.code} value={b.code}>{b.name}</option>)}
         </select></div>
-      <div className="mh-field"><span className="mh-label">รายการ</span>
+      <div className="mh-field"><span className="mh-label">{t("รายการ")}</span>
         <LineBuilder lines={lines} onChange={setLines} items={itemOptions(stock.data, mats.data)} />
       </div>
-      <div className="mh-field"><label className="mh-label" htmlFor="rnote2">เหตุผล</label><input className="mh-input" id="rnote2" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} /></div>
+      <div className="mh-field"><label className="mh-label" htmlFor="rnote2">{t("เหตุผล")}</label><input className="mh-input" id="rnote2" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} /></div>
       <Created number={created} />
       <ErrorNotice error={save.error} />
-      <button className="mh-btn mh-btn--primary" type="submit" disabled={save.isPending || !lines.some((l) => l.item)}>{save.isPending ? "กำลังบันทึก…" : "บันทึกใบคืนสินค้า"}</button>
+      <button className="mh-btn mh-btn--primary" type="submit" disabled={save.isPending || !lines.some((l) => l.item)}>{save.isPending ? t("กำลังบันทึก…") : t("บันทึกใบคืนสินค้า")}</button>
     </form>
   );
 }

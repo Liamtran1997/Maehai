@@ -6,24 +6,26 @@ import { api, unwrap } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { Account } from "../pages/Account";
 import { Icon } from "./Icon";
+import { LangSwitch } from "./LangSwitch";
+import { t } from "../i18n";
 
 // Menu grouped by what staff are doing. Each item names the permission needed to see it; the server enforces the same rules.
 const GROUPS = [
-  { title: null, items: [{ to: "/", label: "ภาพรวม", icon: "home", perm: null, end: true }] },
-  { title: "งานขาย", items: [
-    { to: "/orders", label: "คำสั่งซื้อ", icon: "orders", perm: "orders.view", badge: "orders" },
-    { to: "/coupons", label: "โค้ดส่วนลด", icon: "coupon", perm: "coupons.view" },
-    { to: "/promotions", label: "โปรโมชัน", icon: "promo", perm: "catalog.view" },
+  { title: null, items: [{ to: "/", label: t("ภาพรวม"), icon: "home", perm: null, end: true }] },
+  { title: t("งานขาย"), items: [
+    { to: "/orders", label: t("คำสั่งซื้อ"), icon: "orders", perm: "orders.view", badge: "orders" },
+    { to: "/coupons", label: t("โค้ดส่วนลด"), icon: "coupon", perm: "coupons.view" },
+    { to: "/promotions", label: t("โปรโมชัน"), icon: "promo", perm: "catalog.view" },
   ] },
-  { title: "สินค้า", items: [
-    { to: "/products", label: "สินค้า", icon: "products", perm: "catalog.view" },
-    { to: "/categories", label: "หมวดหมู่", icon: "categories", perm: "catalog.view" },
+  { title: t("สินค้า"), items: [
+    { to: "/products", label: t("สินค้า"), icon: "products", perm: "catalog.view" },
+    { to: "/categories", label: t("หมวดหมู่"), icon: "categories", perm: "catalog.view" },
   ] },
-  { title: "คลัง", items: [
-    { to: "/warehouse", label: "คลังสินค้า", icon: "warehouse", perm: "inventory.view", badge: "stock" },
+  { title: t("คลัง"), items: [
+    { to: "/warehouse", label: t("คลังสินค้า"), icon: "warehouse", perm: "inventory.view", badge: "stock" },
   ] },
-  { title: "หน้าร้าน", items: [{ to: "/campaigns", label: "แคมเปญ", icon: "campaign", perm: "campaigns.edit" }] },
-  { title: "ผู้ดูแลระบบ", items: [{ to: "/staff", label: "พนักงานและสิทธิ์", icon: "staff", perm: "staff.manage" }] },
+  { title: t("หน้าร้าน"), items: [{ to: "/campaigns", label: t("แคมเปญ"), icon: "campaign", perm: "campaigns.edit" }] },
+  { title: t("ผู้ดูแลระบบ"), items: [{ to: "/staff", label: t("พนักงานและสิทธิ์"), icon: "staff", perm: "staff.manage" }] },
 ] as const;
 
 export function Layout() {
@@ -36,7 +38,7 @@ export function Layout() {
   });
   // Opening a page closes the menu drawer on phones.
   useEffect(() => { setMenuOpen(false); }, [location.pathname]);
-  if (loading) return <p className="ink-muted" style={{ padding: 32 }}>กำลังโหลด…</p>;
+  if (loading) return <p className="ink-muted" style={{ padding: 32 }}>{t("กำลังโหลด…")}</p>;
   if (!user) return <Navigate to="/login" replace state={{ from: `${location.pathname}${location.search}` }} />;
   if (user.must_change_password) return <Account />;     // nothing else works until the temporary password is replaced
 
@@ -48,23 +50,24 @@ export function Layout() {
   return (
     <div className={`adm${menuOpen ? " adm--menu-open" : ""}`}>
       <header className="appbar">
-        <button type="button" className="menu-btn" aria-expanded={menuOpen} aria-controls="side-menu" aria-label="เปิดเมนู" onClick={() => setMenuOpen((o) => !o)}>
+        <button type="button" className="menu-btn" aria-expanded={menuOpen} aria-controls="side-menu" aria-label={t("เปิดเมนู")} onClick={() => setMenuOpen((o) => !o)}>
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" /></svg>
         </button>
-        <Link className="appbar-brand" to="/" aria-label="ภาพรวม"><BrandLogo src={`${import.meta.env.BASE_URL}brand/logo.png`} height={32} /></Link>
+        <Link className="appbar-brand" to="/" aria-label={t("ภาพรวม")}><BrandLogo src={`${import.meta.env.BASE_URL}brand/logo.png`} height={32} alt={t("หมูยอแม่ฮาย")} /></Link>
         <div className="appbar-user">
-          <NavLink to="/account" aria-label="บัญชีของฉัน" className="appbar-who">
+          <LangSwitch />
+          <NavLink to="/account" aria-label={t("บัญชีของฉัน")} className="appbar-who">
             <span className="avatar" aria-hidden="true">{(user.display_name || user.username || "?").trim().charAt(0).toUpperCase()}</span>
             <span className="appbar-name"><b>{user.display_name}</b><span className="xs ink-muted">{user.role_label}</span></span>
           </NavLink>
-          <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm appbar-logout" aria-label="ออกจากระบบ" onClick={() => void logout()}>
+          <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm appbar-logout" aria-label={t("ออกจากระบบ")} onClick={() => void logout()}>
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="appbar-logout__ic"><path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9" /></svg>
-            <span className="appbar-logout__t">ออกจากระบบ</span>
+            <span className="appbar-logout__t">{t("ออกจากระบบ")}</span>
           </button>
         </div>
       </header>
       <div className="adm-body">
-        <nav className="side" id="side-menu" aria-label="เมนูหลัก">
+        <nav className="side" id="side-menu" aria-label={t("เมนูหลัก")}>
           {GROUPS.map((g) => {
             const items = g.items.filter((n) => n.perm === null || can(n.perm));
             if (items.length === 0) return null;
@@ -75,7 +78,7 @@ export function Layout() {
                   const count = "badge" in n ? badges[n.badge] : 0;
                   return (
                     <NavLink key={n.to} to={n.to} end={"end" in n} className={link}>
-                      <Icon name={n.icon} />{n.label}{count > 0 && <span className="pill" aria-label={`${count} รายการต้องดู`}>{count}</span>}
+                      <Icon name={n.icon} />{n.label}{count > 0 && <span className="pill" aria-label={t("{0} รายการต้องดู", count)}>{count}</span>}
                     </NavLink>
                   );
                 })}
@@ -83,7 +86,7 @@ export function Layout() {
             );
           })}
         </nav>
-        <button type="button" className="menu-scrim" aria-label="ปิดเมนู" tabIndex={-1} onClick={() => setMenuOpen(false)} />
+        <button type="button" className="menu-scrim" aria-label={t("ปิดเมนู")} tabIndex={-1} onClick={() => setMenuOpen(false)} />
         <main className="main">
           <Outlet />
         </main>
