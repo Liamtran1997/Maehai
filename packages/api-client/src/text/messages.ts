@@ -106,6 +106,7 @@ export const MESSAGES: Record<MessageCode, Text> = {
   ORDER_NOT_YOUR_BRANCH: { th: "สร้างได้เฉพาะออเดอร์ที่สาขาของคุณจัดสินค้า", en: "You can only create orders that your own branch fills" },
   YOUR_BRANCH_IS_SHORT: { th: "สาขาของคุณมีสินค้าไม่พอสำหรับคำสั่งซื้อนี้", en: "Your branch does not have enough stock for this order" },
   PICKUP_KEEPS_BRANCH: { th: "ออเดอร์รับที่ร้านเปลี่ยนสาขาไม่ได้", en: "The branch of a pickup order cannot be changed" },
+  DATE_PAST: { th: "เลือกได้ตั้งแต่วันนี้เป็นต้นไป", en: "Choose today or a later day" },
   ORDER_CLOSED: { th: "คำสั่งซื้อนี้ปิดแล้ว", en: "This order is closed" },
   LOOKUP_FAILED: { th: "ไม่พบคำสั่งซื้อ ตรวจสอบเลขที่และเบอร์โทรอีกครั้ง", en: "Order not found. Please check the order number and phone number" },
   ORDER_NOT_FOUND: { th: "ไม่พบคำสั่งซื้อ", en: "Order not found" },

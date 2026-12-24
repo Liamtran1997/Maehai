@@ -15,11 +15,13 @@ from maehai.core.money import vat_included
 from maehai.coupons import services as coupon_services
 from maehai.inventory import services as stock
 from maehai.notifications import events as notify
+from maehai.shipping import messages as shipping_msg
 from maehai.shipping.models import ShippingMethod
-from maehai.shipping.schedule import validate_fulfillment_date
+from maehai.shipping.schedule import is_closed, validate_fulfillment_date
 
 from . import messages as msg
 from .models import (
+    STILL_HERE_STATUSES,
     TRANSITIONS,
     Order,
     OrderChannel,
@@ -199,6 +201,25 @@ def quote_fee(order: Order, fee_satang: int, actor: str) -> Order:
     order.save(update_fields=["shipping_fee_satang", "vat_satang", "status", "updated_at"])
     log(order, OrderEventKind.FEE_QUOTED, actor=actor, amount_satang=fee_satang, changed=was != OrderStatus.PENDING_QUOTE)
     notify.fee_quoted(order)
+    return order
+
+
+@transaction.atomic
+def change_date(order: Order, day: date, actor: str) -> Order:
+    """Staff agreed another day with the customer. The 13:00 cut-off is for customers; staff may even choose today."""
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    if order.status not in STILL_HERE_STATUSES:
+        raise ApiError(409, msg.ORDER_CLOSED)
+    if day == order.requested_date:
+        return order
+    if day < timezone.localdate():
+        raise ApiError(422, msg.DATE_PAST)
+    if is_closed(day):
+        raise ApiError(422, shipping_msg.SHOP_CLOSED_THAT_DAY)
+    was, order.requested_date = order.requested_date, day
+    order.save(update_fields=["requested_date", "updated_at"])
+    log(order, OrderEventKind.DATE, actor=actor, from_date=was.isoformat(), to_date=day.isoformat())
+    notify.date_changed(order, was)
     return order
 
 

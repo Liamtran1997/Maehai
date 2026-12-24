@@ -4,6 +4,7 @@ Mới nhất ở trên. Mỗi dòng: thay đổi gì, kèm link spec hoặc ghi 
 Các mục trước 23/12/2026 được tóm tắt lại từ git, bắt đầu từ 13/10/2026; cũ hơn thì xem `git log`.
 
 ## 24/12/2026
+- Đơn hàng: đổi được ngày hẹn của đơn đã đặt khi hàng chưa rời tiệm; khách đã nối LINE nhận tin báo ([spec](specs/back-office.md), mục 7).
 - Quản trị: trang "วันหยุดร้าน" để chủ tiệm và quản lý tự chọn ngày nghỉ; khách không đặt được vào ngày đó, và hệ thống nhắc đơn nào đã hẹn. Thay cho biến `NON_WORKING_DATES` ([spec](specs/back-office.md)).
 - Vận hành: `/django-admin/` chỉ còn để xem, chỉ chủ tiệm vào được, và đăng nhập sai nhiều lần thì bị khoá ([spec](specs/back-office.md)).
 - Vận hành: hướng dẫn khôi phục bổ sung ảnh slip; làm theo bản cũ sẽ mất slip ([deploy/README.md](../deploy/README.md)).

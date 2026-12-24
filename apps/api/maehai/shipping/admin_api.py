@@ -11,14 +11,13 @@ from maehai.core.auth import actor_of, requires
 from maehai.core.enums import Audit, Perm
 from maehai.core.errors import ApiError
 from maehai.core.models import audit
-from maehai.orders.models import Order, OrderStatus
+from maehai.orders.models import STILL_HERE_STATUSES, Order
 
 from . import messages as msg
 from .models import ClosedDay
 
 router = Router(tags=["admin-shipping"])
 MAX_DAYS_AT_ONCE = 31
-HANDED_OVER = (OrderStatus.SHIPPED, OrderStatus.DONE, OrderStatus.CANCELLED)
 
 
 class ClosedDayOut(Schema):
@@ -36,7 +35,7 @@ class ClosedDaysIn(Schema):
 def _upcoming() -> list[dict]:
     today = timezone.localdate()
     promised: dict[date, list[str]] = {}
-    for number, day in Order.objects.filter(requested_date__gte=today).exclude(status__in=HANDED_OVER).order_by("id").values_list("number", "requested_date"):
+    for number, day in Order.objects.filter(requested_date__gte=today, status__in=STILL_HERE_STATUSES).order_by("id").values_list("number", "requested_date"):
         promised.setdefault(day, []).append(number)
     return [{"day": c.day, "note": c.note, "orders": promised.get(c.day, [])} for c in ClosedDay.objects.filter(day__gte=today)]
 

@@ -5,6 +5,7 @@ from maehai.core.errors import Message
 ORDER_NOT_YOUR_BRANCH = Message("ORDER_NOT_YOUR_BRANCH", "You can only create orders that your own branch fills")
 YOUR_BRANCH_IS_SHORT = Message("YOUR_BRANCH_IS_SHORT", "Your branch does not have enough stock for this order")
 PICKUP_KEEPS_BRANCH = Message("PICKUP_KEEPS_BRANCH", "The branch of a pickup order cannot be changed")
+DATE_PAST = Message("DATE_PAST", "Choose today or a later day")
 ORDER_CLOSED = Message("ORDER_CLOSED", "This order is closed")
 LOOKUP_FAILED = Message("LOOKUP_FAILED", "Order not found. Please check the order number and phone number")
 ORDER_NOT_FOUND = Message("ORDER_NOT_FOUND", "Order not found")

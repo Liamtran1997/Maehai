@@ -23,10 +23,11 @@ from maehai.shipping.schedule import closed_dates, earliest_fulfillment_date
 from . import messages as msg
 from . import services
 from .access import staff_methods, staff_orders
-from .models import Order, OrderEventKind, OrderStatus
+from .models import STILL_HERE_STATUSES, Order, OrderEventKind, OrderStatus
 from .schemas import (
     BranchIn,
     ConfirmIn,
+    DateIn,
     FeeIn,
     OrderOptionsOut,
     OrderOut,
@@ -184,11 +185,17 @@ def set_branch(request, number: str, data: BranchIn):
     order = get_object_or_404(staff_orders(request), number=number)
     if order.shipping_method.branch_id:
         raise ApiError(409, msg.PICKUP_KEEPS_BRANCH)
-    if order.status not in (OrderStatus.PENDING_QUOTE, OrderStatus.WAITING_PAYMENT, OrderStatus.PAID, OrderStatus.PACKING):
+    if order.status not in STILL_HERE_STATUSES:
         raise ApiError(409, msg.ORDER_CLOSED)
     branch = get_object_or_404(Branch, code=data.branch, is_active=True)
     stock.reassign_branch(order, branch)
     services.log(order, OrderEventKind.BRANCH, actor=actor_of(request), branch=branch.code, name=branch.name)
+    return order_out(request, _fresh(order), staff=True, can_see_slips=has(request.user, Perm.PAYMENTS_REVIEW))
+
+
+@router.post("/orders/{number}/date", response=OrderOut, auth=requires(Perm.ORDERS_FULFIL))
+def set_date(request, number: str, data: DateIn):
+    order = services.change_date(get_object_or_404(staff_orders(request), number=number), data.requested_date, actor=actor_of(request))
     return order_out(request, _fresh(order), staff=True, can_see_slips=has(request.user, Perm.PAYMENTS_REVIEW))
 
 

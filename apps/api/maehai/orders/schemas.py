@@ -240,6 +240,10 @@ class FeeIn(Schema):
     fee_satang: int = Field(ge=0, le=10_000_000)
 
 
+class DateIn(Schema):
+    requested_date: date
+
+
 class StatusIn(Schema):
     status: str
     tracking_ref: str = ""

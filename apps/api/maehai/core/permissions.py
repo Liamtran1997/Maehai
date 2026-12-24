@@ -18,7 +18,7 @@ PERMISSIONS: dict[str, str] = {
     Perm.ORDERS_VIEW: "See orders, customer details and delivery addresses",
     Perm.ORDERS_CREATE: "Create orders for customers who ordered on LINE or by phone",
     Perm.ORDERS_QUOTE: "Set the delivery fee",
-    Perm.ORDERS_FULFIL: "Prepare, ship and close orders, change the branch that fills them",
+    Perm.ORDERS_FULFIL: "Prepare, ship and close orders, change the branch that fills them and the date",
     Perm.ORDERS_CANCEL: "Cancel unpaid orders",
     Perm.ORDERS_CANCEL_PAID: "Cancel orders that were paid (the money must be sent back by hand) and record refunds",
     Perm.PAYMENTS_REVIEW: "See transfer slips, confirm or reject payments",

@@ -6,13 +6,14 @@ import { Link, useParams } from "react-router-dom";
 import { BusyButton } from "../components/BusyButton";
 import { KEY, ORDER_KEYS, useRefresh } from "../lib/queries";
 import { ErrorNotice } from "../components/Notice";
+import { OrderDate } from "../components/OrderDate";
 import { PaymentReview } from "../components/PaymentReview";
 import { RefundPanel } from "../components/RefundPanel";
 import { api, bahtToSatang, satangToInput, unwrap, type Order } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { NEXT_STATUS, STILL_HERE, orderPill } from "../lib/status";
 import { showDateTime } from "../lib/datetime";
-import { showDate, t, label, lang } from "../i18n";
+import { t, label, lang } from "../i18n";
 
 export function OrderDetail() {
   const { number = "" } = useParams();
@@ -173,7 +174,7 @@ export function OrderDetail() {
                   {!o.fulfillment_branch && <option value="">—</option>}
                   {branches.data?.map((b) => <option key={b.code} value={b.code}>{b.name}</option>)}
                 </select>) : (o.fulfillment_branch?.name ?? "—")}</dd>
-              <dt>{t("นัดรับ")}</dt><dd>{showDate(o.requested_date)}</dd>
+              <dt>{t("นัดรับ")}</dt><dd><OrderDate key={o.number} order={o} onSaved={(fresh) => { qc.setQueryData(key, fresh); done(); }} /></dd>
               {o.address_line && <><dt>{t("ที่อยู่")}</dt><dd>{[o.address_line, o.subdistrict, o.district, o.province, o.postal_code].filter(Boolean).join(" ")}</dd></>}
               {o.note && <><dt>{t("หมายเหตุ")}</dt><dd>{o.note}</dd></>}
             </dl>

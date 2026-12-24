@@ -182,6 +182,7 @@ export const OrderEventKind = {
   PAYMENT_SURPLUS: "payment_surplus",
   STATUS: "status",
   BRANCH: "branch",
+  DATE: "date",
   REFUNDED: "refunded",
 } as const;
 export type OrderEventKind = (typeof OrderEventKind)[keyof typeof OrderEventKind];
@@ -520,6 +521,7 @@ export type MessageCode =
   | "ORDER_NOT_YOUR_BRANCH"
   | "YOUR_BRANCH_IS_SHORT"
   | "PICKUP_KEEPS_BRANCH"
+  | "DATE_PAST"
   | "ORDER_CLOSED"
   | "LOOKUP_FAILED"
   | "ORDER_NOT_FOUND"

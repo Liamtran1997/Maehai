@@ -28,6 +28,8 @@ class OrderChannel(models.TextChoices):
 
 
 # The money is in and the order was not cancelled since. Reports and campaign results count these.
+# Nothing has left the shop yet: the branch and the date can still change.
+STILL_HERE_STATUSES = (OrderStatus.PENDING_QUOTE, OrderStatus.WAITING_PAYMENT, OrderStatus.PAID, OrderStatus.PACKING)
 MONEY_IN_STATUSES = (OrderStatus.PAID, OrderStatus.PACKING, OrderStatus.SHIPPED, OrderStatus.DONE)
 
 
@@ -43,6 +45,7 @@ class OrderEventKind(StrEnum):
     PAYMENT_SURPLUS = "payment_surplus"
     STATUS = "status"
     BRANCH = "branch"
+    DATE = "date"
     REFUNDED = "refunded"
 
 

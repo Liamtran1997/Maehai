@@ -40,6 +40,9 @@ export function discountText(d: Discount, lang: Lang): string {
   return `${amount} off${cap ? ` (up to ${cap})` : ""}`;
 }
 
+/** "31 ธ.ค. 2569" or "31 Dec 2026" for a YYYY-MM-DD. */
+const day = (iso: unknown, lang: Lang) => new Date(String(iso)).toLocaleDateString(lang === "th" ? "th-TH" : "en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+
 /** One line of an order's history. Text staff typed (a tracking number, a reason) is added as it is. */
 export function orderEventText(e: OrderEvent, lang: Lang): string {
   const th = lang === "th";
@@ -50,6 +53,7 @@ export function orderEventText(e: OrderEvent, lang: Lang): string {
     case OrderEventKind.SLIP_SUBMITTED: return `${th ? "ส่งสลิปแล้ว" : "Slip sent"} ${amount || e.detail}`;
     case OrderEventKind.FEE_QUOTED: if (amount) return `${th ? "ค่าจัดส่ง" : "Delivery fee"} ${amount}${d.changed ? (th ? " (แก้ไข)" : " (updated)") : ""}`; break;
     case OrderEventKind.REFUNDED: if (amount) return `${th ? "คืนเงินแล้ว" : "Refunded"} ${amount}`; break;
+    case OrderEventKind.DATE: if (d.to_date) return `${th ? "เปลี่ยนวันนัดรับ" : "Date changed"}: ${day(d.from_date, lang)} → ${day(d.to_date, lang)}`; break;
     case OrderEventKind.BRANCH: if (d.name) return `${th ? "จัดจากสาขา" : "Prepared at"} ${String(d.name)}`; break;
     case OrderEventKind.PAYMENT_REJECTED: return `${th ? "สลิปไม่ผ่าน" : "Slip refused"}${e.detail ? `: ${e.detail}` : ""}`;
     case OrderEventKind.PAYMENT_SHORT: return th ? `ได้รับเงิน ${amount} ยังขาด ${money(Number(d.missing_satang))}` : `${amount} received, ${money(Number(d.missing_satang))} missing`;

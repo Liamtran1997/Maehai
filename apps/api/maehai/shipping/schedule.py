@@ -22,6 +22,10 @@ def _next_open(d: date) -> date:
     return d
 
 
+def is_closed(d: date) -> bool:
+    return _next_open(d) != d
+
+
 def earliest_fulfillment_date(now: datetime | None = None) -> date:
     now = timezone.localtime(now or timezone.now())
     return _next_open(now.date() + timedelta(days=1 if now.hour < settings.ORDER_CUTOFF_HOUR else 2))
@@ -31,6 +35,6 @@ def validate_fulfillment_date(d: date, now: datetime | None = None) -> Message |
     """Returns what is wrong with the date, or None if the date is acceptable."""
     if d < earliest_fulfillment_date(now):
         return msg.DATE_TOO_SOON
-    if _next_open(d) != d:
+    if is_closed(d):
         return msg.SHOP_CLOSED_THAT_DAY
     return None

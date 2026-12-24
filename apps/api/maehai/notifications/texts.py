@@ -93,6 +93,11 @@ def staff_account_blocked(account, actor: str) -> str:
     return f"หยุดใช้บัญชีรับเงิน {account} โดย {actor}\nลูกค้าจ่าย PromptPay ไม่ได้จนกว่าจะเปิดบัญชีอื่น: {settings.ADMIN_URL}/payments"
 
 
+def customer_date_changed(order, was: date) -> str:
+    return (f"ร้านเปลี่ยนวันนัดรับของคำสั่งซื้อ {order.number}\nจาก {thai_date(was)} เป็น {thai_date(order.requested_date)}\n"
+            f"ถ้าไม่สะดวกวันนี้ ตอบกลับทาง LINE นี้ได้เลย\n{order_url(order)}")
+
+
 def customer_shipped(order) -> str:
     ref = f"\nเลขใบฝากส่ง/พัสดุ: {order.tracking_ref}" if order.tracking_ref else ""
     return f"ร้านจัดส่งสินค้าแล้ว\nคำสั่งซื้อ {order.number} ผ่าน {order.shipping_method.name}{ref}\nดูรายละเอียด: {order_url(order)}"

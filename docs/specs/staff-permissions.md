@@ -22,7 +22,7 @@ Mọi nhân viên đăng nhập được đều làm được mọi thứ: sửa
 | `orders.view` | Xem đơn, thông tin khách, địa chỉ giao |
 | `orders.create` | Tạo đơn hộ khách đặt qua LINE hoặc điện thoại |
 | `orders.quote` | Báo phí vận chuyển |
-| `orders.fulfil` | Đóng gói, gửi, hoàn tất đơn; đổi chi nhánh xuất hàng |
+| `orders.fulfil` | Đóng gói, gửi, hoàn tất đơn; đổi chi nhánh xuất hàng và ngày hẹn |
 | `orders.cancel` | Hủy đơn **chưa** thanh toán. Khách đã gửi slip thì phải kiểm slip trước |
 | `orders.cancel_paid` | Hủy đơn **đã** thanh toán (tiệm phải tự hoàn tiền) |
 | `payments.review` | Xem slip, xác nhận hoặc từ chối thanh toán |

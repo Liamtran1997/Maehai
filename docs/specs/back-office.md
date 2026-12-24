@@ -48,7 +48,8 @@ Quyền theo vai trò: [staff-permissions.md](staff-permissions.md). Kho: [inven
 
 - Chủ tiệm và quản lý thêm ngày nghỉ, từng ngày hoặc một khoảng tối đa 31 ngày, kèm ghi chú (quyền `shop.closed_days`). Chủ nhật luôn nghỉ, không cần thêm.
 - Có hiệu lực ngay: khách và nhân viên tạo đơn hộ không chọn được ngày đó; trang đặt hàng ghi trước tiệm nghỉ ngày nào. Áp cho cả ba chi nhánh, cả giao hàng lẫn nhận tại tiệm.
-- Đơn đã hẹn vào ngày vừa đóng **không tự đổi**. Danh sách hiện số đơn để gọi cho khách.
+- Đơn đã hẹn vào ngày vừa đóng **không tự đổi**. Danh sách hiện số đơn để gọi cho khách, rồi đổi ngày ở trang đơn.
+- **Đổi ngày hẹn:** ở ô "ลูกค้าและการจัดส่ง" của trang đơn, quyền `orders.fulfil`, khi hàng chưa rời tiệm. Chọn được từ hôm nay (giờ chốt 13:00 chỉ áp cho khách), trừ Chủ nhật và ngày nghỉ. Lịch sử đơn ghi ngày cũ và ngày mới, khách cũng thấy. Khách đã nối LINE thì nhận tin; chưa nối thì màn hình nhắc gọi điện trước. Khách không tự đổi được.
 - Mỗi lần thêm và xoá đều ghi nhật ký. Không thêm được ngày đã qua.
 - Biến `NON_WORKING_DATES` chỉ được đọc một lần, lúc chạy migration `shipping.0005`; sau đó sửa biến không có tác dụng.
 

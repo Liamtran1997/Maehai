@@ -17,7 +17,7 @@ export const LABELS = {
     "orders.view": { th: "ดูคำสั่งซื้อ ข้อมูลลูกค้า และที่อยู่จัดส่ง", en: "See orders, customer details and delivery addresses" },
     "orders.create": { th: "สร้างออเดอร์แทนลูกค้าที่สั่งทาง LINE หรือโทรศัพท์", en: "Create orders for customers who ordered on LINE or by phone" },
     "orders.quote": { th: "แจ้งค่าจัดส่ง", en: "Set the delivery fee" },
-    "orders.fulfil": { th: "จัดเตรียม ส่ง และปิดคำสั่งซื้อ เปลี่ยนสาขาที่จัดสินค้า", en: "Prepare, ship and close orders, change the branch that fills them" },
+    "orders.fulfil": { th: "จัดเตรียม ส่ง และปิดคำสั่งซื้อ เปลี่ยนสาขาที่จัดสินค้าและวันนัดรับ", en: "Prepare, ship and close orders, change the branch that fills them and the date" },
     "orders.cancel": { th: "ยกเลิกคำสั่งซื้อที่ยังไม่ชำระเงิน", en: "Cancel unpaid orders" },
     "orders.cancel_paid": { th: "ยกเลิกคำสั่งซื้อที่ชำระเงินแล้ว (ต้องคืนเงินเอง) และบันทึกการคืนเงิน", en: "Cancel orders that were paid (the money must be sent back by hand) and record refunds" },
     "payments.review": { th: "ดูสลิปโอนเงิน ยืนยันหรือปฏิเสธการชำระเงิน", en: "See transfer slips, confirm or reject payments" },

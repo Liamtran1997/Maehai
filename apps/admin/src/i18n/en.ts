@@ -1098,4 +1098,12 @@ export const EN = {
   "เช่น ปีใหม่": "Such as New Year",
   "ร้านหยุดวันนั้น เลือกวันอื่น": "The shop is closed that day. Choose another",
   "ร้านหยุด {0}": "Closed {0}",
+  "เปลี่ยนวันนัดรับแล้ว": "Date changed",
+  "เปลี่ยนวันนัดรับ": "Change the date",
+  "วันนัดรับใหม่": "New date",
+  "ร้านหยุดวันอาทิตย์ เลือกวันอื่น": "The shop is closed on Sundays. Choose another day",
+  "ลูกค้าจะได้รับแจ้งทาง LINE": "The customer is told on LINE",
+  "ลูกค้าไม่ได้เชื่อม LINE โทรแจ้งก่อนเปลี่ยน": "The customer has not connected LINE. Call before you change it",
+  "บันทึกวันใหม่": "Save the new date",
+  "ไม่เปลี่ยนวัน": "Keep the date",
 } as const;

@@ -4,7 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 export const KEY = {
   me: "me", todo: "todo", overview: "overview", staff: "staff", roles: "roles", audit: "audit",
   orders: "orders", order: "order", orderOptions: "order-options",
-  closedDays: "closed-days",
+  closedDays: "closed-days", schedule: "schedule",
   paymentMethods: "payment-methods",
   paymentAccounts: "payment-accounts",
   products: "admin-products", categories: "admin-categories", priceHistory: "price-history",
@@ -18,7 +18,7 @@ export type Key = (typeof KEY)[keyof typeof KEY];
 /** Everything that may look different after goods moved: a slip, a count, waste, a counter sale. */
 export const STOCK_KEYS: Key[] = [KEY.stock, KEY.movements, KEY.materials, KEY.documents, KEY.document, KEY.counts, KEY.report, KEY.overview, KEY.todo];
 /** Everything that may look different after an order changed. */
-export const ORDER_KEYS: Key[] = [KEY.orders, KEY.order, KEY.orderOptions, KEY.stock, KEY.overview, KEY.todo];
+export const ORDER_KEYS: Key[] = [KEY.orders, KEY.order, KEY.orderOptions, KEY.stock, KEY.overview, KEY.todo, KEY.closedDays];
 
 /** refresh(KEY.coupons) or refresh(...STOCK_KEYS): the screens that show this data load it again. */
 export function useRefresh() {

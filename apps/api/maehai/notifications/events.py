@@ -59,6 +59,10 @@ def account_blocked(account, actor: str) -> None:
     _staff("account_blocked", texts.staff_account_blocked(account, actor), None)
 
 
+def date_changed(order, was) -> None:
+    _customer("date_changed", texts.customer_date_changed(order, was), order)
+
+
 def shipped(order) -> None:
     _customer("shipped", texts.customer_shipped(order), order)
 

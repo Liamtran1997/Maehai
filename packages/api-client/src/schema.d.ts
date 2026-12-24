@@ -2063,6 +2063,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/orders/{number}/date": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Set Date */
+        post: operations["maehai_orders_admin_api_set_date"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/payments/{payment_id}/slip": {
         parameters: {
             query?: never;
@@ -4695,6 +4712,14 @@ export interface components {
         BranchIn: {
             /** Branch */
             branch: string;
+        };
+        /** DateIn */
+        DateIn: {
+            /**
+             * Requested Date
+             * Format: date
+             */
+            requested_date: string;
         };
         /** OverviewQuery */
         OverviewQuery: {
@@ -8085,6 +8110,32 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["BranchIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+        };
+    };
+    maehai_orders_admin_api_set_date: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DateIn"];
             };
         };
         responses: {

@@ -20,7 +20,7 @@ export function ClosedDays() {
   const days = useQuery({ queryKey: [KEY.closedDays], queryFn: async () => unwrap(await api.GET("/api/admin/closed-days")) });
   const [f, setF] = useState(blank);
   const [asking, setAsking] = useState<string | null>(null);
-  const refresh = () => reload(KEY.closedDays, KEY.orderOptions);
+  const refresh = () => reload(KEY.closedDays, KEY.orderOptions, KEY.schedule);
 
   const close = useMutation({ meta: { done: t("บันทึกวันหยุดแล้ว") },
     mutationFn: async () => unwrap(await api.POST("/api/admin/closed-days", { body: { first: f.first, last: f.last || f.first, note: f.note } })),
