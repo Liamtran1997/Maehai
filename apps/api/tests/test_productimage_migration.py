@@ -15,6 +15,14 @@ def migrate_to(targets):
     return executor.loader.project_state(targets).apps
 
 
+@pytest.fixture(autouse=True)
+def latest_again():
+    """Whatever happens here, the tests that follow need today's tables."""
+    yield
+    executor = MigrationExecutor(connection)
+    executor.migrate(executor.loader.graph.leaf_nodes())
+
+
 def test_existing_single_photos_become_the_first_gallery_image():
     old = migrate_to(BEFORE)
     Category, Product = old.get_model("catalog", "Category"), old.get_model("catalog", "Product")

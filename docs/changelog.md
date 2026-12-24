@@ -4,6 +4,7 @@ Mới nhất ở trên. Mỗi dòng: thay đổi gì, kèm link spec hoặc ghi 
 Các mục trước 23/12/2026 được tóm tắt lại từ git, bắt đầu từ 13/10/2026; cũ hơn thì xem `git log`.
 
 ## 24/12/2026
+- Shop: bấm TH/EN khi trang chưa tải xong không còn mất phần lọc hoặc đơn đang xem.
 - Nhân viên: đăng nhập hai bước bằng ứng dụng tạo mã, bật ở "บัญชีของฉัน"; không bắt buộc ([spec](specs/staff-permissions.md), mục 10).
 - Vận hành: `/django-admin/` không còn ô đăng nhập riêng, vào bằng trang quản trị.
 - Vận hành: trang quản trị và LINE báo khi tiến trình gửi LINE, bộ hẹn giờ hoặc sao lưu ngừng chạy; `/api/health/full` cho dịch vụ theo dõi bên ngoài ([spec](specs/operations.md)).

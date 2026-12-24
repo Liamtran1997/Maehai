@@ -5,7 +5,8 @@ set -e
 HERE="$(cd "$(dirname "$0")" && pwd)"
 cd "$HERE/../apps/api"
 DB="$HERE/e2e.sqlite3"
-export DATABASE_URL="sqlite:///$DB" PROMPTPAY_ID=0812345678 RATE_LIMIT_ENABLED=0 DJANGO_DEBUG=1
+# SQLite takes one writer at a time: wait for it instead of answering "database is locked".
+export DATABASE_URL="sqlite:///$DB?timeout=20&transaction_mode=IMMEDIATE" PROMPTPAY_ID=0812345678 RATE_LIMIT_ENABLED=0 DJANGO_DEBUG=1
 rm -f "$DB"
 uv run python manage.py migrate --noinput >/dev/null
 uv run python manage.py seed_catalog >/dev/null

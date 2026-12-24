@@ -19,6 +19,11 @@ test("switching keeps the page and its search", async ({ page }) => {
   await expect(page).toHaveURL(/:\d+\/products\?category=moo-yo$/);
 });
 
+test("the language links keep the search before the page's script has loaded", async ({ request }) => {
+  const html = await (await request.get("/products?category=moo-yo")).text();
+  expect(html).toContain('href="/en/products?category=moo-yo"');
+});
+
 for (const path of ["", "/products", "/products/moo-yo-black-pepper", "/cart", "/checkout", "/track", "/privacy", "/terms"]) {
   test(`no sideways scroll on /en${path}`, async ({ page }) => {
     await page.goto(`/en${path}`);
