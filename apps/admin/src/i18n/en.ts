@@ -931,4 +931,5 @@ export const EN = {
   "ค่ากลาง": "shop default",
   "{0} แถว เปลี่ยน {1} รายการ": "{0} rows, {1} changed",
   "ปิดนับสต็อก": "Tracking off",
+  "ยังไม่เปิดนับสต็อก": "Stock is not tracked",
 } as const;

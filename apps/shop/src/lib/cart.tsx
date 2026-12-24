@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useContext, useEffect, useMemo, useReducer, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useReducer, type ReactNode } from "react";
 import type { Lang } from "../i18n";
 import { useLang } from "../i18n/context";
 import { api } from "./client-api";
@@ -9,7 +9,7 @@ export type CartLine = {
   slug: string;
   productName: string;
   variantLabel: string;
-  /** For display only. The server prices the order from the catalog. */
+  /** The price when it was added, brought up to date by refreshPrices(). The server prices the order itself. */
   unitPriceSatang: number;
   quantity: number;
   /** Product photo for the cart page. Older saved carts do not have one. */
@@ -18,12 +18,15 @@ export type CartLine = {
   lang?: Lang;
 };
 
-type State = { lines: CartLine[]; ready: boolean };
+/** A price that moved since the item was added, for telling the customer. */
+export type PriceChange = { sku: string; name: string; from: number; to: number };
+type State = { lines: CartLine[]; ready: boolean; changes: PriceChange[] };
 type Action =
   | { type: "load"; lines: CartLine[] }
   | { type: "add"; line: CartLine }
   | { type: "setQty"; sku: string; quantity: number }
   | { type: "rename"; names: Record<string, { productName: string; variantLabel: string }>; lang: Lang }
+  | { type: "reprice"; prices: Record<string, number> }
   | { type: "clear" };
 
 const KEY = "maehai.cart.v1";
@@ -32,7 +35,7 @@ const MAX_QTY = 99;
 function reducer(s: State, a: Action): State {
   switch (a.type) {
     case "load":
-      return { lines: a.lines, ready: true };
+      return { ...s, lines: a.lines, ready: true };
     case "add": {
       const found = s.lines.find((l) => l.sku === a.line.sku);
       const lines = found
@@ -44,8 +47,15 @@ function reducer(s: State, a: Action): State {
       return { ...s, lines: s.lines.flatMap((l) => (l.sku !== a.sku ? [l] : a.quantity <= 0 ? [] : [{ ...l, quantity: Math.min(MAX_QTY, a.quantity) }])) };
     case "rename":
       return { ...s, lines: s.lines.map((l) => (a.names[l.sku] ? { ...l, ...a.names[l.sku], lang: a.lang } : l)) };
+    case "reprice": {
+      const moved = s.lines.filter((l) => a.prices[l.sku] !== undefined && a.prices[l.sku] !== l.unitPriceSatang);
+      if (!moved.length) return s;
+      const news = moved.map((l) => ({ sku: l.sku, name: `${l.productName} (${l.variantLabel})`, from: l.unitPriceSatang, to: a.prices[l.sku]! }));
+      return { ...s, lines: s.lines.map((l) => ({ ...l, unitPriceSatang: a.prices[l.sku] ?? l.unitPriceSatang })),
+        changes: [...s.changes.filter((c) => !news.some((n) => n.sku === c.sku)), ...news] };
+    }
     case "clear":
-      return { ...s, lines: [] };
+      return { ...s, lines: [], changes: [] };
   }
 }
 
@@ -57,12 +67,15 @@ type CartCtx = {
   add: (line: CartLine) => void;
   setQty: (sku: string, quantity: number) => void;
   clear: () => void;
+  /** Prices that moved while the items were in the cart. Empty until refreshPrices() finds one. */
+  changes: PriceChange[];
+  refreshPrices: () => Promise<void>;
 };
 
 const Ctx = createContext<CartCtx | null>(null);
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, { lines: [], ready: false });
+  const [state, dispatch] = useReducer(reducer, { lines: [], ready: false, changes: [] });
 
   useEffect(() => {
     try {
@@ -98,6 +111,14 @@ export function CartProvider({ children }: { children: ReactNode }) {
     return () => { gone = true; };
   }, [stale, lang]);
 
+  const slugs = [...new Set(state.lines.map((l) => l.slug))].sort().join(",");
+  const refreshPrices = useCallback(async () => {
+    if (!slugs) return;
+    const found = await Promise.all(slugs.split(",").map((slug) => api.GET("/api/catalog/products/{slug}", { params: { path: { slug } } }).catch(() => null)));
+    // An item that could not be loaded keeps its price: the server checks the total again when the order is placed.
+    dispatch({ type: "reprice", prices: Object.fromEntries(found.flatMap((r) => r?.data?.variants ?? []).map((v) => [v.sku, v.price_satang])) });
+  }, [slugs]);
+
   const value = useMemo<CartCtx>(
     () => ({
       lines: state.lines,
@@ -107,8 +128,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
       add: (line) => dispatch({ type: "add", line }),
       setQty: (sku, quantity) => dispatch({ type: "setQty", sku, quantity }),
       clear: () => dispatch({ type: "clear" }),
+      changes: state.changes,
+      refreshPrices,
     }),
-    [state],
+    [state, refreshPrices],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

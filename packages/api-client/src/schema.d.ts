@@ -3163,6 +3163,8 @@ export interface components {
              * @default
              */
             coupon_code: string;
+            /** Expected Goods Satang */
+            expected_goods_satang?: number | null;
             /**
              * Accepted Terms
              * @default false

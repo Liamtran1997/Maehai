@@ -153,7 +153,9 @@ def test_automatic_verifier_rejects(client, order, settings):
     assert Order.objects.get(number=order["number"]).status == "waiting_payment"
 
 
-def test_full_happy_path_to_done(client, staff_client, order):
+def test_full_happy_path_to_done(client, staff_client, place):
+    order = place(shipping_method="cargo-ubon").json()
+    staff_client.post(f"/api/admin/orders/{order['number']}/fee", {"fee_satang": 12000}, content_type=JSON)
     charge(client, order)
     staff_client.post(f"/api/admin/payments/{upload(client, order).json()['id']}/confirm")
     st = lambda s, **kw: staff_client.post(f"/api/admin/orders/{order['number']}/status", {"status": s, **kw}, content_type=JSON)

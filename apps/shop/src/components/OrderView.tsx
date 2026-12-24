@@ -52,12 +52,15 @@ export function OrderView({ number, token }: { number: string; token: string }) 
   }
   if (!order) return <section className="sec sec--narrow"><p className="ink-muted" aria-live="polite">{netError ? t.retrying : t.loading}</p></section>;
 
+  // Money sent, slip not checked yet: "waiting for payment" would make people pay twice.
+  const checking = order.status === OrderStatus.WAITING_PAYMENT && order.payment?.status === PaymentStatus.SLIP_SUBMITTED;
+
   return (
     <section className="sec sec--tight order-grid" style={{ gap: 20 }}>
       <div className="order-main">
       <div className="panel">
-        <div className="rowline"><span className="mh-code">{order.number}</span><StatusPill status={ORDER_PILL[order.status]} label={t.status[ORDER_PILL[order.status]]} /></div>
-        <p className="sm ink-muted">{label("OrderStatus", order.status, lang)} · {t.date(formatDate(order.requested_date, lang))} · {order.shipping_method.name}</p>
+        <div className="rowline"><span className="mh-code">{order.number}</span><StatusPill status={ORDER_PILL[order.status]} label={checking ? t.checkingSlip : t.status[ORDER_PILL[order.status]]} /></div>
+        <p className="sm ink-muted">{checking ? t.checkingSlip : label("OrderStatus", order.status, lang)} · {t.date(formatDate(order.requested_date, lang))} · {order.shipping_method.name}</p>
       </div>
 
       {order.status === OrderStatus.PENDING_QUOTE && (

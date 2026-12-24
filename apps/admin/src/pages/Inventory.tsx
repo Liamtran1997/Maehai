@@ -1,8 +1,9 @@
 import { Perm } from "@maehai/api-client";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useEffect, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { WASTE_KINDS } from "../lib/options";
+import { Drawer } from "../components/Drawer";
 import { Options } from "../components/Options";
 import { BusyButton } from "../components/BusyButton";
 import { KEY, STOCK_KEYS, useRefresh } from "../lib/queries";
@@ -88,7 +89,26 @@ export function Inventory() {
     mutationFn: async () => unwrap(await api.POST("/api/admin/inventory/sold-out", { body: { branch: branchCode, sku: sku!, note: "" } })),
     onSuccess: refresh,
   });
+  const open = (code: string) => { setSku(code); setImporting(false); save.reset(); saveLimits.reset(); soldOut.reset(); };
   const onSubmit = (e: FormEvent) => { e.preventDefault(); if (mode === "limits") saveLimits.mutate(); else save.mutate(); };
+
+  const history = (
+    <section className="apanel">
+            <h2>{t("ประวัติ")}{row ? ` ${row.variant_label}` : t("ล่าสุด")}</h2>
+            {moves.data?.length === 0 && <p className="ink-muted">{t("ยังไม่มีการเคลื่อนไหว")}</p>}
+            <ol className="tl">
+              {moves.data?.map((m, i) => (
+                <li key={i} className="done">
+                  <span className="pt" />
+                  <div>
+                    <h3><span className={m.delta < 0 ? "" : "bold"}>{m.delta > 0 ? "+" : ""}{m.delta}</span> · {label("StockReason", m.reason)}{m.waste_kind && ` (${label("WasteKind", m.waste_kind)})`}{!row && ` · ${m.product_name} (${m.variant_label})`}</h3>
+                    <p className="xs ink-muted">{branches.data?.find((b) => b.code === m.branch)?.name} {t("· เหลือ")} {m.on_hand_after} · {showDate(m.created_at)} · {m.actor}{m.note ? ` · ${label("StockNote", m.note)}` : ""}{m.order_number && <> · <Link to={`/orders/${m.order_number}`}>{m.order_number}</Link></>}</p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+  );
 
   return (
     <>
@@ -121,7 +141,8 @@ export function Inventory() {
       )}
 
       <div className="cols cols--2-1 stock-cols" style={{ alignItems: "start" }}>
-        <div className="mh-tablewrap">
+        <div>
+        <div className="mh-tablewrap stock-table">
           <table className="mh-table">
             <thead>
               <tr><th>{t("สินค้า")}</th>{branches.data?.map((b) => <th key={b.code} className="r">{b.name}<br /><span className="xs ink-muted" style={{ fontWeight: 400 }}>{t("ว่าง / มีอยู่ (จอง)")}</span></th>)}<th className="r">{t("กำลังส่ง")}</th><th><span style={{ position: "absolute", left: -9999 }}>{t("จัดการ")}</span></th></tr>
@@ -141,7 +162,7 @@ export function Inventory() {
                     <button className="mh-btn mh-btn--secondary mh-btn--sm" aria-haspopup="menu" aria-expanded={menu === r.sku} aria-label={t("จัดการ {0} {1}", r.product_name, r.variant_label)} onClick={() => setMenu(menu === r.sku ? null : r.sku)}>{t("จัดการ ▾")}</button>
                     {menu === r.sku && (
                       <div role="menu" style={{ position: "absolute", right: 0, top: 40, zIndex: 3, minWidth: 200, padding: 6, background: "var(--surface-200)", border: "1px solid var(--line)", borderRadius: 12, boxShadow: "var(--shadow-pop)", display: "flex", flexDirection: "column" }}>
-                        <button role="menuitem" type="button" className="mh-btn mh-btn--secondary mh-btn--sm" style={{ justifyContent: "flex-start", border: 0 }} onClick={() => { setMenu(null); setSku(r.sku); setImporting(false); save.reset(); saveLimits.reset(); soldOut.reset(); }}>{canAdjust ? t("ปรับสต็อก") : t("ดูประวัติ")}</button>
+                        <button role="menuitem" type="button" className="mh-btn mh-btn--secondary mh-btn--sm" style={{ justifyContent: "flex-start", border: 0 }} onClick={() => { setMenu(null); open(r.sku); }}>{canAdjust ? t("ปรับสต็อก") : t("ดูประวัติ")}</button>
                         {canAdjust && (r.track_stock ? canApprove : true) && (
                           <button role="menuitem" type="button" className="mh-btn mh-btn--secondary mh-btn--sm" style={{ justifyContent: "flex-start", border: 0 }} disabled={track.isPending} onClick={() => { setMenu(null); track.mutate({ sku: r.sku, track: !r.track_stock }); }}>{r.track_stock ? t("ปิดการนับสต็อก") : t("เปิดการนับสต็อก")}</button>
                         )}
@@ -155,11 +176,44 @@ export function Inventory() {
             </tbody>
           </table>
         </div>
+        <p className="stock-cards xs ink-muted" style={{ textAlign: "right", margin: "0 16px 6px" }}>{t("ว่าง / มีอยู่ (จอง)")}</p>
+        <ul className="stock-cards" aria-label={t("สต็อกในแต่ละสาขา")}>
+          {visible.map((r) => (
+            <li key={r.sku} className="stock-card">
+              <div><b>{r.product_name}</b> ({r.variant_label}){r.is_hidden && <span className="mh-status mh-status--cancel" data-glyph="○" style={{ marginLeft: 8, fontSize: 12 }}>{t("ซ่อนอยู่")}</span>}</div>
+              {r.track_stock ? (
+                <dl>
+                  {r.levels.map((l) => (
+                    <Fragment key={l.branch}>
+                      <dt>{branches.data?.find((b) => b.code === l.branch)?.name ?? l.branch}</dt>
+                      <dd><span className={l.available <= l.low_stock_line ? "stock-low" : "bold"}>{l.available}</span> <span className="xs ink-muted">/ {l.on_hand}{l.reserved > 0 && ` (${l.reserved})`}</span>{l.online_quota != null && <><br /><span className="xs ink-muted">{t("ออนไลน์วันนี้")} {l.online_sold_today}/{l.online_quota}</span></>}</dd>
+                    </Fragment>
+                  ))}
+                  {r.in_transit > 0 && <><dt>{t("กำลังส่ง")}</dt><dd><b>{r.in_transit}</b></dd></>}
+                </dl>
+              ) : <span className="sm ink-muted">{t("ยังไม่เปิดนับสต็อก")}</span>}
+              {canAdjust && (
+                <div className="mh-row" style={{ gap: 8 }}>
+                  <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" aria-label={t("จัดการ {0} {1}", r.product_name, r.variant_label)} onClick={() => open(r.sku)}>{t("ปรับสต็อก")}</button>
+                  {(!r.track_stock || canApprove) && <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" disabled={track.isPending} onClick={() => track.mutate({ sku: r.sku, track: !r.track_stock })}>{r.track_stock ? t("ปิดการนับสต็อก") : t("เปิดการนับสต็อก")}</button>}
+                </div>
+              )}
+            </li>
+          ))}
+          {stock.data && visible.length === 0 && <li className="stock-card ink-muted">{stock.data.length === 0 ? t("ไม่พบสินค้า") : t("ไม่มีสินค้าที่ใกล้หมด")}</li>}
+        </ul>
+        </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
-          {importing && canApprove ? <ImportPanel onClose={() => setImporting(false)} onDone={refresh} /> : row && canAdjust ? (
-            <form className="apanel" onSubmit={onSubmit}>
-              <div className="apanel-head"><h2>{row.product_name} ({row.variant_label})</h2><button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setSku(null)}>{t("ปิด")}</button></div>
+          <div className="apanel"><p className="ink-muted">{t("เลือก “ปรับสต็อก” ที่สินค้าในตารางเพื่อตัดของเสีย นับรายการนั้น หรือตั้งโควตาออนไลน์")}</p></div>
+          {!row && history}
+        </div>
+      </div>
+
+      {importing && canApprove && <Drawer title={t("นำเข้าสต็อกจากไฟล์ CSV")} onClose={() => setImporting(false)}><ImportPanel onDone={refresh} /></Drawer>}
+      {!importing && row && canAdjust && (
+        <Drawer key={row.sku} title={`${row.product_name} (${row.variant_label})`} onClose={() => setSku(null)}>
+          <form className="apanel" onSubmit={onSubmit}>
               {!row.track_stock && <div className="notice notice--info"><p>{t("สินค้านี้ยังไม่เปิดนับสต็อก ลูกค้าสั่งได้ไม่จำกัด กรอกจำนวนแล้วกด “เปิด” ในตารางเพื่อเริ่มตัดสต็อก")}</p></div>}
               <div className="seg" role="group" aria-label={t("ประเภทการปรับ")}>
                 <button type="button" aria-pressed={mode === "adjust"} onClick={() => setMode("adjust")}>{t("ตัดของเสีย")}</button>
@@ -207,25 +261,9 @@ export function Inventory() {
                 </>
               )}
             </form>
-          ) : <div className="apanel"><p className="ink-muted">{t("เลือก “ปรับสต็อก” ที่สินค้าในตารางเพื่อตัดของเสีย นับรายการนั้น หรือตั้งโควตาออนไลน์")}</p></div>}
-
-          <section className="apanel">
-            <h2>{t("ประวัติ")}{row ? ` ${row.variant_label}` : t("ล่าสุด")}</h2>
-            {moves.data?.length === 0 && <p className="ink-muted">{t("ยังไม่มีการเคลื่อนไหว")}</p>}
-            <ol className="tl">
-              {moves.data?.map((m, i) => (
-                <li key={i} className="done">
-                  <span className="pt" />
-                  <div>
-                    <h3><span className={m.delta < 0 ? "" : "bold"}>{m.delta > 0 ? "+" : ""}{m.delta}</span> · {label("StockReason", m.reason)}{m.waste_kind && ` (${label("WasteKind", m.waste_kind)})`}{!row && ` · ${m.product_name} (${m.variant_label})`}</h3>
-                    <p className="xs ink-muted">{branches.data?.find((b) => b.code === m.branch)?.name} {t("· เหลือ")} {m.on_hand_after} · {showDate(m.created_at)} · {m.actor}{m.note ? ` · ${label("StockNote", m.note)}` : ""}{m.order_number && <> · <Link to={`/orders/${m.order_number}`}>{m.order_number}</Link></>}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </section>
-        </div>
-      </div>
+          {history}
+        </Drawer>
+      )}
     </>
   );
 }

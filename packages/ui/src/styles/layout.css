@@ -325,3 +325,22 @@ a { color: var(--leaf); }
   .appbar-logout__t { display: none; }
   .appbar-logout__ic { display: block; }
 }
+
+/* ---------- Drawer: edit one thing without leaving the list (admin) ---------- */
+.drawer { position: fixed; inset: 0 0 0 auto; width: min(480px, 100vw); max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: var(--surface-200); color: var(--ink); box-shadow: var(--shadow-pop); }
+.drawer::backdrop { background: rgba(35, 30, 23, .45); }
+.drawer__in { display: flex; flex-direction: column; gap: 16px; min-height: 100%; padding: 0 20px 24px; }
+.drawer__in > .apanel { padding: 0; border: 0; border-radius: 0; background: none; }
+.drawer__head { position: sticky; top: 0; z-index: 1; flex-wrap: nowrap; margin-inline: -20px; padding: 16px 20px; background: var(--surface-200); border-bottom: 1px solid var(--line); }
+.drawer__head h2 { font: 600 18px/1.6 var(--font-sans); }
+
+/* Stock on phones: one card per size, with its buttons in reach instead of at the far end of a wide table. */
+.stock-cards { display: none; }
+@media (max-width: 899px) {
+  .stock-table { display: none; }
+  .stock-cards { display: flex; flex-direction: column; gap: 10px; list-style: none; margin: 0; padding: 0; }
+  .stock-card { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; background: var(--surface-200); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+  .stock-card dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; margin: 0; font-size: 14px; }
+  .stock-card dt { color: var(--ink-muted); }
+  .stock-card dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+}

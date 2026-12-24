@@ -60,7 +60,7 @@ export function AddToCart({ slug, productName, variants, imageUrl }: { slug: str
       </div>
       {low && <p className="sm" style={{ color: "var(--warning)" }} role="status">{t.left(v.available!)}</p>}
       <div className="buyrow">
-        <Stepper value={qty} onChange={(n) => setQty(Math.max(1, Math.min(max, n)))} />
+        <Stepper value={qty} onChange={(n) => { setQty(Math.max(1, Math.min(max, n))); setAdded(false); }} />
         <button className="mh-btn mh-btn--accent" type="button" disabled={soldOut(v)} onClick={addToCart}>
           <svg className="ic ic--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.5 11h10L20 7H6.5" /><circle cx="9" cy="19" r="1.5" /><circle cx="17" cy="19" r="1.5" /></svg>
           {t.add} · {total}
@@ -80,7 +80,9 @@ export function AddToCart({ slug, productName, variants, imageUrl }: { slug: str
       </div>
       {/* Phone: the buy button stays at the bottom edge while the customer reads the rest of the page. */}
       <div className="buybar">
-        <span className="tot"><small>{t.total(qty, v.label)}</small><b>{total}</b></span>
+        {added
+          ? <a className="tot tot--added" href={to(lang, "/cart")}><b>✓ {t.addedShort}</b><small>{t.viewCart}</small></a>
+          : <span className="tot"><small>{t.total(qty, v.label)}</small><b>{total}</b></span>}
         <button className="mh-btn mh-btn--accent" type="button" disabled={soldOut(v)} onClick={addToCart}>{t.add}</button>
       </div>
     </div>

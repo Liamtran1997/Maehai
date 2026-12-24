@@ -448,6 +448,8 @@ export type MessageCode =
   | "MONEY_STATUS"
   | "FEE_LOCKED"
   | "FEE_WAIVED"
+  | "PRICE_CHANGED"
+  | "PICKUP_NOT_SHIPPED"
   | "CHECK_SLIP_FIRST"
   | "NOT_PAYABLE"
   | "PROMPTPAY_NOT_SET"

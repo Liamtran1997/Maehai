@@ -38,6 +38,10 @@ def _admin_url(order) -> str:
     return f"{settings.ADMIN_URL}/orders/{order.number}"
 
 
+def _slip_url(doc) -> str:
+    return f"{settings.ADMIN_URL}/warehouse/documents/{doc.number}"
+
+
 def staff_new_order(order) -> str:
     action = "ต้องแจ้งค่าจัดส่ง" if order.shipping_fee_satang is None else "รอลูกค้าชำระเงิน"
     return (f"คำสั่งซื้อใหม่ {order.number}\n{order.customer_name} · {order.shipping_method.name}\n"
@@ -50,7 +54,7 @@ def staff_slip(order, amount_satang: int) -> str:
 
 def staff_low_stock(variant, branch, available: int) -> str:
     what = "หมดแล้ว" if available <= 0 else f"เหลือ {available}"
-    return f"สต็อกใกล้หมด {branch.name}\n{variant} {what}\nเติมสต็อกที่: {settings.ADMIN_URL}/inventory"
+    return f"สต็อกใกล้หมด {branch.name}\n{variant} {what}\nเติมสต็อกที่: {settings.ADMIN_URL}/warehouse?tab=stock"
 
 
 def customer_fee_quoted(order) -> str:
@@ -105,20 +109,20 @@ def _items_summary(doc, limit: int = 4) -> str:
 def staff_transfer_sent(doc) -> str:
     vehicle = f" · รถ {doc.vehicle}" if doc.vehicle else ""
     return (f"มีของส่งมาถึง {doc.to_branch.name}\nใบส่ง {doc.number}{vehicle}\n{_items_summary(doc)}\n"
-            f"กรุณาตรวจรับในระบบ: {settings.ADMIN_URL}/inventory")
+            f"กรุณาตรวจรับในระบบ: {_slip_url(doc)}")
 
 
 def staff_transfer_discrepancy(doc, return_doc) -> str:
     back = f"\nของที่ไม่รับกลับคลังกลาง: ใบคืน {return_doc.number}" if return_doc else ""
     return (f"การรับของไม่ครบ {doc.number} ({doc.to_branch.name})\n"
-            f"สถานะ: {RECEIVED.get(doc.status, doc.status)}{back}\nดูรายละเอียด: {settings.ADMIN_URL}/inventory")
+            f"สถานะ: {RECEIVED.get(doc.status, doc.status)}{back}\nดูรายละเอียด: {_slip_url(doc)}")
 
 
 def staff_return_sent(doc) -> str:
     return (f"มีของส่งคืนคลังกลาง {doc.number} จาก {doc.from_branch.name}\n{_items_summary(doc)}\n"
-            f"กรุณารับในระบบ: {settings.ADMIN_URL}/inventory")
+            f"กรุณารับในระบบ: {_slip_url(doc)}")
 
 
 def staff_stock_overdue(doc) -> str:
     return (f"ใบ {doc.number} ยังไม่ได้รับยืนยันเกิน 24 ชั่วโมง\n"
-            f"{doc.from_branch.name} → {doc.to_branch.name}\nตรวจสอบ: {settings.ADMIN_URL}/inventory")
+            f"{doc.from_branch.name} → {doc.to_branch.name}\nตรวจสอบ: {_slip_url(doc)}")

@@ -1,6 +1,6 @@
 # Spec: Mã giảm giá (coupon) cho cả đơn
 
-Trạng thái: đã triển khai. Cập nhật: 12/10/2026.
+Trạng thái: đã triển khai. Cập nhật: 24/12/2026.
 Khác với **khuyến mãi** (giảm giá từng sản phẩm, tự áp dụng, xem `product-management.md`): mã giảm giá là **khách tự nhập** ở trang thanh toán và giảm trên **cả đơn**.
 
 ## 1. Cấu hình (nhân viên, trang "โค้ดส่วนลด")
@@ -55,6 +55,8 @@ Mã không tồn tại, bị tắt, chưa bắt đầu và đã hết hạn đ�
 - Ô "มีโค้ดส่วนลดไหม" và nút "ใช้โค้ด". Bấm Enter cũng được.
 - Mã hợp lệ: hiện tên mã, số tiền giảm, và tổng tiền hàng mới. Có nút "เอาออก".
 - Đổi giỏ hàng thì mã tự bị bỏ và khách phải áp lại, để số tiền luôn khớp.
+- Khách gõ mã mà chưa bấm "ใช้โค้ด" rồi đặt hàng: hệ thống tự áp mã. Mã không dùng được thì dừng lại và báo, không tạo đơn giá đủ.
+- Shop gửi kèm tổng tiền hàng khách đang thấy (sau mã giảm). Khác với giá thật thì API từ chối bằng `PRICE_CHANGED`, shop hiện giá mới để khách xác nhận lại.
 - Khi đặt đơn, server **tính lại từ đầu** và quyết định cuối cùng; số hiển thị chỉ là xem trước. Nếu mã không còn hợp lệ (hết lượt trong lúc khách điền form), đơn bị từ chối kèm lý do và **không** tạo đơn, không giữ hàng.
 - Trang đơn hàng hiện dòng "โค้ด XXXX −฿..".
 

@@ -26,16 +26,18 @@ const th = {
   stepper: { less: "ลดจำนวน", more: "เพิ่มจำนวน" },
   notice: "ประกาศ", play: "เล่นต่อ", pause: "หยุดชั่วคราว",
   buy: {
+    addedShort: "เพิ่มแล้ว",
     perSize: (size: string) => `ขนาด${size}`, size: "ขนาด", grams: "ก.", left: (n: number) => `เหลือ ${n} ชิ้น`, add: "เพิ่มลงตะกร้า",
     soldOutSize: (size: string) => `ขนาด${size}หมดชั่วคราว`, tellMe: "ให้ร้านแจ้งทาง LINE เมื่อมีของ",
     added: (name: string, size: string, n: number) => `เพิ่ม ${name} (${size}) × ${n} ลงตะกร้าแล้ว`, viewCart: "ดูตะกร้า",
     total: (n: number, size: string) => `รวม ${n} · ขนาด${size}`,
   },
   cartPage: {
-    title: "ตะกร้าสินค้า", empty: "ยังไม่มีสินค้าในตะกร้า", choose: "เลือกสินค้า", summary: "สรุปตะกร้า", goods: "ยอดสินค้า",
+    title: "ตะกร้าสินค้า", priceChanged: "ราคาเปลี่ยนตั้งแต่คุณหยิบใส่ตะกร้า", empty: "ยังไม่มีสินค้าในตะกร้า", choose: "เลือกสินค้า", summary: "สรุปตะกร้า", goods: "ยอดสินค้า",
     note: "ค่าจัดส่งร้านจะแจ้งหลังรับคำสั่งซื้อ (รับที่ร้านไม่มีค่าจัดส่ง) ราคาสุดท้ายคิดจากร้านอีกครั้งตอนยืนยัน", checkout: "ไปหน้าสั่งซื้อ",
   },
   checkout: {
+    couponStop: "ใช้โค้ดส่วนลดไม่ได้ แก้โค้ด หรือลบออกจากช่องเพื่อสั่งซื้อโดยไม่ใช้โค้ด",
     title: "สั่งซื้อ", empty: "ตะกร้าว่างอยู่", steps: "ขั้นตอนการสั่งซื้อ", stepDelivery: "จัดส่ง", stepPay: "ชำระเงิน",
     loadError: "โหลดข้อมูลการจัดส่งไม่ได้ ลองรีเฟรชหน้านี้ หรือสั่งทาง LINE @maehai", noShop: "เชื่อมต่อร้านไม่ได้ ลองใหม่อีกครั้ง",
     method: "วิธีรับสินค้า", feeLater: "ร้านแจ้งค่าจัดส่งภายหลัง", noFee: "ไม่มีค่าจัดส่ง",
@@ -52,6 +54,7 @@ const th = {
     searching: "กำลังค้นหา…", search: "ค้นหา", help: "หาเลขที่สั่งซื้อไม่เจอ ถามร้านทาง LINE @maehai หรือโทร 081-878-5474",
   },
   order: {
+    checkingSlip: "ได้รับสลิปแล้ว รอตรวจ",
     title: "คำสั่งซื้อของคุณ", missing: "ไม่พบคำสั่งซื้อนี้ ลิงก์อาจไม่ถูกต้อง ลอง", missingLink: "ค้นหาด้วยเลขที่และเบอร์โทร",
     retrying: "เชื่อมต่อไม่ได้ กำลังลองใหม่…", loading: "กำลังโหลด…", date: (d: string) => `นัดรับ ${d}`,
     status: { waiting: "รอชำระเงิน", paid: "ชำระแล้ว", packing: "กำลังจัดเตรียม", shipped: "จัดส่งแล้ว", done: "สำเร็จ", cancelled: "ยกเลิก" },
@@ -101,16 +104,18 @@ const en: Ui = {
   stepper: { less: "Decrease quantity", more: "Increase quantity" },
   notice: "Notice", play: "Play", pause: "Pause",
   buy: {
+    addedShort: "Added",
     perSize: (size) => size, size: "Size", grams: "g", left: (n) => `${n} left`, add: "Add to cart",
     soldOutSize: (size) => `${size} is sold out for now.`, tellMe: "Tell me on LINE when it is back",
     added: (name, size, n) => `Added ${name} (${size}) × ${n} to your cart.`, viewCart: "View cart",
     total: (n, size) => `${n} × ${size}`,
   },
   cartPage: {
-    title: "Your cart", empty: "Your cart is empty", choose: "Browse products", summary: "Summary", goods: "Subtotal",
+    title: "Your cart", priceChanged: "Prices have changed since you added these", empty: "Your cart is empty", choose: "Browse products", summary: "Summary", goods: "Subtotal",
     note: "The shop confirms the delivery fee after receiving your order (pickup is free). The final price is checked again when you confirm.", checkout: "Go to checkout",
   },
   checkout: {
+    couponStop: "The discount code cannot be used. Correct it, or clear the box to order without it",
     title: "Checkout", empty: "Your cart is empty", steps: "Order steps", stepDelivery: "Delivery", stepPay: "Payment",
     loadError: "Delivery options could not be loaded. Refresh this page, or order on LINE @maehai", noShop: "Could not reach the shop. Please try again",
     method: "Delivery or pickup", feeLater: "The shop confirms the fee later", noFee: "No delivery fee",
@@ -128,6 +133,7 @@ const en: Ui = {
     searching: "Searching…", search: "Search", help: "Lost your order number? Ask us on LINE @maehai or call 081-878-5474",
   },
   order: {
+    checkingSlip: "Checking your payment",
     title: "Your order", missing: "We could not find this order. The link may be wrong. Try", missingLink: "searching by order number and phone",
     retrying: "Could not connect. Trying again…", loading: "Loading…", date: (d) => `For ${d}`,
     status: { waiting: "Waiting for payment", paid: "Paid", packing: "Being prepared", shipped: "Shipped", done: "Completed", cancelled: "Cancelled" },

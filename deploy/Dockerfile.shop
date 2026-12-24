@@ -31,6 +31,8 @@ WORKDIR /app
 RUN addgroup -S app && adduser -S app -G app
 COPY --from=build --chown=app:app /repo/apps/shop/.next/standalone ./
 COPY --from=build --chown=app:app /repo/apps/shop/.next/static ./apps/shop/.next/static
+# The standalone server does not include public/ (the logo) by itself.
+COPY --from=build --chown=app:app /repo/apps/shop/public ./apps/shop/public
 USER app
 EXPOSE 3000
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=5 \

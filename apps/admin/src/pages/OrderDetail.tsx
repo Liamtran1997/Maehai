@@ -56,6 +56,8 @@ export function OrderDetail() {
   const p = o.payment;
   // Picking up in a shop has no delivery fee to quote, so the form is only for the other ways of receiving.
   const quoteOpen = can(Perm.ORDERS_QUOTE) && o.shipping_method.kind !== ShippingKind.PICKUP && (o.status === OrderStatus.PENDING_QUOTE || o.status === OrderStatus.WAITING_PAYMENT);
+  // Goods collected at the shop are handed over, never given to a carrier.
+  const nextSteps = can(Perm.ORDERS_FULFIL) ? (NEXT_STATUS[o.status] ?? []).filter((n) => !(n.to === OrderStatus.SHIPPED && o.shipping_method.kind === ShippingKind.PICKUP)) : [];
   const mayCancel = STILL_HERE.has(o.status) && can(o.status === OrderStatus.PAID || o.status === OrderStatus.PACKING ? Perm.ORDERS_CANCEL_PAID : Perm.ORDERS_CANCEL);
   const feeSatang = bahtToSatang(feeText);
   const mutationError = fee.error ?? status.error ?? confirmPay.error ?? rejectPay.error ?? moveBranch.error;
@@ -155,13 +157,13 @@ export function OrderDetail() {
 
           <section className="apanel od-actions">
             <h2>{t("ดำเนินการ")}</h2>
-            {(can(Perm.ORDERS_FULFIL) ? NEXT_STATUS[o.status] ?? [] : []).map((n) => (
+            {nextSteps.map((n) => (
               <div key={n.to} className="mh-field">
                 {n.askTracking && (<><label className="mh-label" htmlFor="trk">{t("เลขใบฝากส่ง / เลขพัสดุ (ถ้ามี)")}</label><input className="mh-input" id="trk" value={tracking} onChange={(e) => setTracking(e.target.value)} maxLength={60} /></>)}
                 <button className="mh-btn mh-btn--primary" disabled={status.isPending} onClick={() => status.mutate({ to: n.to, tracking: n.askTracking ? tracking : undefined })}>{n.label}</button>
               </div>
             ))}
-            {!(can(Perm.ORDERS_FULFIL) && NEXT_STATUS[o.status]?.length) && !mayCancel && <p className="ink-muted">{STILL_HERE.has(o.status) || NEXT_STATUS[o.status]?.length ? t("ไม่มีการดำเนินการที่ตำแหน่งของคุณทำได้ในขั้นตอนนี้") : t("คำสั่งซื้อนี้ปิดแล้ว")}</p>}
+            {!nextSteps.length && !mayCancel && <p className="ink-muted">{STILL_HERE.has(o.status) || NEXT_STATUS[o.status]?.length ? t("ไม่มีการดำเนินการที่ตำแหน่งของคุณทำได้ในขั้นตอนนี้") : t("คำสั่งซื้อนี้ปิดแล้ว")}</p>}
             {o.tracking_ref && <p className="sm">{t("เลขพัสดุ:")} <span className="mh-code">{o.tracking_ref}</span></p>}
             {mayCancel && (confirmCancel ? (
               <div className="notice notice--warn" role="alert" style={{ flexDirection: "column" }}>

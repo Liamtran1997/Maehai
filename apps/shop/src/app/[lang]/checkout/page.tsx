@@ -1,9 +1,10 @@
 "use client";
-import { discountText } from "@maehai/api-client";
+import { asNotice, discountText } from "@maehai/api-client";
 import { formatTHB } from "@maehai/ui";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { TrackOnMount } from "../../../components/Analytics";
 import { orderAttribution } from "../../../lib/analytics";
+import { PriceChanges } from "../../../components/PriceChanges";
 import { ShopHeader } from "../../../components/ShopHeader";
 import { api, errorText, type ShippingMethod } from "../../../lib/client-api";
 import { useCart } from "../../../lib/cart";
@@ -12,6 +13,7 @@ import { useLang } from "../../../i18n/context";
 import { ui } from "../../../i18n/ui";
 
 const ORDERS_KEY = "maehai.orders.v1";
+type AppliedCoupon = { code: string; label: string; discount: number; goodsTotal: number; shippingWaived: boolean };
 
 export default function CheckoutPage() {
   const cart = useCart();
@@ -26,10 +28,11 @@ export default function CheckoutPage() {
   const [busy, setBusy] = useState(false);
   const [terms, setTerms] = useState(false);
   const [couponInput, setCouponInput] = useState("");
-  const [coupon, setCoupon] = useState<{ code: string; label: string; discount: number; goodsTotal: number; shippingWaived: boolean } | null>(null);
+  const [coupon, setCoupon] = useState<AppliedCoupon | null>(null);
   const [couponError, setCouponError] = useState<string | null>(null);
   const [couponBusy, setCouponBusy] = useState(false);
   const phoneRef = useRef<HTMLInputElement>(null);
+  const couponRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     (async () => {
@@ -46,19 +49,24 @@ export default function CheckoutPage() {
   }, []);
 
   const chosen = methods.find((m) => m.code === method);
-  const cartKey = cart.lines.map((l) => `${l.sku}:${l.quantity}`).join(",");
+  const cartKey = cart.lines.map((l) => `${l.sku}:${l.quantity}:${l.unitPriceSatang}`).join(",");
   useEffect(() => { setCoupon(null); }, [cartKey, method]);   // a code is checked again when the cart or delivery changes
 
-  async function applyCoupon() {
+  async function applyCoupon(): Promise<AppliedCoupon | null> {
     const code = couponInput.trim();
-    if (!code) return;
+    if (!code) return null;
     setCouponBusy(true); setCouponError(null);
     const res = await api.POST("/api/coupons/validate", {
       body: { code, items: cart.lines.map((l) => ({ sku: l.sku, quantity: l.quantity })), phone: phoneRef.current?.value ?? "", shipping_method: method },
     }).catch(() => null);
     setCouponBusy(false);
-    if (res?.data) setCoupon({ code: res.data.code, label: discountText(res.data.discount, lang), discount: res.data.discount_satang, goodsTotal: res.data.goods_total_satang, shippingWaived: res.data.shipping_waived });
-    else { setCoupon(null); setCouponError(res ? errorText(res.error) : u.netError); }
+    if (!res?.data) {
+      setCoupon(null); setCouponError(res ? errorText(res.error) : u.netError);
+      return null;
+    }
+    const applied = { code: res.data.code, label: discountText(res.data.discount, lang), discount: res.data.discount_satang, goodsTotal: res.data.goods_total_satang, shippingWaived: res.data.shipping_waived };
+    setCoupon(applied);
+    return applied;
   }
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
@@ -67,17 +75,28 @@ export default function CheckoutPage() {
     const f = new FormData(e.currentTarget);
     const str = (k: string) => String(f.get(k) ?? "").trim();
     setBusy(true);
+    // A code that was typed but not applied counts too. If it cannot be used, stop: nobody should pay full price by surprise.
+    let code = coupon;
+    if (!code && couponInput.trim()) {
+      code = await applyCoupon();
+      if (!code) {
+        setBusy(false); setError(t.couponStop);
+        couponRef.current?.focus();
+        return;
+      }
+    }
     const res = await api.POST("/api/orders", {
       body: {
         items: cart.lines.map((l) => ({ sku: l.sku, quantity: l.quantity })),
         customer_name: str("name"), phone: str("phone"), shipping_method: method, requested_date: str("date"), note: str("note"),
-        coupon_code: coupon?.code ?? "", accepted_terms: terms, ...orderAttribution(),
+        coupon_code: code?.code ?? "", expected_goods_satang: code?.goodsTotal ?? cart.subtotalSatang, accepted_terms: terms, ...orderAttribution(),
         address: { address_line: str("address_line"), subdistrict: str("subdistrict"), district: str("district"), province: str("province"), postal_code: str("postal_code") },
       },
     }).catch(() => null);
     setBusy(false);
     if (!res || !res.data) {
       setError(res ? errorText(res.error) : t.noShop);
+      if (res && asNotice(res.error)?.code === "PRICE_CHANGED") void cart.refreshPrices();
       return;
     }
     try {
@@ -162,8 +181,8 @@ export default function CheckoutPage() {
               <div className="mh-field">
                 <label className="mh-label" htmlFor="coupon">{t.couponAsk}</label>
                 <div className="mh-row" style={{ gap: 8, flexWrap: "nowrap" }}>
-                  <input className="mh-input" id="coupon" value={couponInput} autoCapitalize="characters" autoComplete="off" maxLength={24}
-                    onChange={(e) => setCouponInput(e.target.value)}
+                  <input className="mh-input" id="coupon" ref={couponRef} value={couponInput} autoCapitalize="characters" autoComplete="off" maxLength={24}
+                    onChange={(e) => { setCouponInput(e.target.value); setCouponError(null); setError(null); }}
                     onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void applyCoupon(); } }} />
                   <button type="button" className="mh-btn mh-btn--secondary" disabled={couponBusy || !couponInput.trim()} onClick={() => void applyCoupon()}>{couponBusy ? t.checking : t.useCode}</button>
                 </div>
@@ -174,6 +193,7 @@ export default function CheckoutPage() {
 
           <div className="panel">
             <h2 style={{ font: "600 18px/1.6 var(--font-sans)" }}>{t.summary}</h2>
+            <PriceChanges />
             {cart.lines.map((l) => (
               <div key={l.sku} className="rowline"><span>{l.productName} ({l.variantLabel}) × {l.quantity}</span><span className="num">{formatTHB(l.unitPriceSatang * l.quantity, { hideZeroSatang: true })}</span></div>
             ))}

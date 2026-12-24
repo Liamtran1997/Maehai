@@ -4,6 +4,9 @@ Mới nhất ở trên. Mỗi dòng: thay đổi gì, kèm link spec hoặc ghi 
 Các mục trước 23/12/2026 được tóm tắt lại từ git, bắt đầu từ 13/10/2026; cũ hơn thì xem `git log`.
 
 ## 24/12/2026
+- Shop: giá trong giỏ luôn được lấy lại, có đổi thì báo khách; đơn không được tạo nếu tổng tiền hàng khác số khách đã thấy. Mã giảm giá gõ mà chưa bấm áp dụng vẫn được tính, mã sai thì dừng và báo ([ghi chú](notes/2026-12-24-smoke-test-ux.md), B1–B9).
+- Shop: hết mất logo trên máy chủ (phải build lại image shop); gửi slip xong hiện "ได้รับสลิปแล้ว รอตรวจ"; trên điện thoại, thanh mua hàng báo đã thêm vào giỏ.
+- Quản trị: sửa tồn và nhập CSV mở trong ngăn trượt; trên điện thoại, tồn hiện dạng thẻ. Đơn nhận tại tiệm không còn nút "ฝากขนส่งแล้ว". Form sản phẩm mở từ đầu trang. Link trong tin LINE mở đúng phiếu.
 - API: lỗi trả về `code` và `params` kèm `detail` tiếng Anh; bỏ các trường `*_label`; câu Thái và Anh do shop và quản trị tự hiện theo mã ([spec](specs/english.md), mục 4). **Phải cập nhật API, shop và quản trị cùng lúc**, và chạy migration (chuyển lịch sử đơn cũ sang dạng dữ liệu).
 - Quản trị: nhật ký hoạt động hiện tên cho mọi hành động (trước đây 15 hành động, như của chiến dịch và kiểm kê, chỉ hiện mã); giờ của khuyến mãi và mã giảm giá luôn theo giờ Thái ([ghi chú](notes/2026-12-24-refactor-dung-chung.md)).
 - Đơn hàng: tạo được đơn hộ khách đặt qua LINE hoặc điện thoại, rồi gửi link cho khách trả tiền; giữ hàng 24 giờ ([spec](specs/day-close.md), phần C). Khi cập nhật cần chạy migration.

@@ -1,7 +1,7 @@
 import { Perm, discountText } from "@maehai/api-client";
 import { LogMark, formatTHB } from "@maehai/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { KEY, useRefresh } from "../lib/queries";
 import { ErrorNotice } from "../components/Notice";
@@ -29,6 +29,10 @@ export function Products() {
   const cats = useQuery({ queryKey: [KEY.categories], queryFn: async () => unwrap(await api.GET("/api/admin/catalog/categories")) });
   // The product being edited, or null for the list.
   const [editing, setEditing] = useState<Form | null>(null);
+  // The editor replaces the list, so it starts at its own top. Closing it goes back to where the list was.
+  const listAt = useRef(0);
+  const edit = (form: Form) => { listAt.current = window.scrollY; setEditing(form); };
+  useLayoutEffect(() => { window.scrollTo(0, editing ? 0 : listAt.current); }, [!editing]);   // eslint-disable-line react-hooks/exhaustive-deps
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("");
   const [status, setStatus] = useState("");
@@ -59,7 +63,7 @@ export function Products() {
         <div className="actions">
           <Link className="mh-btn mh-btn--secondary mh-btn--sm" to="/categories">{t("จัดการหมวดหมู่")}</Link>
           <Link className="mh-btn mh-btn--secondary mh-btn--sm" to="/promotions">{t("โปรโมชัน")}</Link>
-          {canEdit && canPrice && <button className="mh-btn mh-btn--primary mh-btn--sm" onClick={() => setEditing(blank(cats.data?.[0]?.slug ?? ""))}>{t("เพิ่มสินค้า")}</button>}
+          {canEdit && canPrice && <button className="mh-btn mh-btn--primary mh-btn--sm" onClick={() => edit(blank(cats.data?.[0]?.slug ?? ""))}>{t("เพิ่มสินค้า")}</button>}
         </div>
       </div>
       <div className="seg" role="group" aria-label={t("กรองตามสถานะ")} style={{ alignSelf: "flex-start" }}>
@@ -97,7 +101,7 @@ export function Products() {
                   <td>{p.category.name}</td>
                   <td className="r">{priceRange(p)}</td>
                   <td><button className="mh-chip" style={{ minHeight: 32 }} aria-pressed={p.is_active} disabled={toggle.isPending || !canEdit} onClick={() => toggle.mutate(p)}>{p.is_active ? t("แสดง##state") : t("ซ่อน")}</button></td>
-                  <td><button className="mh-btn mh-btn--secondary mh-btn--sm" aria-label={t("{0}สินค้า {1}", canEdit ? t("แก้ไข") : t("ดู"), p.name)} onClick={() => setEditing(fromProduct(p))}>{canEdit ? t("แก้ไข") : t("ดู")}</button></td>
+                  <td><button className="mh-btn mh-btn--secondary mh-btn--sm" aria-label={t("{0}สินค้า {1}", canEdit ? t("แก้ไข") : t("ดู"), p.name)} onClick={() => edit(fromProduct(p))}>{canEdit ? t("แก้ไข") : t("ดู")}</button></td>
                 </tr>
               ))}
               {products.data && shown.length === 0 && <tr><td colSpan={5} className="ink-muted">{t("ไม่พบสินค้าตามที่กรอง")}</td></tr>}

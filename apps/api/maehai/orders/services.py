@@ -60,8 +60,10 @@ _VISITOR = re.compile(r"^[a-f0-9]{16,32}$")
 def create_order(*, items: list[tuple[str, int]], customer_name: str, phone: str, shipping_code: str,
                  requested_date: date, address: dict, note: str = "", coupon_code: str = "",
                  accepted_terms: bool = False, traffic_source: str = "", visitor_ref: str = "",
-                 channel: str = OrderChannel.ONLINE, created_by: str = "") -> Order:
-    """created_by: staff placing it for a customer. Same prices, stock and rules; the customer agrees to the terms later."""
+                 channel: str = OrderChannel.ONLINE, created_by: str = "", expected_goods_satang: int | None = None) -> Order:
+    """expected_goods_satang: what the customer saw for the goods after any code. A cart can be days old, so the order is
+    refused rather than quietly placed at another price.
+    created_by: staff placing it for a customer. Same prices, stock and rules; the customer agrees to the terms later."""
     if not accepted_terms and not created_by:
         raise ApiError(422, common.TERMS_REQUIRED)
     if not items or len(items) > MAX_LINES:
@@ -105,6 +107,8 @@ def create_order(*, items: list[tuple[str, int]], customer_name: str, phone: str
                                               shipping_applies=method.fee_is_quoted)
     coupon_off = evaluation.discount_satang if evaluation else 0
     goods_total = subtotal - coupon_off
+    if expected_goods_satang is not None and expected_goods_satang != goods_total:
+        raise ApiError(409, msg.PRICE_CHANGED(was_satang=expected_goods_satang, now_satang=goods_total))
     waived = bool(evaluation and evaluation.shipping_waived)
     quoted = method.fee_is_quoted and not waived          # free shipping: no fee to quote, straight to payment
     order = Order.objects.create(
@@ -187,6 +191,8 @@ def quote_fee(order: Order, fee_satang: int, actor: str) -> Order:
 def staff_set_status(order: Order, to: str, actor: str, tracking_ref: str = "", **why) -> Order:
     """why: facts for the order's history, such as reason=EndReason.UNPAID."""
     order = Order.objects.select_for_update().get(pk=order.pk)
+    if to == OrderStatus.SHIPPED and order.shipping_method.kind == ShippingMethod.Kind.PICKUP:
+        raise ApiError(409, msg.PICKUP_NOT_SHIPPED)
     if tracking_ref:
         order.tracking_ref = tracking_ref.strip()[:60]
         order.save(update_fields=["tracking_ref"])

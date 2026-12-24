@@ -39,7 +39,7 @@ def _create(data):
     order = services.create_order(
         items=[(i.sku, i.quantity) for i in data.items], customer_name=data.customer_name, phone=data.phone,
         shipping_code=data.shipping_method, requested_date=data.requested_date,
-        address=data.address.dict(), note=data.note, coupon_code=data.coupon_code,
+        address=data.address.dict(), note=data.note, coupon_code=data.coupon_code, expected_goods_satang=data.expected_goods_satang,
         accepted_terms=data.accepted_terms, traffic_source=data.traffic_source, visitor_ref=data.visitor_ref,
     )
     return order

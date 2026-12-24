@@ -12,7 +12,8 @@ async function previewCsv(csv: string) {
 }
 
 /** Opening stock from a CSV: download the template, fill it in, check it, then apply. Nothing is written until "ยืนยัน". */
-export function ImportPanel({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
+/** The content of the import drawer (Inventory.tsx). */
+export function ImportPanel({ onDone }: { onDone: () => void }) {
   const [text, setText] = useState<string | null>(null);
   const [fileName, setFileName] = useState("");
   const [result, setResult] = useState<{ rows: number; changed: number } | null>(null);
@@ -44,7 +45,6 @@ export function ImportPanel({ onClose, onDone }: { onClose: () => void; onDone: 
 
   return (
     <section className="apanel">
-      <div className="apanel-head"><h2>{t("นำเข้าสต็อกจากไฟล์ CSV")}</h2><button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={onClose}>{t("ปิด")}</button></div>
       <ol className="sm" style={{ paddingLeft: 20, display: "grid", gap: 4 }}>
         <li>{t("ดาวน์โหลดไฟล์ตัวอย่าง (มีทุกสินค้าและทุกสาขา พร้อมตัวเลขปัจจุบัน)")}</li>
         <li>{t("เปิดด้วย Excel แล้วกรอก")} <code>tracking</code> {t("เป็น")} <code>stock</code> {t("(นับสต็อก) หรือ")} <code>none</code> {t("(ไม่นับ), จำนวน")} <code>on_hand</code>{t(", โควตาออนไลน์ และจุดเตือน (เว้นว่างได้)")}</li>

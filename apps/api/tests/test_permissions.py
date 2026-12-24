@@ -132,10 +132,11 @@ def test_warehouse_can_ship_but_not_cancel_or_quote(as_role, staff_client, place
     from tests.test_payments import charge
 
     wh = as_role("warehouse")
-    o = place().json()
+    o = place(shipping_method="cargo-ubon").json()
     n = o["number"]
     assert api(wh, "post", f"/api/admin/orders/{n}/status", {"status": "cancelled"}).status_code == 403
     assert api(wh, "post", f"/api/admin/orders/{n}/fee", {"fee_satang": 1000}).status_code == 403
+    assert api(staff_client, "post", f"/api/admin/orders/{n}/fee", {"fee_satang": 1000}).status_code == 200
     pid = charge(client, o).json()["id"]
     staff_client.post(f"/api/admin/payments/{pid}/confirm")
     assert api(wh, "post", f"/api/admin/orders/{n}/status", {"status": "packing"}).status_code == 200

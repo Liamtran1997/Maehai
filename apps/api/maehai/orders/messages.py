@@ -15,4 +15,6 @@ BAD_STATUS_MOVE = Message("BAD_STATUS_MOVE", "The status cannot change from {fro
 MONEY_STATUS = Message("MONEY_STATUS", "This status only changes by setting the delivery fee or confirming the payment")
 FEE_LOCKED = Message("FEE_LOCKED", "The delivery fee can no longer be changed")
 FEE_WAIVED = Message("FEE_WAIVED", "This order has a free delivery code, so there is no fee to set")
+PRICE_CHANGED = Message("PRICE_CHANGED", "The goods now cost {now_satang} satang, not {was_satang}. Show the new total and ask again")
+PICKUP_NOT_SHIPPED = Message("PICKUP_NOT_SHIPPED", "A pickup order is handed over at the shop, it is not shipped")
 CHECK_SLIP_FIRST = Message("CHECK_SLIP_FIRST", "The customer has sent a slip. Check it before changing the delivery fee")

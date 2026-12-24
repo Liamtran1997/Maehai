@@ -1,5 +1,6 @@
 "use client";
 import { formatTHB } from "@maehai/ui";
+import { PriceChanges } from "../../../components/PriceChanges";
 import { ShopHeader } from "../../../components/ShopHeader";
 import { Stepper } from "../../../components/Stepper";
 import { TrackOnMount } from "../../../components/Analytics";
@@ -26,6 +27,7 @@ export default function CartPage() {
           </div>
         )}
 
+        <PriceChanges />
         {cart.lines.length > 0 && <TrackOnMount kind="cart_view" data={{ value: cart.subtotalSatang }} />}
         {cart.lines.length > 0 && (
           <div className="cart-grid">
