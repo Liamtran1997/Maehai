@@ -1,4 +1,4 @@
-import { OrderChannel, OrderEventKind, OrderStatus, PaymentStatus, Perm, ShippingKind } from "@maehai/api-client";
+import { OrderChannel, OrderEventKind, OrderStatus, PaymentStatus, Perm, ShippingKind, orderEventText } from "@maehai/api-client";
 import { ORDER_PILL, StatusPill, formatTHB } from "@maehai/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
@@ -11,7 +11,7 @@ import { api, bahtToSatang, satangToInput, unwrap, type Order } from "../lib/api
 import { useAuth } from "../lib/auth";
 import { STILL_HERE, NEXT_STATUS, PILL_LABEL } from "../lib/status";
 import { showDateTime } from "../lib/datetime";
-import { showDate, t } from "../i18n";
+import { showDate, t, label, lang } from "../i18n";
 
 export function OrderDetail() {
   const { number = "" } = useParams();
@@ -67,7 +67,7 @@ export function OrderDetail() {
         <Link className="icon-btn" to="/orders" aria-label={t("กลับไปรายการคำสั่งซื้อ")}><svg className="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></Link>
         <h1 style={{ marginRight: 0 }}><span className="mh-code" style={{ fontSize: 22 }}>{o.number}</span></h1>
         <span style={{ marginRight: "auto" }}><StatusPill status={ORDER_PILL[o.status]} label={PILL_LABEL[ORDER_PILL[o.status]]} /></span>
-        <span className="sm ink-muted">{o.status_label}</span>
+        <span className="sm ink-muted">{label("OrderStatus", o.status)}</span>
       </div>
       <ErrorNotice error={mutationError} />
 
@@ -109,7 +109,7 @@ export function OrderDetail() {
               {o.events.map((e, i) => (
                 <li key={i} className={i === o.events.length - 1 ? "now" : "done"}>
                   <span className="pt">{i === o.events.length - 1 ? "" : "✓"}</span>
-                  <div><h3>{e.kind === OrderEventKind.CREATED ? (o.created_by ? t("{0} สร้างออเดอร์แทนลูกค้า", o.created_by) : t("ลูกค้าสั่งซื้อ")) : e.kind === OrderEventKind.SLIP_SUBMITTED ? t("ลูกค้าแนบสลิป {0}", e.detail) : e.detail || e.kind}</h3><p className="xs ink-muted">{showDateTime(e.created_at)}</p></div>
+                  <div><h3>{e.kind === OrderEventKind.CREATED ? (o.created_by ? t("{0} สร้างออเดอร์แทนลูกค้า", o.created_by) : t("ลูกค้าสั่งซื้อ")) : orderEventText(e, lang)}</h3><p className="xs ink-muted">{showDateTime(e.created_at)}</p></div>
                 </li>
               ))}
             </ol>
@@ -174,7 +174,7 @@ export function OrderDetail() {
           <section className="apanel od-customer">
             <h2>{t("ลูกค้าและการจัดส่ง")}</h2>
             <dl className="kv">
-              {o.channel !== OrderChannel.ONLINE && <><dt>{t("ช่องทาง")}</dt><dd>{o.channel_label} · {o.created_by}</dd></>}
+              {o.channel !== OrderChannel.ONLINE && <><dt>{t("ช่องทาง")}</dt><dd>{label("OrderChannel", o.channel)} · {o.created_by}</dd></>}
               <dt>{t("ชื่อ")}</dt><dd>{o.customer_name}</dd>
               <dt>{t("โทร")}</dt><dd className="num">{o.phone}</dd>
               <dt>LINE</dt><dd>{o.line_linked ? t("เชื่อมต่อแล้ว ได้รับแจ้งเตือนอัตโนมัติ") : t("ยังไม่เชื่อมต่อ ต้องแจ้งทางโทรศัพท์")}</dd>

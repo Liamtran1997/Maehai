@@ -1,5 +1,44 @@
 // Written by `pnpm gen:api` from the API's own enums (export_enums.py). Do not edit.
 
+export const DiscountKind = {
+  PERCENT: "percent",
+  AMOUNT: "amount",
+  FREE_SHIPPING: "free_shipping",
+} as const;
+export type DiscountKind = (typeof DiscountKind)[keyof typeof DiscountKind];
+
+export const PromotionScope = {
+  PRODUCTS: "products",
+  CATEGORIES: "categories",
+  ALL: "all",
+} as const;
+export type PromotionScope = (typeof PromotionScope)[keyof typeof PromotionScope];
+
+export const RunState = {
+  OFF: "off",
+  SCHEDULED: "scheduled",
+  RUNNING: "running",
+  ENDED: "ended",
+  EXHAUSTED: "exhausted",
+} as const;
+export type RunState = (typeof RunState)[keyof typeof RunState];
+
+export const CampaignStatus = {
+  DRAFT: "draft",
+  SCHEDULED: "scheduled",
+  LIVE: "live",
+  ENDED: "ended",
+} as const;
+export type CampaignStatus = (typeof CampaignStatus)[keyof typeof CampaignStatus];
+
+export const CampaignTheme = {
+  DEFAULT: "default",
+  CANDLE_FESTIVAL: "candle_festival",
+  SONGKRAN: "songkran",
+  NEW_YEAR: "new_year",
+} as const;
+export type CampaignTheme = (typeof CampaignTheme)[keyof typeof CampaignTheme];
+
 export const Role = {
   OWNER: "owner",
   MANAGER: "manager",
@@ -164,6 +203,13 @@ export const SourceKind = {
 } as const;
 export type SourceKind = (typeof SourceKind)[keyof typeof SourceKind];
 
+export const MaterialKind = {
+  MATERIAL: "material",
+  SUPPLY: "supply",
+  OTHER: "other",
+} as const;
+export type MaterialKind = (typeof MaterialKind)[keyof typeof MaterialKind];
+
 export const WasteKind = {
   EXPIRED: "expired",
   DAMAGED: "damaged",
@@ -172,6 +218,12 @@ export const WasteKind = {
   OTHER: "other",
 } as const;
 export type WasteKind = (typeof WasteKind)[keyof typeof WasteKind];
+
+export const StockNote = {
+  SOLD_OUT: "sold_out_at_counter",
+  CSV_IMPORT: "csv_import",
+} as const;
+export type StockNote = (typeof StockNote)[keyof typeof StockNote];
 
 export const StockReason = {
   RECEIVE: "receive",
@@ -202,3 +254,214 @@ export const MaterialReason = {
   CORRECTION: "correction",
 } as const;
 export type MaterialReason = (typeof MaterialReason)[keyof typeof MaterialReason];
+
+/** Every code an error or notice can carry. The wording is in text/messages.ts. */
+export type MessageCode =
+  | "PHOTO_TYPES"
+  | "BAD_PHOTO_ORDER"
+  | "TOO_MANY_PHOTOS"
+  | "CATEGORY_SLUG_TAKEN"
+  | "CATEGORY_IN_USE"
+  | "PRICE_BELOW_DISCOUNT"
+  | "BAD_SCOPE"
+  | "CHOOSE_PRODUCTS"
+  | "CHOOSE_CATEGORIES"
+  | "PROMOTION_STARTED"
+  | "BAD_BANDS"
+  | "BAD_BADGE"
+  | "DUPLICATE_SIZES"
+  | "UNKNOWN_CATEGORY"
+  | "PRODUCT_SLUG_TAKEN"
+  | "UNKNOWN_THEME"
+  | "UNKNOWN_HERO_KIND"
+  | "UNKNOWN_PRODUCTS"
+  | "ALREADY_PUBLISHED"
+  | "END_PASSED"
+  | "STILL_DRAFT"
+  | "ALREADY_ENDED"
+  | "ONLY_DRAFTS_DELETED"
+  | "HERO_TOO_BIG"
+  | "HERO_TYPES"
+  | "POSTER_TYPES"
+  | "BAD_PREVIEW_LINK"
+  | "CAMPAIGN_NOT_FOUND"
+  | "VIDEO_TYPES"
+  | "VIDEO_TOO_BIG"
+  | "BAD_COLOR"
+  | "COLOR_TOO_LIGHT"
+  | "CAMPAIGN_END_BEFORE_START"
+  | "CAMPAIGN_OVERLAP"
+  | "NO_HERO_IMAGE"
+  | "NO_ANIMATION_POSTER"
+  | "NO_VIDEO"
+  | "NO_VIDEO_POSTER"
+  | "BAR_NEEDS_TEXT"
+  | "CANNOT_PUBLISH"
+  | "NOT_AN_ANIMATION"
+  | "FORBIDDEN"
+  | "MUST_CHANGE_PASSWORD"
+  | "WRONG_LOGIN"
+  | "WRONG_CURRENT_PASSWORD"
+  | "PASSWORD_UNCHANGED"
+  | "PASSWORD_WEAK"
+  | "OWN_PASSWORD_ELSEWHERE"
+  | "UNKNOWN_BRANCHES"
+  | "BRANCH_MANAGER_NEEDS_ONE_STORE"
+  | "BAD_USERNAME"
+  | "BAD_ROLE"
+  | "USERNAME_TAKEN"
+  | "CANNOT_DEMOTE_YOURSELF"
+  | "LAST_OWNER"
+  | "TOO_MANY_REQUESTS"
+  | "NOT_AN_IMAGE"
+  | "IMAGE_TOO_BIG"
+  | "BAD_PERCENT"
+  | "END_BEFORE_START"
+  | "BAD_DISCOUNT_KIND"
+  | "ITEM_QUANTITY_RANGE"
+  | "BAD_CART"
+  | "BAD_SHIPPING_METHOD"
+  | "TERMS_REQUIRED"
+  | "ITEMS_UNAVAILABLE"
+  | "PASSWORD_REFUSED"
+  | "PASSWORD_TOO_SHORT"
+  | "PASSWORD_TOO_COMMON"
+  | "PASSWORD_ALL_DIGITS"
+  | "PASSWORD_TOO_SIMILAR"
+  | "UNAUTHORIZED"
+  | "NOT_FOUND"
+  | "INVALID_INPUT"
+  | "REQUEST_REFUSED"
+  | "BAD_CODE"
+  | "CAP_ONLY_FOR_PERCENT"
+  | "FREE_SHIPPING_HAS_NO_CAP"
+  | "COUPON_CODE_TAKEN"
+  | "USED_CODE_CANNOT_CHANGE"
+  | "USED_CODE_CANNOT_GO"
+  | "USED_UP"
+  | "PHONE_USED_UP"
+  | "NOT_FOR_DISCOUNTED"
+  | "NOT_FOR_THIS_TOTAL"
+  | "BELOW_MINIMUM"
+  | "FREE_SHIPPING_NEEDS_DELIVERY"
+  | "COUPON_NOT_FOUND"
+  | "NOT_YOUR_BRANCH"
+  | "SLIP_NOT_FOUND"
+  | "SENDER_CANNOT_RECEIVE"
+  | "OWN_SLIP_NEEDS_REASON"
+  | "SUBSTITUTE_NEEDS_REASON"
+  | "BAD_KIND"
+  | "MATERIAL_CODE_TAKEN"
+  | "CODE_IS_A_SKU"
+  | "BAD_DATE_RANGE"
+  | "BAD_DATE"
+  | "USE_A_RECEIPT"
+  | "BAD_REASON"
+  | "NOT_A_COUNT"
+  | "NOT_COUNTING"
+  | "NOT_WAITING_FOR_APPROVAL"
+  | "CANNOT_APPROVE_OWN"
+  | "RECOUNT_NEEDS_REASON"
+  | "CANNOT_COUNT"
+  | "LINE_NOT_IN_COUNT"
+  | "COUNT_INCOMPLETE"
+  | "COUNT_STALE"
+  | "BAD_LINE"
+  | "COUNTED_BAD"
+  | "COUNTED_RANGE"
+  | "COUNTED_TOO_FINE"
+  | "COUNTED_NOT_WHOLE"
+  | "COUNTED_BELOW_RESERVED"
+  | "COUNTED_NEGATIVE"
+  | "BAD_SOLD_QUANTITY"
+  | "ITEM_NOT_TRACKED"
+  | "NO_CENTRAL_BRANCH"
+  | "BAD_QUANTITY"
+  | "QUANTITY_RANGE"
+  | "QUANTITY_TOO_FINE"
+  | "QUANTITY_NOT_WHOLE"
+  | "BAD_RECEIVED_QUANTITY"
+  | "RECEIVED_RANGE"
+  | "NO_LINES"
+  | "TOO_MANY_LINES"
+  | "SKU_OR_MATERIAL"
+  | "UNKNOWN_SKU"
+  | "TRACK_FIRST"
+  | "UNKNOWN_MATERIAL"
+  | "DUPLICATE_LINES"
+  | "NEGATIVE_COST"
+  | "NOT_ENOUGH_TO_SEND"
+  | "NOT_ENOUGH_MATERIAL"
+  | "SOURCE_HIDDEN"
+  | "BAD_DESTINATION"
+  | "VEHICLE_REQUIRED"
+  | "NOT_A_TRANSFER"
+  | "TRANSFER_CANNOT_BE_CANCELLED"
+  | "ONLY_CREATOR_CANCELS"
+  | "CANCEL_NEEDS_REASON"
+  | "TRANSFER_CLOSED"
+  | "BAD_ANSWER"
+  | "ANSWER_EVERY_LINE"
+  | "OTHER_NEEDS_DETAIL"
+  | "REFUSAL_NEEDS_REASON"
+  | "ONLY_STORES_RETURN"
+  | "NOT_A_RETURN"
+  | "RETURN_CLOSED"
+  | "MORE_THAN_SENT"
+  | "NOT_ENOUGH_FOR_ORDER"
+  | "BRANCH_IS_SHORT"
+  | "CHOOSE_WASTE_KIND"
+  | "OTHER_NEEDS_NOTE"
+  | "OVER_LIMIT"
+  | "USE_A_COUNT"
+  | "BELOW_RESERVED"
+  | "USE_NEEDS_NOTE"
+  | "STILL_IN_STOCK"
+  | "BAD_NUMBER"
+  | "NOT_TRACKED"
+  | "CSV_BAD_NUMBER"
+  | "CSV_TOO_BIG"
+  | "CSV_MISSING_COLUMNS"
+  | "CSV_TOO_MANY_ROWS"
+  | "CSV_UNKNOWN_SKU"
+  | "CSV_UNKNOWN_BRANCH"
+  | "CSV_NOT_YOUR_BRANCH"
+  | "CSV_NO_DAILY"
+  | "CSV_BAD_TRACKING"
+  | "CSV_DUPLICATE_ROW"
+  | "CSV_TRACKING_CONFLICT"
+  | "CSV_STOCK_NEEDS_ON_HAND"
+  | "CSV_NONE_NEEDS_BLANKS"
+  | "CSV_ONLY_OPENING"
+  | "CSV_BELOW_RESERVED"
+  | "CSV_HAS_ERRORS"
+  | "ORDER_NOT_YOUR_BRANCH"
+  | "YOUR_BRANCH_IS_SHORT"
+  | "PICKUP_KEEPS_BRANCH"
+  | "ORDER_CLOSED"
+  | "LOOKUP_FAILED"
+  | "ORDER_NOT_FOUND"
+  | "BAD_PHONE"
+  | "BAD_POSTAL_CODE"
+  | "ADDRESS_INCOMPLETE"
+  | "BAD_STATUS_MOVE"
+  | "MONEY_STATUS"
+  | "FEE_LOCKED"
+  | "FEE_WAIVED"
+  | "CHECK_SLIP_FIRST"
+  | "NOT_PAYABLE"
+  | "PROMPTPAY_NOT_SET"
+  | "SLIP_TYPES"
+  | "SLIP_TOO_BIG"
+  | "PAYMENT_CLOSED"
+  | "NO_SLIP"
+  | "ORDER_NOT_WAITING"
+  | "AMOUNT_MISMATCH"
+  | "NOT_WAITING_FOR_REVIEW"
+  | "NOTHING_TO_REFUND"
+  | "ALREADY_REFUNDED"
+  | "REFUND_TOO_MUCH"
+  | "PARTIAL_REFUND_NEEDS_REASON"
+  | "BAD_REFUND_DATE"
+  | "DATE_TOO_SOON"
+  | "SHOP_CLOSED_THAT_DAY";

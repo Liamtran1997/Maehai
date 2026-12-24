@@ -1,3 +1,4 @@
+import { label as enumLabel, type LabelledEnum } from "@maehai/api-client";
 import { formatDate } from "@maehai/ui";
 import { EN } from "./en";
 
@@ -28,10 +29,13 @@ export function t(text: Text, ...values: (string | number)[]): string {
   return values.length ? out.replace(/\{(\d+)\}/g, (_, i) => String(values[Number(i)])) : out;
 }
 
-/** Asks the API for English messages and labels. Thai needs no header. */
+/** Asks for product names inside messages in English. Messages and labels come as codes either way. */
 export const LANG_HEADERS: Record<string, string> = lang === "en" ? { "X-Language": "en" } : {};
 
 export const showDate = (d: Date | string) => formatDate(d, lang);
 
-/** Products are counted in "ชิ้น"; the units of materials are typed by staff and stay as they are. */
-export const unitText = (unit: string) => (unit === "ชิ้น" ? t("ชิ้น") : unit);
+/** The name of a value the API sends, such as label("OrderStatus", o.status). */
+export const label = (name: LabelledEnum, value: string) => enumLabel(name, value, lang);
+
+/** Products are counted in pieces; the units of materials are typed by staff and stay as they are. */
+export const unitText = (unit: string) => (unit === "piece" || unit === "ชิ้น" ? t("ชิ้น") : unit);

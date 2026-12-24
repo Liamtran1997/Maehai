@@ -7,7 +7,7 @@ import { STOCK_KEYS, useRefresh } from "../../lib/queries";
 import { ErrorNotice } from "../../components/Notice";
 import { api, unwrap } from "../../lib/api";
 import { Created, LineBuilder, itemOptions, toApiLines, useBranches, useMaterials, useSources, useStockItems, type Line } from "./shared";
-import { t } from "../../i18n";
+import { t, label } from "../../i18n";
 
 const KINDS: Record<string, { title: string; back: string }> = {
   receipt: { title: t("รับของเข้าคลังกลาง"), back: t("ใบรับสินค้า") },
@@ -61,7 +61,7 @@ export function ReceiptTab() {
         <div className="mh-field"><label className="mh-label" htmlFor="rs">{t("แหล่งสินค้า")}</label>
           <select className="mh-select" id="rs" value={sourceId} onChange={(e) => setSourceId(e.target.value)} required>
             <option value="">{t("— เลือกแหล่ง —")}</option>
-            {sources.data?.filter((s) => s.is_active).map((s) => <option key={s.id} value={s.id}>{s.name} ({s.kind_label})</option>)}
+            {sources.data?.filter((s) => s.is_active).map((s) => <option key={s.id} value={s.id}>{s.name} ({label("SourceKind", s.kind)})</option>)}
           </select></div>
         <div className="mh-field"><label className="mh-label" htmlFor="rref">{t("เลขใบส่งของ/บิลของแหล่ง")}</label><input className="mh-input" id="rref" value={supplierRef} onChange={(e) => setSupplierRef(e.target.value)} maxLength={60} /></div>
       </div>

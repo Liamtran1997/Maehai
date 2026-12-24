@@ -4,9 +4,6 @@ from pathlib import Path
 from django.db import models
 from django.db.models import F, Min, Q
 
-from maehai.core import messages as common
-from maehai.core.i18n import tr
-from maehai.core.money import format_thb_short
 from maehai.core.storage import product_storage
 
 
@@ -26,17 +23,17 @@ class Category(models.Model):
 
 
 class Band(models.TextChoices):
-    """Rubber-band colour tied on a log. Tells the flavour (ยางเหลือง/แดง/เขียว)."""
+    """Rubber-band colour tied on a log. Tells the flavour (yellow, red, green)."""
 
-    YELLOW = "yellow", "ยางเหลือง"
-    RED = "red", "ยางแดง"
-    GREEN = "green", "ยางเขียว"
+    YELLOW = "yellow", "Yellow band"
+    RED = "red", "Red band"
+    GREEN = "green", "Green band"
 
 
 class Badge(models.TextChoices):
     NONE = "", "—"
-    BEST_SELLER = "best_seller", "ขายดี"
-    NEW = "new", "ใหม่"
+    BEST_SELLER = "best_seller", "Best seller"
+    NEW = "new", "New"
 
 
 class ProductQuerySet(models.QuerySet):
@@ -59,11 +56,11 @@ class Product(models.Model):
     subtitle_en = models.CharField(max_length=150, blank=True)
     description = models.TextField(blank=True)
     description_en = models.TextField(blank=True)
-    ingredients = models.TextField("ส่วนผสม", blank=True)
+    ingredients = models.TextField("Ingredients", blank=True)
     ingredients_en = models.TextField(blank=True)
     bands = models.JSONField(default=list, blank=True, help_text="List of Band values, e.g. ['yellow','red']")
     badge = models.CharField(max_length=20, choices=Badge.choices, blank=True, default=Badge.NONE)
-    fda_number = models.CharField("เลข อย.", max_length=40, blank=True)
+    fda_number = models.CharField("FDA number", max_length=40, blank=True)
     storage_note = models.CharField(max_length=200, blank=True)
     storage_note_en = models.CharField(max_length=200, blank=True)
     is_active = models.BooleanField(default=True)
@@ -128,7 +125,7 @@ class ProductVariant(models.Model):
     """A sellable size/pack of a product. Price is integer satang (1 THB = 100)."""
 
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name="variants")
-    label = models.CharField(max_length=60, help_text="เช่น เล็ก, กลาง, ใหญ่, แผ่น")
+    label = models.CharField(max_length=60, help_text="e.g. small, medium, large, sheet")
     label_en = models.CharField(max_length=60, blank=True)
     sku = models.CharField(max_length=40, unique=True)
     price_satang = models.PositiveIntegerField()
@@ -158,15 +155,15 @@ class Promotion(models.Model):
     """
 
     class Kind(models.TextChoices):
-        PERCENT = "percent", "ลดเป็นเปอร์เซ็นต์"
-        AMOUNT = "amount", "ลดเป็นจำนวนเงิน"
+        PERCENT = "percent", "Percent off"
+        AMOUNT = "amount", "Amount off"
 
     class Scope(models.TextChoices):
-        PRODUCTS = "products", "สินค้าที่เลือก"
-        CATEGORIES = "categories", "ทั้งหมวดหมู่"
-        ALL = "all", "สินค้าทุกชิ้น"
+        PRODUCTS = "products", "Chosen products"
+        CATEGORIES = "categories", "Whole categories"
+        ALL = "all", "Every product"
 
-    name = models.CharField(max_length=100, help_text="Shown to customers, e.g. ลดรับสงกรานต์")
+    name = models.CharField(max_length=100, help_text="Shown to customers, e.g. Songkran sale")
     name_en = models.CharField(max_length=100, blank=True)
     kind = models.CharField(max_length=10, choices=Kind.choices)
     value = models.PositiveIntegerField(help_text="Percent (1-90) or satang off per unit")
@@ -197,17 +194,9 @@ class Promotion(models.Model):
         return off if 0 < off < list_price else 0
 
     @property
-    def label(self) -> str:
-        """Always Thai (staff and records use it). Customers get customer_label."""
-        return f"ลด {self._amount}"
-
-    @property
-    def customer_label(self) -> str:
-        return tr(common.DISCOUNT_OFF, amount=self._amount)
-
-    @property
-    def _amount(self) -> str:
-        return f"{self.value}%" if self.kind == self.Kind.PERCENT else format_thb_short(self.value)
+    def discount(self) -> dict:
+        """What it takes off, as data. The front ends say "10% off" in their own words."""
+        return {"kind": self.kind, "value": self.value, "max_satang": None}
 
     def __str__(self) -> str:
         return self.name

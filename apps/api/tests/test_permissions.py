@@ -86,7 +86,7 @@ def api(c, method, url, body=None):
 
 def test_who_you_are(as_role):
     me = as_role("sales").get("/api/auth/me").json()
-    assert me["role"] == "sales" and me["role_label"] == "พนักงานขาย" and "payments.review" in me["permissions"]
+    assert me["role"] == "sales" and "payments.review" in me["permissions"]
     assert "pricing.manage" not in me["permissions"] and me["must_change_password"] is False
 
 
@@ -181,7 +181,7 @@ def test_price_changes_are_audited_with_old_and_new(staff_client, seeded):
             "variants": [{"label": v["label"], "sku": v["sku"], "price_satang": 7000} for v in p["variants"]]}
     assert api(staff_client, "put", f"/api/admin/catalog/products/{p['id']}", body).status_code == 200
     log = AuditLog.objects.get(action="price.change")
-    assert log.actor == "owner" and log.target == "naem-pork" and "60 → 70" in log.detail
+    assert log.actor == "owner" and log.target == "naem-pork" and log.data["changes"][0] | {"sku": ""} == {"sku": "", "old_satang": 6000, "new_satang": 7000}
 
 
 def test_promotions_and_coupons_are_manager_only_and_audited(as_role, staff_client, seeded):
@@ -215,11 +215,11 @@ def new_staff(owner, **over):
 
 def test_owner_creates_staff_who_must_change_the_temporary_password(staff_client):
     r = new_staff(staff_client)
-    assert r.status_code == 201 and r.json()["must_change_password"] is True and r.json()["role_label"] == "พนักงานขาย"
+    assert r.status_code == 201 and r.json()["must_change_password"] is True
     c = login_as("somchai", "Temp-pass-4821")
     assert c.get("/api/auth/me").json()["must_change_password"] is True
     blocked = c.get("/api/admin/orders")
-    assert blocked.status_code == 403 and "เปลี่ยนรหัสผ่าน" in blocked.json()["detail"]
+    assert blocked.status_code == 403 and blocked.json()["code"] == "MUST_CHANGE_PASSWORD"
     assert c.get("/api/auth/me").status_code == 200                              # account endpoints still work
 
 
@@ -273,7 +273,7 @@ def test_change_role_and_the_new_permissions_apply_immediately(staff_client):
     staff_client.put(f"/api/admin/staff/{uid}", {"role": "owner", "is_active": True, "display_name": "สมชาย"}, content_type=JSON)
     assert c.get("/api/admin/staff").status_code == 200                          # same session, new role, no re-login
     log = AuditLog.objects.get(action="staff.update")
-    assert "พนักงานขาย → เจ้าของร้าน" in log.detail
+    assert log.data["role"] == ["sales", "owner"]
 
 
 def test_disabling_an_account_kicks_the_person_out_at_once(staff_client):
@@ -326,11 +326,11 @@ def test_roles_endpoint_describes_every_role_for_the_ui(staff_client):
 
 
 @pytest.mark.parametrize("pw, expected", [
-    ("short1A", "สั้นเกินไป"), ("1234567890", "ตัวเลขล้วน"), ("password123", "คาดเดาง่าย"),
+    ("short1A", "PASSWORD_TOO_SHORT"), ("1234567890", "PASSWORD_ALL_DIGITS"), ("password123", "PASSWORD_TOO_COMMON"),
 ])
-def test_password_errors_are_in_thai(staff_client, pw, expected):
+def test_password_problems_have_codes(staff_client, pw, expected):
     r = new_staff(staff_client, password=pw)
-    assert r.status_code == 422 and expected in r.json()["detail"]
+    assert r.status_code == 422 and expected in [p["code"] for p in r.json()["params"]["problems"]]
 
 
 def test_superuser_without_a_profile_is_listed_and_counts_for_the_last_owner_guard(staff_client):

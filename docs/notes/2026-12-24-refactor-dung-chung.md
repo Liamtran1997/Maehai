@@ -10,6 +10,8 @@ Quy ước nằm ở `AGENTS.md`, mục "Shared names". Ghi chú này chỉ nêu
 
 ## Đã chọn
 
+> **Cập nhật cùng ngày:** hai dòng đầu dưới đây đã đổi. API giờ chỉ có tiếng Anh và mã; câu Thái, Anh nằm ở frontend. Xem [english.md](../specs/english.md) mục 4.
+
 - **Mỗi app một `messages.py`**, không gom một file chung cho cả hệ thống: câu nằm cạnh nghiệp vụ dùng nó, file không phình quá to. Chỉ câu dùng ở nhiều app mới vào `core`.
 - **Bản dịch vẫn tra theo câu tiếng Thái** trong `translations.py`. Đổi sang mã khoá phải sửa cả dữ liệu đã lưu (lịch sử đơn lưu câu Thái), mà không được thêm gì.
 - **Enum của giao diện sinh từ API** bằng `pnpm gen:api`, có test báo khi quên chạy lại. Không giữ hai bản chép tay.

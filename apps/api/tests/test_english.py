@@ -1,4 +1,4 @@
-"""English for the shop (docs/specs/english.md, phase 1). Thai stays the default everywhere."""
+"""The shop's own content in two languages, and messages that do not depend on one (docs/specs/english.md)."""
 from datetime import timedelta
 
 import pytest
@@ -67,30 +67,32 @@ def test_search_finds_both_languages(client, translated, headers):
         assert [p["slug"] for p in client.get("/api/catalog/products", {"q": q}, **headers).json()] == [SLUG]
 
 
-def test_promotion_labels(client, translated):
+def test_promotions_say_what_they_take_off_as_data(client, translated):
     Promotion.objects.create(name="ลดสงกรานต์", name_en="Songkran sale", kind="percent", value=10, scope="all", starts_at=timezone.now())
-    assert product(client)["promotion"]["label"] == "ลด 10%" and product(client)["promotion"]["name"] == "ลดสงกรานต์"
+    ten = {"kind": "percent", "value": 10, "max_satang": None}
+    assert product(client)["promotion"]["discount"] == ten and product(client)["promotion"]["name"] == "ลดสงกรานต์"
     p = product(client, **EN)
-    assert (p["promotion"]["label"], p["promotion"]["name"], p["promotion_label"]) == ("10% off", "Songkran sale", "10% off")
+    assert (p["promotion"]["discount"], p["promotion"]["name"], p["discount"]) == (ten, "Songkran sale", ten)
 
 
-# ---------- messages ----------
+# ---------- messages: the same code whatever the language ----------
 def post(client, url, data, **headers):
     return client.post(url, data, content_type=JSON, **headers)
 
 
-def test_errors_follow_the_language(client, seeded, order_payload):
+def test_errors_do_not_depend_on_the_language(client, seeded, order_payload):
     bad = order_payload(phone="123")
-    assert post(client, "/api/orders", bad).json()["detail"] == "เบอร์โทรศัพท์ไม่ถูกต้อง"
-    assert post(client, "/api/orders", bad, **EN).json()["detail"] == "This phone number is not valid"
-    many = order_payload(items=[{"sku": PEPPER, "quantity": 100}])
-    assert post(client, "/api/orders", many).json()["detail"] == "จำนวนต้องอยู่ระหว่าง 1 ถึง 99"
-    assert post(client, "/api/orders", many, **EN).json()["detail"] == "Quantity must be between 1 and 99"
+    r = post(client, "/api/orders", bad).json()
+    assert r == {"code": "BAD_PHONE", "detail": "This phone number is not valid", "params": {}} == post(client, "/api/orders", bad, **EN).json()
+    r = post(client, "/api/orders", order_payload(items=[{"sku": PEPPER, "quantity": 100}])).json()
+    assert r == {"code": "ITEM_QUANTITY_RANGE", "detail": "Quantity must be between 1 and 99", "params": {"max": 99}}
 
 
-def test_out_of_stock_message(client, translated, stocked, order_payload):
-    r = post(client, "/api/orders", order_payload(items=[{"sku": PEPPER, "quantity": 9}], shipping_method="pickup-srinarong"), **EN)
-    assert r.status_code == 409 and r.json()["detail"] == "Not enough stock for this order: Black Pepper Moo Yo (Medium): 5 left"
+def test_product_names_inside_an_error_follow_the_language(client, translated, stocked, order_payload):
+    body = order_payload(items=[{"sku": PEPPER, "quantity": 9}], shipping_method="pickup-srinarong")
+    r = post(client, "/api/orders", body, **EN)
+    assert r.status_code == 409 and r.json()["params"]["items"] == [{"name": "Black Pepper Moo Yo", "size": "Medium", "left": 5}]
+    assert post(client, "/api/orders", body).json()["params"]["items"][0]["name"] == "หมูยอพริกไทยดำ"
 
 
 # ---------- orders ----------
@@ -99,23 +101,22 @@ def test_an_english_order_is_stored_in_thai_and_shown_in_english(client, transla
     assert r.status_code == 201, r.content
     o = r.json()
     assert (o["items"][0]["product_name"], o["items"][0]["variant_label"]) == ("Black Pepper Moo Yo", "Medium")
-    assert o["status_label"] == "Waiting for payment" and o["shipping_method"]["name"] == "Pickup, Srinarong branch"
+    assert o["status"] == "waiting_payment" and o["shipping_method"]["name"] == "Pickup, Srinarong branch"
     item = Order.objects.get().items.get()
     assert (item.product_name, item.variant_label) == ("หมูยอพริกไทยดำ", "กลาง")          # what the shop packs from
     assert not any("Black Pepper" in row.text for row in Outbox.objects.all())
     thai = client.get(f"/api/orders/{o['number']}?token={o['token']}").json()
-    assert thai["items"][0]["product_name"] == "หมูยอพริกไทยดำ" and thai["status_label"] == "รอชำระเงิน"
+    assert thai["items"][0]["product_name"] == "หมูยอพริกไทยดำ"
 
 
-def test_order_progress_in_english(client, translated, place, staff_client):
+def test_order_history_is_data(client, translated, place, staff_client):
     o = place(shipping_method="parcel", address={"address_line": "1", "province": "กรุงเทพฯ", "postal_code": "10110"}).json()
     r = post(staff_client, f"/api/admin/orders/{o['number']}/fee", {"fee_satang": 5000})
     assert r.status_code == 200, r.content
-    url = f"/api/orders/{o['number']}?token={o['token']}"
-    assert client.get(url).json()["events"][-1]["detail"] == "ค่าจัดส่ง ฿50.00"
-    assert client.get(url, **EN).json()["events"][-1]["detail"] == "Delivery fee ฿50.00"
     post(staff_client, f"/api/admin/orders/{o['number']}/status", {"status": "cancelled"})
-    assert client.get(url, **EN).json()["events"][-1]["detail"] == "Cancelled"
+    events = client.get(f"/api/orders/{o['number']}?token={o['token']}").json()["events"]
+    assert [(e["kind"], e["data"]) for e in events[1:]] == [("fee_quoted", {"amount_satang": 5000, "changed": False}), ("status", {"to": "cancelled"})]
+    assert events[0]["data"]["lines"] == 2 and all(e["detail"] == "" for e in events)
 
 
 # ---------- the back office always gets both ----------
@@ -190,60 +191,3 @@ def test_fill_english_does_not_translate_a_text_staff_have_changed(seeded):
     Product.objects.filter(slug=SLUG).update(name="หมูยอสูตรใหม่")
     call_command("fill_english")
     assert Product.objects.get(slug=SLUG).name_en == ""
-
-
-# ---------- nothing is forgotten ----------
-def _texts():
-    """Every Thai text that can be sent to a person: the messages modules (test_conventions.py keeps texts there) and labels."""
-    from importlib import import_module
-    from pathlib import Path
-
-    from maehai.cms.services import STATUS_LABEL
-    from maehai.core.enums import Role
-    from maehai.core.permissions import PERMISSIONS, ROLES
-    from maehai.inventory import models as inv
-    from maehai.orders.models import OrderChannel, OrderStatus
-    from maehai.payments.models import Refund
-
-    def thai(s):
-        return isinstance(s, str) and any("\u0e01" <= c <= "\u0e3e" or "\u0e40" <= c <= "\u0e7f" for c in s)
-
-    for path in Path("maehai").glob("*/messages.py"):
-        module = import_module(f"maehai.{path.parent.name}.messages")
-        yield from ((f"{path.parent.name}.{name}", text) for name, text in vars(module).items() if name.isupper() and thai(text))
-    for enum in (Role, OrderStatus, OrderChannel, Refund.Method, inv.WasteKind, inv.StockMovement.Reason, inv.MaterialMovement.Reason, inv.Source.Kind, inv.Material.Kind,
-                 inv.Document.Kind, inv.Document.Status):
-        yield from ((enum.__qualname__, label) for label in enum.labels)
-    yield from (("roles", t) for r in ROLES.values() for t in (r["label"], r["description"]))
-    yield from (("permissions", t) for t in PERMISSIONS.values())
-    yield from (("campaign status", t) for t in STATUS_LABEL.values())
-
-
-def test_every_text_has_english():
-    from maehai.core.translations import EN as TABLE
-
-    assert sorted({(where, text) for where, text in _texts() if text not in TABLE}) == []
-
-
-def test_staff_labels_and_errors_in_english(staff_client, stocked):
-    from maehai.inventory.models import Source
-
-    me = staff_client.get("/api/auth/me", **EN).json()
-    assert me["role_label"] == "Owner" and staff_client.get("/api/auth/me").json()["role_label"] == "เจ้าของร้าน"
-    moves = staff_client.get("/api/admin/inventory/movements", **EN).json()
-    assert {m["reason_label"] for m in moves} >= {"Goods in"}
-    docs = staff_client.get("/api/admin/inventory/documents", **EN).json()
-    assert {d["kind_label"] for d in docs} >= {"Goods receipt"}
-    csv = "sku,branch_code,tracking,on_hand\nnope,srinarong,stock,1\n"
-    row = post(staff_client, "/api/admin/inventory/import/preview", {"csv": csv}, **EN).json()["rows"][0]
-    assert row["errors"] == ["SKU not found"]
-    r = post(staff_client, "/api/admin/inventory/documents/receipts", {"source_id": Source.objects.first().pk, "lines": [{"sku": "nope", "quantity": 1}]}, **EN)
-    assert r.json()["detail"] == "No product with SKU nope"
-
-
-def test_the_activity_log_stays_in_thai(staff_client, seeded):
-    from maehai.core.models import AuditLog
-
-    post(staff_client, "/api/admin/coupons", {"code": "SAVE10", "name": "x", "kind": "percent", "value": 10,
-                                              "starts_at": timezone.now().isoformat()}, **EN)
-    assert AuditLog.objects.get(action="coupon.create").detail == "ลด 10%"

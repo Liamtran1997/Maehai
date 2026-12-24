@@ -1,31 +1,42 @@
-"""Texts that several apps send, and the ones about accounts and permissions.
+"""What the API can tell a person. English here; the wording people read belongs to the front ends.
 
-Every text the API sends to a person is a constant in the messages.py of its app, in Thai. Its English goes in
-translations.py. Texts with {0} or {name} are filled by tr(); the others are translated when the error is sent.
+Each message is a constant whose code is its own name. The response carries the code and the values
+({"code", "detail", "params"}, see core/errors.py), and packages/api-client/src/text/messages.ts turns the code into Thai or English.
 """
 
-FORBIDDEN = "คุณไม่มีสิทธิ์ทำรายการนี้"
-MUST_CHANGE_PASSWORD = "ต้องเปลี่ยนรหัสผ่านก่อนใช้งาน"
-WRONG_LOGIN = "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง"
-WRONG_CURRENT_PASSWORD = "รหัสผ่านปัจจุบันไม่ถูกต้อง"
-PASSWORD_UNCHANGED = "รหัสผ่านใหม่ต้องไม่ซ้ำรหัสเดิม"
-PASSWORD_WEAK = "รหัสผ่านนี้ไม่ปลอดภัยพอ"
-OWN_PASSWORD_ELSEWHERE = "รหัสผ่านของตัวเองให้ใช้เมนู “เปลี่ยนรหัสผ่าน”"
-UNKNOWN_BRANCHES = "มีสาขาที่ไม่รู้จัก หรือถูกซ่อนอยู่"
-BRANCH_MANAGER_NEEDS_ONE_STORE = "ผู้จัดการสาขาต้องผูกกับสาขาเดียวที่เป็นสาขาร้าน"
-BAD_USERNAME = "ชื่อผู้ใช้ใช้ a-z ตัวเลข จุด ขีดกลาง หรือขีดล่าง ยาว 3 ถึง 30 ตัว"
-BAD_ROLE = "ตำแหน่งไม่ถูกต้อง"
-USERNAME_TAKEN = "ชื่อผู้ใช้นี้มีอยู่แล้ว"
-CANNOT_DEMOTE_YOURSELF = "เปลี่ยนตำแหน่งหรือปิดบัญชีของตัวเองไม่ได้ ให้เจ้าของร้านคนอื่นทำแทน"
-LAST_OWNER = "ต้องมีเจ้าของร้านที่ใช้งานอยู่อย่างน้อย 1 คน"
-TOO_MANY_REQUESTS = "ส่งคำขอถี่เกินไป กรุณารอสักครู่แล้วลองใหม่"
-NOT_AN_IMAGE = "ไฟล์นี้ไม่ใช่รูปภาพ"
-IMAGE_TOO_BIG = "รูปใหญ่เกิน {0} MB"
-BAD_PERCENT = "ลดได้ 1 ถึง 90 เปอร์เซ็นต์"
-END_BEFORE_START = "วันสิ้นสุดต้องอยู่หลังวันเริ่ม"
-BAD_DISCOUNT_KIND = "ประเภทส่วนลดไม่ถูกต้อง"
-DISCOUNT_OFF = "ลด {amount}"
-ITEM_QUANTITY_RANGE = "จำนวนต้องอยู่ระหว่าง 1 ถึง {max}"
-BAD_CART = "ตะกร้าว่างหรือมีรายการมากเกินไป"
-BAD_SHIPPING_METHOD = "วิธีรับสินค้าไม่ถูกต้อง"
-TERMS_REQUIRED = "กรุณายอมรับนโยบายความเป็นส่วนตัวและเงื่อนไขการสั่งซื้อก่อน"
+from .errors import Message
+
+FORBIDDEN = Message("FORBIDDEN", "You are not allowed to do this")
+MUST_CHANGE_PASSWORD = Message("MUST_CHANGE_PASSWORD", "Change your password first")
+WRONG_LOGIN = Message("WRONG_LOGIN", "Wrong username or password")
+WRONG_CURRENT_PASSWORD = Message("WRONG_CURRENT_PASSWORD", "The current password is wrong")
+PASSWORD_UNCHANGED = Message("PASSWORD_UNCHANGED", "The new password must be different from the old one")
+PASSWORD_WEAK = Message("PASSWORD_WEAK", "This password is not safe enough.")
+OWN_PASSWORD_ELSEWHERE = Message("OWN_PASSWORD_ELSEWHERE", "Use “Change password” for your own password")
+UNKNOWN_BRANCHES = Message("UNKNOWN_BRANCHES", "One of the branches is unknown or hidden")
+BRANCH_MANAGER_NEEDS_ONE_STORE = Message("BRANCH_MANAGER_NEEDS_ONE_STORE", "A branch manager must have exactly one shop branch")
+BAD_USERNAME = Message("BAD_USERNAME", "A username uses a-z, numbers, dots, hyphens or underscores, 3 to 30 characters")
+BAD_ROLE = Message("BAD_ROLE", "This role is not valid")
+USERNAME_TAKEN = Message("USERNAME_TAKEN", "This username already exists")
+CANNOT_DEMOTE_YOURSELF = Message("CANNOT_DEMOTE_YOURSELF", "You cannot change your own role or close your own account. Ask another owner")
+LAST_OWNER = Message("LAST_OWNER", "There must be at least 1 active owner")
+TOO_MANY_REQUESTS = Message("TOO_MANY_REQUESTS", "Too many requests. Please wait a moment and try again")
+NOT_AN_IMAGE = Message("NOT_AN_IMAGE", "This file is not a picture")
+IMAGE_TOO_BIG = Message("IMAGE_TOO_BIG", "The picture is larger than {max_mb} MB")
+BAD_PERCENT = Message("BAD_PERCENT", "The discount must be 1 to 90 percent")
+END_BEFORE_START = Message("END_BEFORE_START", "The end date must be after the start date")
+BAD_DISCOUNT_KIND = Message("BAD_DISCOUNT_KIND", "This discount type is not valid")
+ITEM_QUANTITY_RANGE = Message("ITEM_QUANTITY_RANGE", "Quantity must be between 1 and {max}")
+BAD_CART = Message("BAD_CART", "The cart is empty or has too many items")
+BAD_SHIPPING_METHOD = Message("BAD_SHIPPING_METHOD", "This delivery option is not valid")
+TERMS_REQUIRED = Message("TERMS_REQUIRED", "Please accept the privacy policy and the order terms first")
+ITEMS_UNAVAILABLE = Message("ITEMS_UNAVAILABLE", "Some items are sold out or not in the shop: {skus}")
+PASSWORD_REFUSED = Message("PASSWORD_REFUSED", "This password cannot be used: {problems}")
+PASSWORD_TOO_SHORT = Message("PASSWORD_TOO_SHORT", "The password is too short. Use at least 10 characters.")
+PASSWORD_TOO_COMMON = Message("PASSWORD_TOO_COMMON", "This password is very common and easy to guess.")
+PASSWORD_ALL_DIGITS = Message("PASSWORD_ALL_DIGITS", "The password cannot be only numbers.")
+PASSWORD_TOO_SIMILAR = Message("PASSWORD_TOO_SIMILAR", "The password is too similar to the username.")
+UNAUTHORIZED = Message("UNAUTHORIZED", "Sign in first")
+NOT_FOUND = Message("NOT_FOUND", "Not found")
+INVALID_INPUT = Message("INVALID_INPUT", "Some of the input is not valid")
+REQUEST_REFUSED = Message("REQUEST_REFUSED", "The request was refused")

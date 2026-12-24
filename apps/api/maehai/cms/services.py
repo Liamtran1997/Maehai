@@ -6,16 +6,14 @@ from datetime import datetime
 from django.conf import settings
 from django.core.files.base import ContentFile
 from django.utils import timezone
-from ninja.errors import HttpError
 from PIL import Image, UnidentifiedImageError
 
-from maehai.core.i18n import tr
+from maehai.core.enums import CampaignStatus
+from maehai.core.errors import ApiError
 
 from . import messages as msg
 from .models import Campaign
 
-DRAFT, SCHEDULED, LIVE, ENDED = "draft", "scheduled", "live", "ended"
-STATUS_LABEL = {DRAFT: "ร่าง", SCHEDULED: "ตั้งเวลาแล้ว", LIVE: "กำลังแสดง", ENDED: "จบแล้ว"}
 HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
 WHITE_TEXT_MIN_CONTRAST = 4.5
 
@@ -25,15 +23,15 @@ def effective_end(c: Campaign) -> datetime:
     return min(c.ends_at, c.ended_at) if c.ended_at else c.ends_at
 
 
-def status(c: Campaign, now: datetime | None = None) -> str:
+def status(c: Campaign, now: datetime | None = None) -> CampaignStatus:
     now = now or timezone.now()
     if c.published_at is None:
-        return DRAFT
+        return CampaignStatus.DRAFT
     if now >= effective_end(c):
-        return ENDED
+        return CampaignStatus.ENDED
     if now < c.starts_at:
-        return SCHEDULED
-    return LIVE
+        return CampaignStatus.SCHEDULED
+    return CampaignStatus.LIVE
 
 
 def current(now: datetime | None = None) -> Campaign | None:
@@ -68,19 +66,19 @@ def check_accent(hex_color: str) -> None:
     if not hex_color:
         return
     if not HEX.match(hex_color):
-        raise HttpError(422, msg.BAD_COLOR)
+        raise ApiError(422, msg.BAD_COLOR)
     if contrast_with_white(hex_color) < WHITE_TEXT_MIN_CONTRAST:
-        raise HttpError(422, msg.COLOR_TOO_LIGHT)
+        raise ApiError(422, msg.COLOR_TOO_LIGHT)
 
 
 def check_window(starts_at: datetime, ends_at: datetime, exclude_id: int | None = None, publishing: bool = False) -> None:
     if ends_at <= starts_at:
-        raise HttpError(422, msg.CAMPAIGN_END_BEFORE_START)
+        raise ApiError(422, msg.CAMPAIGN_END_BEFORE_START)
     if publishing:
         clashes = overlapping(starts_at, ends_at, exclude_id)
         if clashes:
             names = ", ".join(c.name for c in clashes)
-            raise HttpError(422, tr(msg.CAMPAIGN_OVERLAP, names))
+            raise ApiError(422, msg.CAMPAIGN_OVERLAP(campaigns=names))
 
 
 def check_publishable(c: Campaign) -> None:
@@ -98,7 +96,7 @@ def check_publishable(c: Campaign) -> None:
     if c.bar_enabled and not c.bar_text.strip():
         problems.append(msg.BAR_NEEDS_TEXT)
     if problems:
-        raise HttpError(422, tr(msg.CANNOT_PUBLISH, " · ".join(tr(p) for p in problems)))
+        raise ApiError(422, msg.CANNOT_PUBLISH(problems=problems))
 
 
 def poster_from_first_frame(upload) -> ContentFile:
@@ -108,7 +106,7 @@ def poster_from_first_frame(upload) -> ContentFile:
             im.seek(0)
             frame = im.convert("RGB")
     except (UnidentifiedImageError, OSError):
-        raise HttpError(422, msg.NOT_AN_ANIMATION) from None
+        raise ApiError(422, msg.NOT_AN_ANIMATION) from None
     buf = io.BytesIO()
     frame.save(buf, format="JPEG", quality=85)
     upload.seek(0)
@@ -121,13 +119,13 @@ VIDEO_MAGIC = {"mp4": (4, b"ftyp"), "webm": (0, b"\x1a\x45\xdf\xa3")}
 def check_video(upload, max_bytes: int) -> str:
     """MP4 or WebM within the size limit. Judged by the file's first bytes, never by its name. Returns the extension."""
     if upload.size > max_bytes:
-        raise HttpError(422, tr(msg.VIDEO_TOO_BIG, max_bytes // (1024 * 1024)))
+        raise ApiError(422, msg.VIDEO_TOO_BIG(max_mb=max_bytes // (1024 * 1024)))
     head = upload.read(12)
     upload.seek(0)
     for ext, (offset, magic) in VIDEO_MAGIC.items():
         if head[offset:offset + len(magic)] == magic:
             return f".{ext}"
-    raise HttpError(422, msg.VIDEO_TYPES)
+    raise ApiError(422, msg.VIDEO_TYPES)
 
 
 def campaign_orders(c: Campaign):

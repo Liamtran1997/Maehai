@@ -1,18 +1,19 @@
 """Branches, stock levels, the CSV import and the movement history."""
 from django.db.models import Q, Sum
 from ninja import Router
-from ninja.errors import HttpError
 
 from maehai.catalog.models import ProductVariant
 from maehai.core.auth import actor_of, requires
 from maehai.core.enums import Audit, Perm
+from maehai.core.errors import ApiError
 from maehai.core.models import audit
 from maehai.core.permissions import check
 
 from .. import messages as msg
 from .. import services
 from ..access import allowed_codes, branch_for, get_branch, get_variant, is_approver, visible_ids
-from ..models import Branch, Document, DocumentLine, StockMovement, WasteKind
+from ..models import Branch, Document, DocumentLine, StockMovement
+from ..quantity import PIECE
 from ..schemas import (
     AdjustIn,
     ImportIn,
@@ -54,7 +55,7 @@ def set_line_group(request, code: str, data: LineGroupIn):
     b = get_branch(code)
     b.line_group_id = data.line_group_id.strip()
     b.save(update_fields=["line_group_id"])
-    audit(request, Audit.INVENTORY_LINE_GROUP, b.code, f"กลุ่ม LINE {'ตั้งค่าแล้ว' if b.line_group_id else 'ล้างแล้ว (ใช้กลุ่มกลาง)'}")
+    audit(request, Audit.INVENTORY_LINE_GROUP, b.code, own_group=bool(b.line_group_id))
     return b
 
 
@@ -91,15 +92,15 @@ def stock(request, q: str | None = None, tracked_only: bool = False):
 def adjust(request, data: AdjustIn):
     branch = branch_for(request, data.branch)
     if data.reason == StockMovement.Reason.COUNT:
-        raise HttpError(422, msg.USE_A_COUNT)
+        raise ApiError(422, msg.USE_A_COUNT)
     if data.reason == StockMovement.Reason.RECEIVE:
-        raise HttpError(422, msg.USE_A_RECEIPT)
+        raise ApiError(422, msg.USE_A_RECEIPT)
     if data.reason != StockMovement.Reason.WASTE:
-        raise HttpError(422, msg.BAD_REASON)
+        raise ApiError(422, msg.BAD_REASON)
     lv, over = services.write_off(branch=branch, variant=get_variant(data.sku), waste_kind=data.waste_kind, quantity=data.quantity,
                                   note=data.note, actor=actor_of(request), approver=is_approver(request))
     if over:
-        audit(request, Audit.INVENTORY_WASTE_OVER_LIMIT, f"{data.sku}@{data.branch}", f"{data.quantity} ชิ้น · {WasteKind(data.waste_kind).label} {data.note}")
+        audit(request, Audit.INVENTORY_WASTE_OVER_LIMIT, f"{data.sku}@{data.branch}", data.note, quantity=data.quantity, unit=PIECE, waste_kind=data.waste_kind)
     return level_now(lv, data.branch)
 
 
@@ -111,8 +112,7 @@ def level_settings(request, data: LevelSettingsIn):
     lv = services.set_level_settings(branch=branch, variant=v, online_quota=data.online_quota,
                                      low_stock_threshold=data.low_stock_threshold)
     audit(request, Audit.INVENTORY_LEVEL_SETTINGS, f"{data.sku}@{data.branch}",
-          f"โควตาออนไลน์ {data.online_quota if data.online_quota is not None else 'ไม่จำกัด'}, "
-          f"จุดเตือน {data.low_stock_threshold if data.low_stock_threshold is not None else 'ค่ากลาง'}")
+          online_quota=data.online_quota, low_stock_threshold=data.low_stock_threshold)
     return level_now(lv, data.branch)
 
 
@@ -139,7 +139,7 @@ def import_preview(request, data: ImportIn):
 @router.post("/import/apply", response=ImportResultOut, auth=requires(Perm.INVENTORY_APPROVE))
 def import_apply(request, data: ImportIn):
     result = services.apply_import(data.csv, actor=actor_of(request), allowed_branch_codes=allowed_codes(request))
-    audit(request, Audit.INVENTORY_IMPORT, "stock csv", f"{result['rows']} แถว เปลี่ยน {result['changed']} รายการ")
+    audit(request, Audit.INVENTORY_IMPORT, "stock csv", rows=result["rows"], changed=result["changed"])
     return result
 
 
@@ -149,7 +149,7 @@ def set_tracking(request, sku: str, data: TrackIn):
     if not data.track:
         check(request, Perm.INVENTORY_APPROVE)
     if services.set_tracking(v, data.track):
-        audit(request, Audit.INVENTORY_TRACK, sku, "เปิดนับสต็อก" if data.track else "ปิดนับสต็อก")
+        audit(request, Audit.INVENTORY_TRACK, sku, track=data.track)
     return next(r for r in stock(request, q=None) if r["sku"] == sku)
 
 

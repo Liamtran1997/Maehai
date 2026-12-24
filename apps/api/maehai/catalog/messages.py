@@ -1,20 +1,19 @@
-"""Texts about products, categories and promotions.
+"""Messages about products, categories and promotions. How these work: core/messages.py."""
 
-How these work: core/messages.py.
-"""
+from maehai.core.errors import Message
 
-PHOTO_TYPES = "รองรับเฉพาะ JPG, PNG หรือ WebP"
-BAD_PHOTO_ORDER = "ต้องส่งลำดับรูปทุกรูปของสินค้านี้ รูปละครั้ง"
-TOO_MANY_PHOTOS = "เพิ่มรูปได้สูงสุด {0} รูปต่อสินค้า"
-CATEGORY_SLUG_TAKEN = "slug นี้ถูกใช้แล้ว"
-CATEGORY_IN_USE = "หมวดหมู่นี้ยังมีสินค้า ย้ายสินค้าออกก่อน หรือซ่อนหมวดหมู่แทนการลบ"
-PRICE_BELOW_DISCOUNT = "{0} ({1}) ราคาไม่มากกว่าส่วนลด จะไม่ถูกลดราคา"
-BAD_SCOPE = "ขอบเขตส่วนลดไม่ถูกต้อง"
-CHOOSE_PRODUCTS = "เลือกสินค้าอย่างน้อย 1 รายการ"
-CHOOSE_CATEGORIES = "เลือกหมวดหมู่อย่างน้อย 1 หมวด"
-PROMOTION_STARTED = "โปรโมชันนี้เริ่มแล้ว ใช้ “ปิดโปรโมชัน” แทนการลบ เพื่อเก็บประวัติไว้"
-BAD_BANDS = "bands must be in {0}"
-BAD_BADGE = "badge must be in {0}"
-DUPLICATE_SIZES = "variant sku and label must be unique within a product"
-UNKNOWN_CATEGORY = "unknown category_slug"
-PRODUCT_SLUG_TAKEN = "slug already exists"
+PHOTO_TYPES = Message("PHOTO_TYPES", "Only JPG, PNG or WebP is accepted")
+BAD_PHOTO_ORDER = Message("BAD_PHOTO_ORDER", "The order must list every photo of this product exactly once")
+TOO_MANY_PHOTOS = Message("TOO_MANY_PHOTOS", "A product can have up to {max} photos")
+CATEGORY_SLUG_TAKEN = Message("CATEGORY_SLUG_TAKEN", "This slug is already used")
+CATEGORY_IN_USE = Message("CATEGORY_IN_USE", "This category still has products. Move them first, or hide the category instead of deleting it")
+PRICE_BELOW_DISCOUNT = Message("PRICE_BELOW_DISCOUNT", "{name} ({size}) costs no more than the discount, so it will not be discounted")
+BAD_SCOPE = Message("BAD_SCOPE", "This discount scope is not valid")
+CHOOSE_PRODUCTS = Message("CHOOSE_PRODUCTS", "Choose at least 1 product")
+CHOOSE_CATEGORIES = Message("CHOOSE_CATEGORIES", "Choose at least 1 category")
+PROMOTION_STARTED = Message("PROMOTION_STARTED", "This promotion has started. End it instead of deleting it, so its history is kept")
+BAD_BANDS = Message("BAD_BANDS", "Bands must be among: {allowed}")
+BAD_BADGE = Message("BAD_BADGE", "The badge must be one of: {allowed}")
+DUPLICATE_SIZES = Message("DUPLICATE_SIZES", "SKU and size name must be unique within a product")
+UNKNOWN_CATEGORY = Message("UNKNOWN_CATEGORY", "Unknown category")
+PRODUCT_SLUG_TAKEN = Message("PRODUCT_SLUG_TAKEN", "This slug is already used")

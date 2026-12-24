@@ -1874,8 +1874,6 @@ export interface components {
             display_name: string;
             /** Role */
             role: string;
-            /** Role Label */
-            role_label: string;
             /** Permissions */
             permissions: string[];
             /** Must Change Password */
@@ -1895,21 +1893,10 @@ export interface components {
             /** New Password */
             new_password: string;
         };
-        /** PermissionOut */
-        PermissionOut: {
-            /** Key */
-            key: string;
-            /** Label */
-            label: string;
-        };
         /** RoleOut */
         RoleOut: {
             /** Key */
             key: string;
-            /** Label */
-            label: string;
-            /** Description */
-            description: string;
             /** Permissions */
             permissions: string[];
         };
@@ -1918,7 +1905,7 @@ export interface components {
             /** Roles */
             roles: components["schemas"]["RoleOut"][];
             /** Permissions */
-            permissions: components["schemas"]["PermissionOut"][];
+            permissions: string[];
         };
         /** StaffOut */
         StaffOut: {
@@ -1930,8 +1917,6 @@ export interface components {
             display_name: string;
             /** Role */
             role: string;
-            /** Role Label */
-            role_label: string;
             /** Is Active */
             is_active: boolean;
             /** Must Change Password */
@@ -1999,6 +1984,10 @@ export interface components {
             target: string;
             /** Detail */
             detail: string;
+            /** Data */
+            data: {
+                [key: string]: unknown;
+            };
             /** Ip */
             ip: string;
         };
@@ -2008,6 +1997,15 @@ export interface components {
             name: string;
             /** Slug */
             slug: string;
+        };
+        /** DiscountOut */
+        DiscountOut: {
+            /** Kind */
+            kind: string;
+            /** Value */
+            value: number;
+            /** Max Satang */
+            max_satang?: number | null;
         };
         /** ProductListOut */
         ProductListOut: {
@@ -2030,8 +2028,7 @@ export interface components {
             price_from_satang: number;
             /** Original Price From Satang */
             original_price_from_satang?: number | null;
-            /** Promotion Label */
-            promotion_label?: string | null;
+            discount?: components["schemas"]["DiscountOut"] | null;
             /**
              * In Stock
              * @default true
@@ -2066,8 +2063,7 @@ export interface components {
             price_from_satang: number;
             /** Original Price From Satang */
             original_price_from_satang?: number | null;
-            /** Promotion Label */
-            promotion_label?: string | null;
+            discount?: components["schemas"]["DiscountOut"] | null;
             /**
              * In Stock
              * @default true
@@ -2094,8 +2090,7 @@ export interface components {
         PromotionBrief: {
             /** Name */
             name: string;
-            /** Label */
-            label: string;
+            discount: components["schemas"]["DiscountOut"];
             /** Ends At */
             ends_at: string | null;
         };
@@ -2111,8 +2106,7 @@ export interface components {
             price_satang: number;
             /** Original Price Satang */
             original_price_satang?: number | null;
-            /** Promotion Label */
-            promotion_label?: string | null;
+            discount?: components["schemas"]["DiscountOut"] | null;
             /** Weight Grams */
             weight_grams: number | null;
             /** Available */
@@ -2141,8 +2135,7 @@ export interface components {
             price_from_satang: number;
             /** Original Price From Satang */
             original_price_from_satang?: number | null;
-            /** Promotion Label */
-            promotion_label?: string | null;
+            discount?: components["schemas"]["DiscountOut"] | null;
             /**
              * In Stock
              * @default true
@@ -2195,8 +2188,7 @@ export interface components {
             price_satang: number;
             /** Original Price Satang */
             original_price_satang?: number | null;
-            /** Promotion Label */
-            promotion_label?: string | null;
+            discount?: components["schemas"]["DiscountOut"] | null;
             /** Weight Grams */
             weight_grams: number | null;
             /** Available */
@@ -2375,6 +2367,23 @@ export interface components {
              */
             is_active: boolean;
         };
+        /**
+         * Notice
+         * @description A message in a response: see core/errors.py.
+         */
+        Notice: {
+            /** Code */
+            code: string;
+            /** Detail */
+            detail: string;
+            /**
+             * Params
+             * @default {}
+             */
+            params: {
+                [key: string]: unknown;
+            };
+        };
         /** PromotionOut */
         PromotionOut: {
             /** Id */
@@ -2387,8 +2396,6 @@ export interface components {
             kind: string;
             /** Value */
             value: number;
-            /** Label */
-            label: string;
             /** Scope */
             scope: string;
             /** Product Ids */
@@ -2407,7 +2414,7 @@ export interface components {
             /** State */
             state: string;
             /** Warnings */
-            warnings: string[];
+            warnings: components["schemas"]["Notice"][];
         };
         /** PromotionIn */
         PromotionIn: {
@@ -2459,8 +2466,6 @@ export interface components {
             kind: string;
             /** Value */
             value: number;
-            /** Label */
-            label: string;
             /** Max Discount Satang */
             max_discount_satang: number | null;
             /** Min Subtotal Satang */
@@ -2582,8 +2587,6 @@ export interface components {
             ended_at: string | null;
             /** Status */
             status: string;
-            /** Status Label */
-            status_label: string;
             /** Hero Kind */
             hero_kind: string;
             /** Hero Image Url */
@@ -2749,8 +2752,6 @@ export interface components {
             name: string;
             /** Status */
             status: string;
-            /** Status Label */
-            status_label: string;
             /**
              * Starts At
              * Format: date-time
@@ -2856,8 +2857,7 @@ export interface components {
         ValidateOut: {
             /** Code */
             code: string;
-            /** Label */
-            label: string;
+            discount: components["schemas"]["DiscountOut"];
             /** Subtotal Satang */
             subtotal_satang: number;
             /** Discount Satang */
@@ -2912,6 +2912,10 @@ export interface components {
             kind: string;
             /** Detail */
             detail: string;
+            /** Data */
+            data: {
+                [key: string]: unknown;
+            };
         };
         /** ItemOut */
         ItemOut: {
@@ -2943,8 +2947,6 @@ export interface components {
             token: string;
             /** Status */
             status: string;
-            /** Status Label */
-            status_label: string;
             /** Customer Name */
             customer_name: string;
             /** Phone */
@@ -3021,11 +3023,6 @@ export interface components {
              */
             channel: string;
             /**
-             * Channel Label
-             * @default
-             */
-            channel_label: string;
-            /**
              * Created By
              * @default
              */
@@ -3078,11 +3075,6 @@ export interface components {
              * @default
              */
             method: string;
-            /**
-             * Method Label
-             * @default
-             */
-            method_label: string;
             /**
              * Reference
              * @default
@@ -3372,7 +3364,7 @@ export interface components {
             /** Delta */
             delta: number | null;
             /** Errors */
-            errors: string[];
+            errors: components["schemas"]["Notice"][];
         };
         /** ImportIn */
         ImportIn: {
@@ -3409,13 +3401,11 @@ export interface components {
             on_hand_after: number;
             /** Reason */
             reason: string;
-            /** Reason Label */
-            reason_label: string;
             /**
-             * Waste Kind Label
+             * Waste Kind
              * @default
              */
-            waste_kind_label: string;
+            waste_kind: string;
             /** Note */
             note: string;
             /** Order Number */
@@ -3433,8 +3423,6 @@ export interface components {
             name: string;
             /** Kind */
             kind: string;
-            /** Kind Label */
-            kind_label: string;
             /** Unit */
             unit: string;
             /** Low Stock Threshold */
@@ -3536,8 +3524,6 @@ export interface components {
             name: string;
             /** Kind */
             kind: string;
-            /** Kind Label */
-            kind_label: string;
             /** Phone */
             phone: string;
             /** Note */
@@ -3573,12 +3559,8 @@ export interface components {
             number: string;
             /** Kind */
             kind: string;
-            /** Kind Label */
-            kind_label: string;
             /** Status */
             status: string;
-            /** Status Label */
-            status_label: string;
             /** From Branch */
             from_branch: string | null;
             /** To Branch */
@@ -3622,12 +3604,8 @@ export interface components {
             number: string;
             /** Kind */
             kind: string;
-            /** Kind Label */
-            kind_label: string;
             /** Status */
             status: string;
-            /** Status Label */
-            status_label: string;
             /** From Branch */
             from_branch: string | null;
             /** To Branch */
@@ -3938,8 +3916,6 @@ export interface components {
             number: string;
             /** Status */
             status: string;
-            /** Status Label */
-            status_label: string;
             /** Customer Name */
             customer_name: string;
             /** Phone */
@@ -3959,8 +3935,6 @@ export interface components {
             created_at: string;
             /** Channel */
             channel: string;
-            /** Channel Label */
-            channel_label: string;
         };
         /** PagedOrderSummaryOut */
         PagedOrderSummaryOut: {
@@ -4208,8 +4182,7 @@ export interface components {
             code: string;
             /** Name */
             name: string;
-            /** Label */
-            label: string;
+            discount: components["schemas"]["DiscountOut"];
             /** Uses */
             uses: number;
             /** Cancelled */
@@ -4231,8 +4204,7 @@ export interface components {
             id: number;
             /** Name */
             name: string;
-            /** Label */
-            label: string;
+            discount: components["schemas"]["DiscountOut"];
             /** Scope */
             scope: string;
             /**

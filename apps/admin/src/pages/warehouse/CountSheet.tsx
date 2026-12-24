@@ -5,7 +5,7 @@ import { ErrorNotice } from "../../components/Notice";
 import { api, unwrap } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { type FullDoc } from "./shared";
-import { unitText, t } from "../../i18n";
+import { unitText, t, label } from "../../i18n";
 
 export function CountSheet({ doc, onDone, onClose }: { doc: FullDoc; onDone: () => void; onClose: () => void }) {
   const { can, user } = useAuth();
@@ -38,7 +38,7 @@ export function CountSheet({ doc, onDone, onClose }: { doc: FullDoc; onDone: () 
   return (
     <section className="apanel">
       <div className="apanel-head"><h2>{doc.number}</h2><button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={onClose}>{t("ปิด")}</button></div>
-      <p className="sm">{doc.to_branch} · <b>{doc.status_label}</b></p>
+      <p className="sm">{doc.to_branch} · <b>{label("DocStatus", doc.status)}</b></p>
       {doc.review_note && <p className="xs">{t("ส่งกลับเพราะ:")} {doc.review_note}</p>}
       <div className="mh-tablewrap" style={{ border: 0, maxHeight: 420, overflowY: "auto" }}>
         <table className="mh-table">

@@ -4,37 +4,37 @@ Roles are fixed in code (not editable in the database) so the rules are reviewab
 loosened by mistake. Every admin endpoint names the permission it needs; the server enforces it. The admin app only
 hides buttons for tidiness.
 """
-from ninja.errors import HttpError
 from ninja.security import SessionAuth
 
 from maehai.core.enums import Perm, Role
+from maehai.core.errors import ApiError
 
 from . import messages as msg
 
 # permission -> what it lets a person do (shown in the staff screen)
 PERMISSIONS: dict[str, str] = {
-    Perm.REPORTS_VIEW: "ดูยอดขายและรายงาน",
-    Perm.ORDERS_VIEW: "ดูคำสั่งซื้อ ข้อมูลลูกค้า และที่อยู่จัดส่ง",
-    Perm.ORDERS_CREATE: "สร้างออเดอร์แทนลูกค้าที่สั่งทาง LINE หรือโทรศัพท์",
-    Perm.ORDERS_QUOTE: "แจ้งค่าจัดส่ง",
-    Perm.ORDERS_FULFIL: "จัดเตรียม ส่ง และปิดคำสั่งซื้อ เปลี่ยนสาขาที่จัดสินค้า",
-    Perm.ORDERS_CANCEL: "ยกเลิกคำสั่งซื้อที่ยังไม่ชำระเงิน",
-    Perm.ORDERS_CANCEL_PAID: "ยกเลิกคำสั่งซื้อที่ชำระเงินแล้ว (ต้องคืนเงินเอง) และบันทึกการคืนเงิน",
-    Perm.PAYMENTS_REVIEW: "ดูสลิปโอนเงิน ยืนยันหรือปฏิเสธการชำระเงิน",
-    Perm.CATALOG_VIEW: "ดูสินค้า หมวดหมู่ และโปรโมชัน",
-    Perm.COUPONS_VIEW: "ดูรายการโค้ดส่วนลดและประวัติการใช้ (โค้ดคือเงิน จึงแยกจากสิทธิ์ดูสินค้า)",
-    Perm.CATALOG_EDIT: "เพิ่มและแก้ไขสินค้า รูปภาพ และหมวดหมู่",
-    Perm.PRICING_MANAGE: "แก้ราคา สร้างโปรโมชันและโค้ดส่วนลด",
-    Perm.INVENTORY_VIEW: "ดูสต็อกสินค้าและเอกสารคลังของสาขาที่ได้รับมอบหมาย",
-    Perm.INVENTORY_ADJUST: "ตัดของเสีย เบิกใช้ นับสต็อก หมดหน้าร้าน ตั้งโควตาออนไลน์ และสร้างใบคืนจากสาขา",
-    Perm.INVENTORY_RECEIVE: "รับของจากแหล่งสินค้าเข้าคลังกลาง จัดการแหล่งสินค้าและรายการวัตถุดิบ",
-    Perm.INVENTORY_TRANSFER: "สร้างและยกเลิกใบส่งสินค้าจากคลังกลางไปสาขา",
-    Perm.INVENTORY_RECEIVE_TRANSFER: "ตรวจรับสินค้าที่ส่งมาถึงสาขาของตัวเอง",
-    Perm.INVENTORY_RECEIVE_RETURN: "รับใบคืนสินค้าเข้าคลังกลาง และตัดสินใจเข้าสต็อกหรือทิ้ง",
-    Perm.INVENTORY_APPROVE: "ยืนยันรับแทนสาขา และดูรายงานคลังทั้งหมด",
-    Perm.STAFF_MANAGE: "จัดการพนักงาน กำหนดสิทธิ์ และดูประวัติการใช้งาน",
-    Perm.CAMPAIGNS_EDIT: "สร้างและแก้ไขแคมเปญที่ยังเป็นร่าง อัปโหลดรูปและภาพเคลื่อนไหว ดูตัวอย่าง",
-    Perm.CAMPAIGNS_PUBLISH: "เผยแพร่แคมเปญ แก้แคมเปญที่กำลังแสดง และจบแคมเปญก่อนกำหนด",
+    Perm.REPORTS_VIEW: "See sales and reports",
+    Perm.ORDERS_VIEW: "See orders, customer details and delivery addresses",
+    Perm.ORDERS_CREATE: "Create orders for customers who ordered on LINE or by phone",
+    Perm.ORDERS_QUOTE: "Set the delivery fee",
+    Perm.ORDERS_FULFIL: "Prepare, ship and close orders, change the branch that fills them",
+    Perm.ORDERS_CANCEL: "Cancel unpaid orders",
+    Perm.ORDERS_CANCEL_PAID: "Cancel orders that were paid (the money must be sent back by hand) and record refunds",
+    Perm.PAYMENTS_REVIEW: "See transfer slips, confirm or reject payments",
+    Perm.CATALOG_VIEW: "See products, categories and promotions",
+    Perm.COUPONS_VIEW: "See discount codes and their use (codes are money, so this is separate from seeing products)",
+    Perm.CATALOG_EDIT: "Add and edit products, photos and categories",
+    Perm.PRICING_MANAGE: "Change prices, create promotions and discount codes",
+    Perm.INVENTORY_VIEW: "See stock and warehouse documents of their own branches",
+    Perm.INVENTORY_ADJUST: "Write off waste, withdraw, count stock, mark sold out, set online quotas and create branch returns",
+    Perm.INVENTORY_RECEIVE: "Receive goods into the central warehouse, manage sources and materials",
+    Perm.INVENTORY_TRANSFER: "Create and cancel transfers from the central warehouse to branches",
+    Perm.INVENTORY_RECEIVE_TRANSFER: "Check in goods sent to their own branch",
+    Perm.INVENTORY_RECEIVE_RETURN: "Receive returns at the central warehouse and decide to restock or discard",
+    Perm.INVENTORY_APPROVE: "Confirm receipt for a branch and see all warehouse reports",
+    Perm.STAFF_MANAGE: "Manage staff, set permissions and see the activity log",
+    Perm.CAMPAIGNS_EDIT: "Create and edit draft campaigns, upload pictures and animations, preview",
+    Perm.CAMPAIGNS_PUBLISH: "Publish campaigns, edit live ones and end them early",
 }
 
 # Roles that see every branch. Everyone else sees only the branches assigned to them.
@@ -43,35 +43,35 @@ ALL_BRANCH_ROLES = {Role.OWNER, Role.MANAGER}
 ROLES: dict[str, dict] = {
     Role.OWNER: {
         "label": Role.OWNER.label,
-        "description": "ทำได้ทุกอย่าง รวมถึงจัดการพนักงาน",
+        "description": "Can do everything, including managing staff",
         "permissions": set(PERMISSIONS),
     },
     Role.MANAGER: {
         "label": Role.MANAGER.label,
-        "description": "ทำได้ทุกอย่างยกเว้นจัดการพนักงาน",
+        "description": "Can do everything except manage staff",
         "permissions": set(PERMISSIONS) - {Perm.STAFF_MANAGE},
     },
     Role.SALES: {
         "label": Role.SALES.label,
-        "description": "รับออเดอร์ แจ้งค่าส่ง ตรวจสลิป และจัดส่ง ดูสินค้าได้แต่แก้ไม่ได้",
+        "description": "Handles orders, delivery fees, slips and shipping. Can see products but not edit them",
         "permissions": {Perm.ORDERS_VIEW, Perm.ORDERS_CREATE, Perm.ORDERS_QUOTE, Perm.ORDERS_FULFIL, Perm.ORDERS_CANCEL, Perm.PAYMENTS_REVIEW,
                         Perm.CATALOG_VIEW, Perm.COUPONS_VIEW, Perm.INVENTORY_VIEW, Perm.CAMPAIGNS_EDIT, Perm.CAMPAIGNS_PUBLISH},
     },
     Role.WAREHOUSE: {
         "label": Role.WAREHOUSE.label,
-        "description": "จัดเตรียมและส่งสินค้า จัดการสต็อกและใบส่งของ มองไม่เห็นเงินและสลิป",
+        "description": "Prepares and ships goods, manages stock and transfer slips. Does not see money or payment slips",
         "permissions": {Perm.ORDERS_VIEW, Perm.ORDERS_FULFIL, Perm.CATALOG_VIEW, Perm.INVENTORY_VIEW, Perm.INVENTORY_ADJUST,
                         Perm.INVENTORY_TRANSFER, Perm.INVENTORY_RECEIVE_RETURN},
     },
     Role.BRANCH_MANAGER: {
         "label": Role.BRANCH_MANAGER.label,
-        "description": "ดูแลสาขาที่ได้รับมอบหมาย จัดส่งและรับสินค้าเข้าสาขา มองไม่เห็นเงินและสลิป",
+        "description": "Runs one branch, ships and receives goods there. Does not see money or payment slips",
         "permissions": {Perm.ORDERS_VIEW, Perm.ORDERS_FULFIL, Perm.CATALOG_VIEW, Perm.INVENTORY_VIEW, Perm.INVENTORY_ADJUST,
                         Perm.INVENTORY_RECEIVE_TRANSFER},
     },
     Role.CONTENT: {
         "label": Role.CONTENT.label,
-        "description": "เพิ่มและแก้ไขสินค้า รูปภาพ หมวดหมู่ แต่แก้ราคาและทำโปรโมชันไม่ได้",
+        "description": "Adds and edits products, photos and categories, but cannot change prices or promotions",
         "permissions": {Perm.CATALOG_VIEW, Perm.CATALOG_EDIT, Perm.INVENTORY_VIEW},
     },
 }
@@ -110,7 +110,7 @@ def has(user, perm: str) -> bool:
 def check(request, perm: str) -> None:
     """For rules that depend on the request body (for example: cancelling a paid order). Raises 403."""
     if not has(request.user, perm):
-        raise HttpError(403, msg.FORBIDDEN)
+        raise ApiError(403, msg.FORBIDDEN)
 
 
 class PermissionAuth(SessionAuth):
@@ -128,9 +128,9 @@ class PermissionAuth(SessionAuth):
             return None                                              # 401: not logged in as staff
         profile = getattr(user, "staff_profile", None)
         if profile is not None and profile.must_change_password and not self.allow_pending:
-            raise HttpError(403, msg.MUST_CHANGE_PASSWORD)
+            raise ApiError(403, msg.MUST_CHANGE_PASSWORD)
         if self.perm is not None and self.perm not in permissions_of(user):
-            raise HttpError(403, msg.FORBIDDEN)           # 403: logged in but not allowed
+            raise ApiError(403, msg.FORBIDDEN)           # 403: logged in but not allowed
         return user
 
 

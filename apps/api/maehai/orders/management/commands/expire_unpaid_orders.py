@@ -23,16 +23,16 @@ class Command(BaseCommand):
         parser.add_argument("--minutes", type=int, default=settings.ORDER_UNPAID_EXPIRY_MINUTES)
 
     def handle(self, *args, minutes, **opts):
-        n = self._expire(Order.objects.filter(created_by=""), minutes, f"{minutes} นาที")
+        n = self._expire(Order.objects.filter(created_by=""), minutes)
         hours = settings.STAFF_ORDER_EXPIRY_HOURS
-        n += self._expire(Order.objects.exclude(created_by=""), hours * 60, f"{hours} ชั่วโมง")
+        n += self._expire(Order.objects.exclude(created_by=""), hours * 60)
         self.stdout.write(f"Cancelled {n} unpaid order(s).")
 
-    def _expire(self, orders, minutes: int, limit: str) -> int:
+    def _expire(self, orders, minutes: int) -> int:
         cutoff = timezone.now() - timedelta(minutes=minutes)
         restarted = OrderEvent.objects.filter(order=OuterRef("pk"), kind__in=RESTARTS_THE_CLOCK, created_at__gte=cutoff)
         stale = list(orders.filter(status=OrderStatus.WAITING_PAYMENT, created_at__lt=cutoff)
                      .exclude(payments__status=PaymentStatus.SLIP_SUBMITTED).exclude(Exists(restarted)))
         for o in stale:
-            services.staff_set_status(o, OrderStatus.CANCELLED, actor="system", tracking_ref=f"หมดเวลาชำระเงิน {limit}")
+            services.staff_set_status(o, OrderStatus.CANCELLED, actor="system", reason="unpaid", minutes=minutes)
         return len(stale)

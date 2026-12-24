@@ -1,6 +1,6 @@
 # Spec: Bản tiếng Anh cho shop và trang quản trị
 
-Trạng thái: **đã làm xong cả hai giai đoạn** (23/12/2026); còn các mục chờ chủ tiệm xác nhận (mục 9). Cập nhật: 23/12/2026.
+Trạng thái: **đã làm xong cả hai giai đoạn** (23/12/2026); còn các mục chờ chủ tiệm xác nhận (mục 9). Cập nhật: 24/12/2026 (mục 4: API chỉ trả mã).
 
 Mục tiêu: khách và nhân viên không đọc được tiếng Thái vẫn dùng được hệ thống. **Tiếng Thái luôn là mặc định**; ai không chọn tiếng Anh thì không thấy gì thay đổi, trừ nút đổi ngôn ngữ.
 
@@ -10,7 +10,7 @@ Mục tiêu: khách và nhân viên không đọc được tiếng Thái vẫn d
 |---|---|
 | Shop | Khoảng 290 dòng có chữ Thái, 26 file, viết thẳng trong code |
 | Quản trị | Khoảng 760 dòng, 41 file, viết thẳng trong code |
-| API | Thông báo lỗi, tên trạng thái và nhãn đều là tiếng Thái |
+| API *(trước 24/12/2026)* | Thông báo lỗi, tên trạng thái và nhãn đều là tiếng Thái |
 | Sản phẩm | Có ô "tên tiếng Anh" nhưng shop chưa dùng. Database local: 0/28 sản phẩm đã điền |
 | Mô tả, cỡ, danh mục, cách nhận hàng, chi nhánh, chiến dịch | Chưa có chỗ nhập tiếng Anh |
 
@@ -41,9 +41,22 @@ Thêm ô tiếng Anh, không bắt buộc:
 
 ## 4. API
 
-- Shop và trang quản trị gửi header `X-Language: en` khi cần tiếng Anh. Không có header thì trả tiếng Thái. Không dựa vào `Accept-Language`, cùng lý do như mục 2.
-- Lỗi và nhãn trả về theo ngôn ngữ này. Câu chưa dịch thì trả tiếng Thái.
+**API không chứa câu chữ cho người đọc.** Nó trả mã, giá trị enum và dữ liệu; shop và trang quản trị tự đổi ra tiếng Thái hoặc tiếng Anh.
+
+- **Lỗi** luôn có một dạng, kèm mã HTTP như cũ:
+
+  ```json
+  {"code": "NOT_ENOUGH_FOR_ORDER", "detail": "Not enough stock for this order", "params": {"items": [{"name": "…", "size": "…", "left": 5}]}}
+  ```
+
+  `code` là khoá để frontend tra câu, `params` là giá trị điền vào câu. `detail` là tiếng Anh, dành cho log và lập trình viên, không hiện cho khách. Lỗi do framework (404, 401, dữ liệu sai dạng) cũng theo dạng này.
+- **Trạng thái, loại, vai trò, quyền:** chỉ trả giá trị (`"paid"`), không trả nhãn.
+- **Giảm giá:** trả `{"kind", "value", "max_satang"}`, không trả câu "ลด 10%".
+- **Lịch sử đơn, nhật ký hoạt động:** lưu dữ liệu trong `data`. Chữ nhân viên gõ (mã vận đơn, lý do) nằm ở `detail`.
+- **Từ điển** nằm ở `packages/api-client/src/text/`, dùng chung cho shop và quản trị. Mã mới chưa có câu thì TypeScript báo lỗi; mã lạ lúc chạy thì hiện tạm `detail`.
+- Header `X-Language: en` giờ chỉ chọn ngôn ngữ của **nội dung cửa hàng nhập** (tên món, mô tả). Không dựa vào `Accept-Language`, cùng lý do như mục 2.
 - Đơn hàng vẫn lưu tên sản phẩm tiếng Thái để cửa hàng soạn hàng. Trang theo dõi đơn bản tiếng Anh hiện tên tiếng Anh nếu có.
+- **Ngoại lệ:** tin nhắn LINE gửi thẳng từ API đến người nhận nên câu Thái nằm trong API, gom ở `notifications/texts.py`.
 
 ## 5. Trang quản trị
 
@@ -52,13 +65,13 @@ Thêm ô tiếng Anh, không bắt buộc:
 - Tên sản phẩm, ghi chú và nội dung nhân viên gõ giữ nguyên như đã nhập.
 - Phiếu kho in ra giữ tiếng Thái.
 - Đổi ngôn ngữ sẽ tải lại trang, nên lưu form đang nhập trước khi đổi.
-- Thêm chữ mới: viết `t("chữ Thái")` rồi thêm vào `apps/admin/src/i18n/en.ts` (thiếu thì không build được). Câu lỗi mới của API thêm vào `apps/api/maehai/core/translations.py` (thiếu thì test báo lỗi).
+- Thêm chữ mới: viết `t("chữ Thái")` rồi thêm vào `apps/admin/src/i18n/en.ts` (thiếu thì không build được). Câu cho mã mới của API thêm vào `packages/api-client/src/text/messages.ts` (thiếu cũng không build được).
 
 ## 6. Giữ tiếng Thái
 
 - **Điều khoản và chính sách bảo mật:** bản tiếng Anh cần pháp lý duyệt. Trước đó `/en/terms` và `/en/privacy` hiện khung và ghi chú tiếng Anh, nội dung vẫn là tiếng Thái có hiệu lực. Ở bước thanh toán, khách bản tiếng Anh được báo rõ điều này trước khi đồng ý.
 - **Tin nhắn LINE** cho khách và nhân viên.
-- **Nhật ký thao tác đã lưu** và lý do nhân viên gõ.
+- **Lý do và ghi chú nhân viên gõ**, và các dòng nhật ký hoạt động ghi trước 24/12/2026.
 
 ## 7. Cách làm đã cân nhắc
 

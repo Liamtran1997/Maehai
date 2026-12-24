@@ -1,15 +1,22 @@
 """Writes the enums the front ends compare with, as TypeScript. Part of `pnpm gen:api`."""
+from importlib import import_module
 from pathlib import Path
 
 from django.core.management.base import BaseCommand
 
-from maehai.core.enums import Audit, Perm, Role
+from maehai.catalog.models import Promotion
+from maehai.cms.models import Campaign
+from maehai.core.enums import Audit, CampaignStatus, Perm, Role, RunState
+from maehai.core.errors import Message
+from maehai.coupons.models import Coupon
 from maehai.inventory.models import (
     Branch,
     Document,
+    Material,
     MaterialMovement,
     Source,
     StockMovement,
+    StockNote,
     WasteKind,
 )
 from maehai.orders.models import OrderChannel, OrderEventKind, OrderStatus
@@ -17,12 +24,18 @@ from maehai.payments.models import PaymentStatus, Refund
 from maehai.shipping.models import ShippingMethod
 
 ENUMS = {
+    "DiscountKind": Coupon.Kind, "PromotionScope": Promotion.Scope, "RunState": RunState, "CampaignStatus": CampaignStatus, "CampaignTheme": Campaign.Theme,
     "Role": Role, "Perm": Perm, "AuditAction": Audit,
     "OrderStatus": OrderStatus, "OrderChannel": OrderChannel, "OrderEventKind": OrderEventKind,
     "PaymentStatus": PaymentStatus, "RefundMethod": Refund.Method, "ShippingKind": ShippingMethod.Kind,
     "BranchKind": Branch.Kind, "DocKind": Document.Kind, "DocStatus": Document.Status, "SourceKind": Source.Kind,
-    "WasteKind": WasteKind, "StockReason": StockMovement.Reason, "MaterialReason": MaterialMovement.Reason,
+    "MaterialKind": Material.Kind, "WasteKind": WasteKind, "StockNote": StockNote, "StockReason": StockMovement.Reason, "MaterialReason": MaterialMovement.Reason,
 }
+
+
+def message_codes() -> list[str]:
+    return [m.code for path in sorted(Path("maehai").glob("*/messages.py"))
+            for m in vars(import_module(f"maehai.{path.parent.name}.messages")).values() if isinstance(m, Message)]
 
 
 class Command(BaseCommand):
@@ -36,4 +49,7 @@ class Command(BaseCommand):
         for name, enum in ENUMS.items():
             out += ["", f"export const {name} = {{", *(f'  {m.name}: "{m.value}",' for m in enum), "} as const;",
                     f"export type {name} = (typeof {name})[keyof typeof {name}];"]
+        out += ["", "/** Every code an error or notice can carry. The wording is in text/messages.ts. */", "export type MessageCode ="]
+        out += [f'  | "{code}"' for code in message_codes()]
+        out[-1] += ";"
         Path(output).write_text("\n".join(out) + "\n", encoding="utf-8")

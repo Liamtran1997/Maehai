@@ -6,6 +6,7 @@ from pydantic import Field
 from maehai.core.auth import requires
 from maehai.core.enums import Perm
 from maehai.core.permissions import visible_branch_ids
+from maehai.core.schemas import DiscountOut
 
 from . import services
 
@@ -79,7 +80,7 @@ def todo(request):
 class PromotionReportOut(Schema):
     id: int
     name: str
-    label: str
+    discount: DiscountOut
     scope: str
     starts_at: datetime
     ends_at: datetime | None
@@ -96,7 +97,7 @@ class CouponReportOut(Schema):
     id: int
     code: str
     name: str
-    label: str
+    discount: DiscountOut
     uses: int
     cancelled: int
     orders: int

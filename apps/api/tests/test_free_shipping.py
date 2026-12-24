@@ -25,7 +25,7 @@ def preview(client, code, method):
 
 def test_free_shipping_is_its_own_kind_and_says_so(staff_client, seeded):
     r = ship_coupon(staff_client)
-    assert r.status_code == 201 and r.json()["kind"] == "free_shipping" and r.json()["label"] == "ส่งฟรี"
+    assert r.status_code == 201 and r.json()["kind"] == "free_shipping"
 
 
 def test_free_shipping_cannot_have_a_cap(staff_client, seeded):
@@ -37,7 +37,7 @@ def test_preview_waives_shipping_for_delivery_but_not_pickup(client, staff_clien
     ok = preview(client, "freeship", "cargo-ubon").json()
     assert ok["shipping_waived"] is True and ok["discount_satang"] == 0 and ok["goods_total_satang"] == 6000
     no = preview(client, "FREESHIP", "pickup-srinarong")
-    assert no.status_code == 422 and "จัดส่ง" in no.json()["detail"]
+    assert no.status_code == 422 and no.json()["code"] == "FREE_SHIPPING_NEEDS_DELIVERY"
 
 
 def test_delivery_order_goes_straight_to_payment_with_no_fee(client, staff_client, place):
@@ -52,7 +52,7 @@ def test_staff_cannot_quote_a_fee_on_a_free_shipping_order(staff_client, place, 
     ship_coupon(staff_client)
     n = place(shipping_method="cargo-ubon", coupon_code="FREESHIP").json()["number"]
     r = staff_client.post(f"/api/admin/orders/{n}/fee", {"fee_satang": 12000}, content_type=JSON)
-    assert r.status_code == 409 and "ส่งฟรี" in r.json()["detail"]
+    assert r.status_code == 409 and r.json()["code"] == "FEE_WAIVED"
 
 
 def test_pickup_order_cannot_use_it(staff_client, place):

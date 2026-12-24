@@ -11,7 +11,7 @@ import { api, unwrap } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { ImportPanel } from "./warehouse/ImportPanel";
 import { useBranches } from "./warehouse/shared";
-import { showDate, t } from "../i18n";
+import { showDate, t, label } from "../i18n";
 
 type Mode = "adjust" | "limits";
 
@@ -217,8 +217,8 @@ export function Inventory() {
                 <li key={i} className="done">
                   <span className="pt" />
                   <div>
-                    <h3><span className={m.delta < 0 ? "" : "bold"}>{m.delta > 0 ? "+" : ""}{m.delta}</span> · {m.reason_label}{m.waste_kind_label && ` (${m.waste_kind_label})`}{!row && ` · ${m.product_name} (${m.variant_label})`}</h3>
-                    <p className="xs ink-muted">{branches.data?.find((b) => b.code === m.branch)?.name} {t("· เหลือ")} {m.on_hand_after} · {showDate(m.created_at)} · {m.actor}{m.note ? ` · ${m.note}` : ""}{m.order_number && <> · <Link to={`/orders/${m.order_number}`}>{m.order_number}</Link></>}</p>
+                    <h3><span className={m.delta < 0 ? "" : "bold"}>{m.delta > 0 ? "+" : ""}{m.delta}</span> · {label("StockReason", m.reason)}{m.waste_kind && ` (${label("WasteKind", m.waste_kind)})`}{!row && ` · ${m.product_name} (${m.variant_label})`}</h3>
+                    <p className="xs ink-muted">{branches.data?.find((b) => b.code === m.branch)?.name} {t("· เหลือ")} {m.on_hand_after} · {showDate(m.created_at)} · {m.actor}{m.note ? ` · ${label("StockNote", m.note)}` : ""}{m.order_number && <> · <Link to={`/orders/${m.order_number}`}>{m.order_number}</Link></>}</p>
                   </div>
                 </li>
               ))}

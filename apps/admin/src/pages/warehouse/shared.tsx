@@ -93,7 +93,7 @@ export const REFUSE = [
 
 export type StockRow = { sku: string; product_name: string; variant_label: string; track_stock: boolean; is_hidden: boolean };
 
-export type MatRow = { code: string; name: string; kind: string; kind_label: string; unit: string; low_stock_threshold: string | null; note: string; is_active: boolean; in_use: boolean };
+export type MatRow = { code: string; name: string; kind: string; unit: string; low_stock_threshold: string | null; note: string; is_active: boolean; in_use: boolean };
 
 export type Line = { item: string; quantity: string; cost: string };
 

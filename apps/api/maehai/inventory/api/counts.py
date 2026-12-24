@@ -41,7 +41,7 @@ def submit_count(request, number: str):
 def approve_count(request, number: str):
     doc = visible_document(request, number)
     doc = counts.approve_count(doc, actor=actor_of(request), is_owner=is_owner(request))
-    audit(request, Audit.INVENTORY_COUNT_APPROVE, doc.number, f"ปรับสต็อกตามใบนับ ({doc.to_branch.name})")
+    audit(request, Audit.INVENTORY_COUNT_APPROVE, doc.number, branch=doc.to_branch.code)
     return document_detail(doc, show_expected=True)
 
 
@@ -66,5 +66,5 @@ def day_close(request, code: str, data: DayCloseIn):
     branch = branch_for(request, code)
     result = counts.day_close(branch=branch, sales=[{"sku": ln.sku, "sold": ln.sold} for ln in data.lines],
                               actor=actor_of(request))
-    audit(request, Audit.INVENTORY_DAY_CLOSE, branch.code, f"ขายหน้าร้าน {len(result['lines'])} รายการ")
+    audit(request, Audit.INVENTORY_DAY_CLOSE, branch.code, lines=len(result["lines"]))
     return result

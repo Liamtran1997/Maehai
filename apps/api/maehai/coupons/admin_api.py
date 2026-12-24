@@ -5,11 +5,11 @@ from django.db.models import Count, Sum
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from ninja import Field, Router, Schema
-from ninja.errors import HttpError
 
 from maehai.core import messages as common
 from maehai.core.auth import actor_of, requires
 from maehai.core.enums import Audit, Perm, RunState
+from maehai.core.errors import ApiError
 from maehai.core.models import audit
 from maehai.core.periods import check_percent, check_period, run_state
 
@@ -40,7 +40,6 @@ class CouponOut(Schema):
     name: str
     kind: str
     value: int
-    label: str
     max_discount_satang: int | None
     min_subtotal_satang: int
     exclude_discounted_items: bool
@@ -70,7 +69,7 @@ def _out(c: Coupon, stats: dict | None = None) -> dict:
     state = run_state(is_active=c.is_active, starts_at=c.starts_at, ends_at=c.ends_at, now=timezone.now())
     if state == RunState.RUNNING and c.usage_limit is not None and used >= c.usage_limit:
         state = RunState.EXHAUSTED
-    return {"id": c.id, "code": c.code, "name": c.name, "kind": c.kind, "value": c.value, "label": c.customer_label,
+    return {"id": c.id, "code": c.code, "name": c.name, "kind": c.kind, "value": c.value,
             "max_discount_satang": c.max_discount_satang, "min_subtotal_satang": c.min_subtotal_satang,
             "exclude_discounted_items": c.exclude_discounted_items, "usage_limit": c.usage_limit,
             "per_phone_limit": c.per_phone_limit, "starts_at": c.starts_at, "ends_at": c.ends_at, "is_active": c.is_active,
@@ -81,15 +80,15 @@ def _out(c: Coupon, stats: dict | None = None) -> dict:
 def _validate(data: CouponIn) -> str:
     code = data.code.strip().upper()
     if not CODE_RE.match(code):
-        raise HttpError(422, msg.BAD_CODE)
+        raise ApiError(422, msg.BAD_CODE)
     if data.kind not in Coupon.Kind.values:
-        raise HttpError(422, common.BAD_DISCOUNT_KIND)
+        raise ApiError(422, common.BAD_DISCOUNT_KIND)
     if data.kind == Coupon.Kind.PERCENT:
         check_percent(data.value)
     if data.kind == Coupon.Kind.AMOUNT and data.max_discount_satang is not None:
-        raise HttpError(422, msg.CAP_ONLY_FOR_PERCENT)
+        raise ApiError(422, msg.CAP_ONLY_FOR_PERCENT)
     if data.kind == Coupon.Kind.FREE_SHIPPING and data.max_discount_satang is not None:
-        raise HttpError(422, msg.FREE_SHIPPING_HAS_NO_CAP)
+        raise ApiError(422, msg.FREE_SHIPPING_HAS_NO_CAP)
     check_period(data.starts_at, data.ends_at)
     return code
 
@@ -105,10 +104,10 @@ def list_coupons(request):
 def create_coupon(request, data: CouponIn):
     code = _validate(data)
     if Coupon.objects.filter(code=code).exists():
-        raise HttpError(409, msg.CODE_TAKEN)
+        raise ApiError(409, msg.COUPON_CODE_TAKEN)
     fields = data.dict(exclude={"code"})
     c = Coupon.objects.create(code=code, created_by=actor_of(request), **fields)
-    audit(request, Audit.COUPON_CREATE, c.code, c.label)
+    audit(request, Audit.COUPON_CREATE, c.code, discount=c.discount)
     return 201, _out(c)
 
 
@@ -118,14 +117,14 @@ def update_coupon(request, coupon_id: int, data: CouponIn):
     code = _validate(data)
     if code != c.code:
         if c.redemptions.exists():
-            raise HttpError(409, msg.USED_CODE_CANNOT_CHANGE)
+            raise ApiError(409, msg.USED_CODE_CANNOT_CHANGE)
         if Coupon.objects.filter(code=code).exists():
-            raise HttpError(409, msg.CODE_TAKEN)
+            raise ApiError(409, msg.COUPON_CODE_TAKEN)
     for k, v in data.dict(exclude={"code"}).items():
         setattr(c, k, v)
     c.code = code
     c.save()
-    audit(request, Audit.COUPON_UPDATE, c.code, c.label)
+    audit(request, Audit.COUPON_UPDATE, c.code, discount=c.discount)
     return _out(c)
 
 
@@ -147,7 +146,7 @@ def end_coupon(request, coupon_id: int):
 def delete_coupon(request, coupon_id: int):
     c = get_object_or_404(Coupon, pk=coupon_id)
     if c.redemptions.exists():
-        raise HttpError(409, msg.USED_CODE_CANNOT_GO)
+        raise ApiError(409, msg.USED_CODE_CANNOT_GO)
     audit(request, Audit.COUPON_DELETE, c.code)
     c.delete()
     return 204, None

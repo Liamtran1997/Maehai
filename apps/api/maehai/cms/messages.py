@@ -1,31 +1,30 @@
-"""Texts about campaigns.
+"""Messages about campaigns. How these work: core/messages.py."""
 
-How these work: core/messages.py.
-"""
+from maehai.core.errors import Message
 
-UNKNOWN_THEME = "ไม่รู้จักธีมนี้"
-UNKNOWN_HERO_KIND = "ไม่รู้จักชนิดของส่วนหัว"
-UNKNOWN_PRODUCTS = "มีสินค้าที่ไม่พบในระบบ"
-ALREADY_PUBLISHED = "แคมเปญนี้เผยแพร่แล้ว"
-END_PASSED = "เวลาจบผ่านไปแล้ว ปรับเวลาก่อนเผยแพร่"
-STILL_DRAFT = "แคมเปญนี้ยังเป็นร่าง"
-ALREADY_ENDED = "แคมเปญนี้จบแล้ว"
-ONLY_DRAFTS_DELETED = "ลบได้เฉพาะแคมเปญที่ยังเป็นร่าง"
-HERO_TOO_BIG = "ไฟล์ใหญ่เกิน 8 MB"
-HERO_TYPES = "รองรับ JPG, PNG, WebP หรือ GIF"
-POSTER_TYPES = "ภาพปกต้องเป็น JPG, PNG หรือ WebP"
-BAD_PREVIEW_LINK = "ลิงก์ตัวอย่างหมดอายุหรือไม่ถูกต้อง"
-CAMPAIGN_NOT_FOUND = "ไม่พบแคมเปญนี้"
-VIDEO_TYPES = "รองรับเฉพาะวิดีโอ MP4 หรือ WebM"
-VIDEO_TOO_BIG = "วิดีโอใหญ่เกิน {0} MB"
-BAD_COLOR = "สีต้องอยู่ในรูปแบบ #RRGGBB เช่น #0B5D82"
-COLOR_TOO_LIGHT = "สีนี้ทำให้ตัวอักษรขาวอ่านยาก เลือกสีที่เข้มกว่านี้"
-CAMPAIGN_END_BEFORE_START = "เวลาจบต้องอยู่หลังเวลาเริ่ม"
-CAMPAIGN_OVERLAP = "ช่วงเวลานี้ชนกับแคมเปญที่เผยแพร่แล้ว: {0}"
-NO_HERO_IMAGE = "ยังไม่มีรูปส่วนหัว"
-NO_ANIMATION_POSTER = "ยังไม่มีภาพปกของภาพเคลื่อนไหว"
-NO_VIDEO = "ยังไม่มีไฟล์วิดีโอ"
-NO_VIDEO_POSTER = "ยังไม่มีภาพปกของวิดีโอ"
-BAR_NEEDS_TEXT = "เปิดแถบประกาศแล้วต้องมีข้อความ"
-CANNOT_PUBLISH = "เผยแพร่ไม่ได้: {0}"
-NOT_AN_ANIMATION = "ไฟล์นี้ไม่ใช่ภาพเคลื่อนไหว"
+UNKNOWN_THEME = Message("UNKNOWN_THEME", "Unknown theme")
+UNKNOWN_HERO_KIND = Message("UNKNOWN_HERO_KIND", "Unknown header type")
+UNKNOWN_PRODUCTS = Message("UNKNOWN_PRODUCTS", "Some products were not found")
+ALREADY_PUBLISHED = Message("ALREADY_PUBLISHED", "This campaign is already published")
+END_PASSED = Message("END_PASSED", "The end time has passed. Change it before publishing")
+STILL_DRAFT = Message("STILL_DRAFT", "This campaign is still a draft")
+ALREADY_ENDED = Message("ALREADY_ENDED", "This campaign has ended")
+ONLY_DRAFTS_DELETED = Message("ONLY_DRAFTS_DELETED", "Only drafts can be deleted")
+HERO_TOO_BIG = Message("HERO_TOO_BIG", "The file is over {max_mb} MB")
+HERO_TYPES = Message("HERO_TYPES", "JPG, PNG, WebP or GIF is accepted")
+POSTER_TYPES = Message("POSTER_TYPES", "The cover picture must be JPG, PNG or WebP")
+BAD_PREVIEW_LINK = Message("BAD_PREVIEW_LINK", "This preview link has expired or is not valid")
+CAMPAIGN_NOT_FOUND = Message("CAMPAIGN_NOT_FOUND", "Campaign not found")
+VIDEO_TYPES = Message("VIDEO_TYPES", "Only MP4 or WebM video is accepted")
+VIDEO_TOO_BIG = Message("VIDEO_TOO_BIG", "The video is larger than {max_mb} MB")
+BAD_COLOR = Message("BAD_COLOR", "The colour must look like #RRGGBB, for example #0B5D82")
+COLOR_TOO_LIGHT = Message("COLOR_TOO_LIGHT", "White text is hard to read on this colour. Choose a darker one")
+CAMPAIGN_END_BEFORE_START = Message("CAMPAIGN_END_BEFORE_START", "The end time must be after the start time")
+CAMPAIGN_OVERLAP = Message("CAMPAIGN_OVERLAP", "These dates overlap with a published campaign: {campaigns}")
+NO_HERO_IMAGE = Message("NO_HERO_IMAGE", "the header picture is missing")
+NO_ANIMATION_POSTER = Message("NO_ANIMATION_POSTER", "the animation has no cover picture")
+NO_VIDEO = Message("NO_VIDEO", "the video file is missing")
+NO_VIDEO_POSTER = Message("NO_VIDEO_POSTER", "the video has no cover picture")
+BAR_NEEDS_TEXT = Message("BAR_NEEDS_TEXT", "the notice bar is on but has no text")
+CANNOT_PUBLISH = Message("CANNOT_PUBLISH", "Cannot publish: {problems}")
+NOT_AN_ANIMATION = Message("NOT_AN_ANIMATION", "This file is not an animation")

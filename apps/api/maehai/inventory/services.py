@@ -19,10 +19,10 @@ from django.db import transaction
 from django.db.models import Exists, F, IntegerField, OuterRef, Q, Sum, Value
 from django.db.models.functions import Coalesce, Greatest
 from django.utils import timezone
-from ninja.errors import HttpError
 
 from maehai.catalog.models import ProductVariant
-from maehai.core.i18n import localized, tr
+from maehai.core.errors import ApiError, Message
+from maehai.core.i18n import localized
 from maehai.notifications import events as notify
 
 from . import limits
@@ -37,6 +37,7 @@ from .models import (
     RestockRequest,
     StockLevel,
     StockMovement,
+    StockNote,
     StockReservation,
     WasteKind,
 )
@@ -61,8 +62,8 @@ def available_map(variant_ids) -> dict[int, int | None]:
     return {i: (totals.get(i, 0) if i in tracked else None) for i in ids}
 
 
-def _try_reserve(order, lines, branch) -> list[str]:
-    """All-or-nothing reservation at one branch. Returns shortage descriptions (empty = success)."""
+def _try_reserve(order, lines, branch) -> list[dict]:
+    """All-or-nothing reservation at one branch. Returns what is short: name, size, how many are left (empty = success)."""
     today = timezone.localdate()
     try:
         with transaction.atomic():
@@ -86,8 +87,7 @@ def _try_reserve(order, lines, branch) -> list[str]:
                     if have:
                         sold = OnlineSale.objects.filter(level=have, day=today).values_list("units", flat=True).first() or 0
                         left = have.online_available(sold)
-                    shortages.append(tr(msg.ONLY_LEFT, name=localized(variant.product, "name"),
-                                        size=localized(variant, "label"), left=left))
+                    shortages.append({"name": localized(variant.product, "name"), "size": localized(variant, "label"), "left": left})
                     continue
                 StockReservation.objects.create(order=order, variant=variant, branch=branch, quantity=qty, quota_day=quota_day)
             if shortages:
@@ -108,7 +108,7 @@ def reserve_for_order(order, lines, method) -> Branch | None:
         candidates = branches
     if not candidates:
         return None
-    first_shortages: list[str] = []
+    first_shortages: list[dict] = []
     for b in candidates:
         shortages = _try_reserve(order, lines, b)
         if not shortages:
@@ -117,7 +117,7 @@ def reserve_for_order(order, lines, method) -> Branch | None:
                     refresh_low_alert(b, variant, decreased=True)
             return b
         first_shortages = first_shortages or shortages
-    raise HttpError(409, tr(msg.NOT_ENOUGH_FOR_ORDER, items=", ".join(first_shortages)))
+    raise ApiError(409, msg.NOT_ENOUGH_FOR_ORDER(items=first_shortages))
 
 
 def refresh_low_alert(branch, variant, *, decreased: bool) -> None:
@@ -177,7 +177,7 @@ def reassign_branch(order, branch: Branch) -> None:
     shortages = _try_reserve(order, lines, branch)
     if shortages:
         transaction.savepoint_rollback(sid)
-        raise HttpError(409, tr(msg.BRANCH_IS_SHORT, branch.name, ", ".join(shortages)))
+        raise ApiError(409, msg.BRANCH_IS_SHORT(branch=branch.name, items=shortages))
     transaction.savepoint_commit(sid)
     order.fulfillment_branch = branch
     order.save(update_fields=["fulfillment_branch", "updated_at"])
@@ -191,9 +191,9 @@ def _level_for_update(branch, variant) -> StockLevel:
 
 def _check_waste_kind(waste_kind: str, note: str) -> None:
     if waste_kind not in WasteKind.values:
-        raise HttpError(422, msg.CHOOSE_WASTE_KIND)
+        raise ApiError(422, msg.CHOOSE_WASTE_KIND)
     if waste_kind == WasteKind.OTHER and not note.strip():
-        raise HttpError(422, msg.OTHER_NEEDS_NOTE)
+        raise ApiError(422, msg.OTHER_NEEDS_NOTE)
 
 
 @transaction.atomic
@@ -202,15 +202,15 @@ def write_off(*, branch: Branch, variant, waste_kind: str, quantity: int, actor:
     branch's daily limit. Returns the level, and whether this went over the limit (an approver did it)."""
     _check_waste_kind(waste_kind, note)
     if quantity <= 0:
-        raise HttpError(422, msg.BAD_QUANTITY)
+        raise ApiError(422, msg.BAD_QUANTITY)
     limits.lock(branch)
     lv = _level_for_update(branch, variant)
     if lv.on_hand - quantity < lv.reserved:
-        raise HttpError(409, tr(msg.BELOW_RESERVED, lv.reserved))
+        raise ApiError(409, msg.BELOW_RESERVED(reserved=lv.reserved))
     value = quantity * variant.price_satang
     over = not limits.fits(branch, satang=value)
     if over and not approver:
-        raise HttpError(403, msg.OVER_LIMIT)
+        raise ApiError(403, msg.OVER_LIMIT)
     lv.on_hand -= quantity
     lv.save(update_fields=["on_hand"])
     StockMovement.objects.create(branch=branch, variant=variant, delta=-quantity, on_hand_after=lv.on_hand,
@@ -223,28 +223,28 @@ def write_off(*, branch: Branch, variant, waste_kind: str, quantity: int, actor:
 @transaction.atomic
 def take_material(*, branch: Branch, material, reason: str, quantity, actor: str, approver: bool, waste_kind: str = "",
                   note: str = "") -> tuple[MaterialLevel, bool]:
-    """Waste (limited like products, but in units) or use in the kitchen ("เบิกใช้", which must say what for).
+    """Waste (limited like products, but in units) or use in the kitchen (which must say what for).
     Receipts go through a document, corrections through a count."""
     R = MaterialMovement.Reason
     if reason == R.COUNT:
-        raise HttpError(422, msg.USE_A_COUNT)
+        raise ApiError(422, msg.USE_A_COUNT)
     if reason not in (R.WASTE, R.CONSUME):
-        raise HttpError(422, msg.BAD_REASON)
+        raise ApiError(422, msg.BAD_REASON)
     if reason == R.WASTE:
         _check_waste_kind(waste_kind, note)
     elif not note.strip():
-        raise HttpError(422, msg.USE_NEEDS_NOTE)
+        raise ApiError(422, msg.USE_NEEDS_NOTE)
     qty = Decimal(str(quantity)).quantize(STEP)
     if qty <= 0:
-        raise HttpError(422, msg.BAD_QUANTITY)
+        raise ApiError(422, msg.BAD_QUANTITY)
     limits.lock(branch)
     ml, _ = MaterialLevel.objects.get_or_create(branch=branch, material=material)
     ml = MaterialLevel.objects.select_for_update().get(pk=ml.pk)
     if ml.on_hand < qty:
-        raise HttpError(409, tr(msg.NOT_ENOUGH_MATERIAL, material.name, branch.name, ml.on_hand, material.unit))
+        raise ApiError(409, msg.NOT_ENOUGH_MATERIAL(name=material.name, branch=branch.name, on_hand=ml.on_hand, unit=material.unit))
     over = reason == R.WASTE and not limits.fits(branch, units=qty)
     if over and not approver:
-        raise HttpError(403, msg.OVER_LIMIT)
+        raise ApiError(403, msg.OVER_LIMIT)
     ml.on_hand -= qty
     ml.save(update_fields=["on_hand"])
     MaterialMovement.objects.create(branch=branch, material=material, delta=-qty, on_hand_after=ml.on_hand, reason=reason,
@@ -263,14 +263,15 @@ def still_somewhere() -> Q:
             | Q(Exists(DocumentLine.objects.filter(variant=OuterRef("pk"), document__status__in=IN_TRANSIT))))
 
 
-def where_left(variant) -> str:
-    """"สาขา A 5, กำลังส่ง 2", or "" when every last unit is gone."""
-    places = [f"{lv.branch.name} {lv.on_hand}" for lv in StockLevel.objects.filter(variant=variant).filter(Q(on_hand__gt=0) | Q(reserved__gt=0))
+def where_left(variant) -> list[dict]:
+    """[{"branch": "Srinarong", "quantity": 5}, {"branch": None, "quantity": 2}]: None is goods on a truck. Empty when every last unit is gone."""
+    places = [{"branch": lv.branch.name, "quantity": lv.on_hand}
+              for lv in StockLevel.objects.filter(variant=variant).filter(Q(on_hand__gt=0) | Q(reserved__gt=0))
               .select_related("branch").order_by("branch__sort_order")]
     moving = DocumentLine.objects.filter(variant=variant, document__status__in=IN_TRANSIT).aggregate(s=Sum("sent"))["s"]
     if moving:
-        places.append(f"{tr(msg.ON_THE_WAY)} {int(moving)}")
-    return ", ".join(places)
+        places.append({"branch": None, "quantity": int(moving)})
+    return places
 
 
 @transaction.atomic
@@ -279,7 +280,7 @@ def set_tracking(variant, track: bool) -> bool:
     if variant.track_stock == track:
         return False
     if not track and (left := where_left(variant)):
-        raise HttpError(409, tr(msg.STILL_IN_STOCK, left))
+        raise ApiError(409, msg.STILL_IN_STOCK(places=left))
     variant.track_stock = track
     variant.save(update_fields=["track_stock"])
     return True
@@ -320,7 +321,7 @@ def set_level_settings(*, branch: Branch, variant, online_quota: int | None, low
     """Daily online quota and low-stock line for one variant at one branch. None = no quota / use the shop default."""
     for v in (online_quota, low_stock_threshold):
         if v is not None and not 0 <= v <= 1_000_000:
-            raise HttpError(422, msg.BAD_NUMBER)
+            raise ApiError(422, msg.BAD_NUMBER)
     lv = _level_for_update(branch, variant)
     lv.online_quota, lv.low_stock_threshold = online_quota, low_stock_threshold
     lv.save(update_fields=["online_quota", "low_stock_threshold"])
@@ -333,7 +334,7 @@ def sold_out_at_counter(*, branch: Branch, variant, actor: str, note: str = "") 
     """The counter sold the rest. Take on_hand down to what online orders have already been promised, so the shop
     stops selling at once and the orders already placed can still be filled."""
     if not variant.track_stock:
-        raise HttpError(409, msg.NOT_TRACKED)
+        raise ApiError(409, msg.NOT_TRACKED)
     lv = _level_for_update(branch, variant)
     delta = lv.reserved - lv.on_hand
     if delta == 0:
@@ -341,7 +342,7 @@ def sold_out_at_counter(*, branch: Branch, variant, actor: str, note: str = "") 
     lv.on_hand = lv.reserved
     lv.save(update_fields=["on_hand"])
     StockMovement.objects.create(branch=branch, variant=variant, delta=delta, on_hand_after=lv.on_hand,
-                                 reason=StockMovement.Reason.COUNTER_SALE, note=(note or "หมดหน้าร้าน")[:200], actor=actor)
+                                 reason=StockMovement.Reason.COUNTER_SALE, note=(note or StockNote.SOLD_OUT)[:200], actor=actor)
     refresh_low_alert(branch, variant, decreased=True)
     return lv
 
@@ -353,12 +354,12 @@ IMPORT_MAX_CHARS = 500_000
 _NUMBER_MAX = 1_000_000
 
 
-def _number(raw: str | None, label: str, errors: list[str]) -> int | None:
+def _number(raw: str | None, label: str, errors: list[Message]) -> int | None:
     raw = (raw or "").strip()
     if raw == "":
         return None
     if not raw.isdigit() or int(raw) > _NUMBER_MAX:
-        errors.append(tr(msg.CSV_BAD_NUMBER, label, _NUMBER_MAX))
+        errors.append(msg.CSV_BAD_NUMBER(column=label, max=_NUMBER_MAX))
         return None
     return int(raw)
 
@@ -366,16 +367,16 @@ def _number(raw: str | None, label: str, errors: list[str]) -> int | None:
 def parse_import(text: str, allowed_branch_codes=None) -> dict:
     """Read and check a stock file without writing anything. Returns the rows with their problems."""
     if len(text) > IMPORT_MAX_CHARS:
-        raise HttpError(422, msg.CSV_TOO_BIG)
+        raise ApiError(422, msg.CSV_TOO_BIG)
     reader = csv.DictReader(io.StringIO(text.lstrip("﻿")))
     header = [h.strip().lower() for h in (reader.fieldnames or [])]
     missing = [c for c in ("sku", "branch_code", "tracking") if c not in header]
     if missing:
-        raise HttpError(422, tr(msg.CSV_MISSING_COLUMNS, ", ".join(missing)))
+        raise ApiError(422, msg.CSV_MISSING_COLUMNS(columns=missing))
     reader.fieldnames = header
     raw_rows = list(reader)
     if len(raw_rows) > IMPORT_MAX_ROWS:
-        raise HttpError(422, tr(msg.CSV_TOO_MANY_ROWS, IMPORT_MAX_ROWS))
+        raise ApiError(422, msg.CSV_TOO_MANY_ROWS(max=IMPORT_MAX_ROWS))
 
     variants = {v.sku: v for v in ProductVariant.objects.select_related("product")
                 .filter(sku__in={(r.get("sku") or "").strip() for r in raw_rows})}
@@ -387,7 +388,7 @@ def parse_import(text: str, allowed_branch_codes=None) -> dict:
     tracking_of: dict[str, str] = {}
     rows = []
     for n, r in enumerate(raw_rows, start=2):       # line 1 is the header
-        errors: list[str] = []
+        errors: list[Message] = []
         sku = (r.get("sku") or "").strip()
         code = (r.get("branch_code") or "").strip()
         tracking = (r.get("tracking") or "").strip().lower()
@@ -418,18 +419,18 @@ def parse_import(text: str, allowed_branch_codes=None) -> dict:
         if tracking == "none" and any(x is not None for x in (on_hand, quota, line)):
             errors.append(msg.CSV_NONE_NEEDS_BLANKS)
         if v and tracking == "none" and v.track_stock and (left := where_left(v)):
-            errors.append(tr(msg.STILL_IN_STOCK, left))
+            errors.append(msg.STILL_IN_STOCK(places=left))
         if tracking == "stock" and on_hand is not None and (code, sku) in moved and on_hand != (current.on_hand if current else 0):
             errors.append(msg.CSV_ONLY_OPENING)
         if on_hand is not None and current and on_hand < current.reserved:
-            errors.append(tr(msg.CSV_BELOW_RESERVED, current.reserved))
+            errors.append(msg.CSV_BELOW_RESERVED(reserved=current.reserved))
         rows.append({
             "line": n, "sku": sku, "branch_code": code, "tracking": tracking,
             "product_name": v.product.name if v else "", "variant_label": v.label if v else "",
             "on_hand": on_hand, "online_quota": quota, "low_stock_threshold": line,
             "current_on_hand": current.on_hand if current else 0,
             "delta": (on_hand - (current.on_hand if current else 0)) if on_hand is not None else None,
-            "errors": [tr(e) for e in errors],
+            "errors": [m.as_dict() for m in errors],
         })
     bad = sum(1 for r in rows if r["errors"])
     return {"rows": rows, "total": len(rows), "error_count": bad, "ok_count": len(rows) - bad}
@@ -440,7 +441,7 @@ def apply_import(text: str, *, actor: str, allowed_branch_codes=None) -> dict:
     """Write a checked stock file. Refuses the whole file if any row has a problem, so a half-applied file never happens."""
     parsed = parse_import(text, allowed_branch_codes)
     if parsed["error_count"]:
-        raise HttpError(422, tr(msg.CSV_HAS_ERRORS, parsed["error_count"]))
+        raise ApiError(422, msg.CSV_HAS_ERRORS(rows=parsed["error_count"]))
     branches = {b.code: b for b in Branch.objects.filter(is_active=True)}
     changed = 0
     for r in parsed["rows"]:
@@ -456,7 +457,7 @@ def apply_import(text: str, *, actor: str, allowed_branch_codes=None) -> dict:
             lv.on_hand = r["on_hand"]
             lv.save(update_fields=["on_hand"])
             StockMovement.objects.create(
-                branch=branch, variant=variant, delta=delta, on_hand_after=lv.on_hand, actor=actor, note="นำเข้าจากไฟล์ CSV",
+                branch=branch, variant=variant, delta=delta, on_hand_after=lv.on_hand, actor=actor, note=StockNote.CSV_IMPORT,
                 reason=StockMovement.Reason.OPENING)            # parse_import let only first-time figures through
             changed += 1
         if (lv.online_quota, lv.low_stock_threshold) != (r["online_quota"], r["low_stock_threshold"]):

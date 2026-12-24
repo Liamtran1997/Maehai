@@ -4,12 +4,6 @@ from django.db import models
 from django.db.models import F, Q
 from django.utils import timezone
 
-from maehai.core import messages as common
-from maehai.core.i18n import tr
-from maehai.core.money import format_thb_short
-
-from . import messages as msg
-
 CODE_RE = re.compile(r"^[A-Z0-9][A-Z0-9-]{1,23}$")
 
 
@@ -24,9 +18,9 @@ class Coupon(models.Model):
     """
 
     class Kind(models.TextChoices):
-        PERCENT = "percent", "ลดเป็นเปอร์เซ็นต์"
-        AMOUNT = "amount", "ลดเป็นจำนวนเงิน"
-        FREE_SHIPPING = "free_shipping", "ส่งฟรี (ยกเว้นค่าจัดส่ง)"
+        PERCENT = "percent", "Percent off"
+        AMOUNT = "amount", "Amount off"
+        FREE_SHIPPING = "free_shipping", "Free delivery"
 
     code = models.CharField(max_length=24, unique=True, help_text="Stored upper-case; customers may type any case")
     name = models.CharField(max_length=100, help_text="Internal note and the label shown on the order")
@@ -53,22 +47,9 @@ class Coupon(models.Model):
         ]
 
     @property
-    def label(self) -> str:
-        """Always Thai (staff and records use it). Customers get customer_label."""
-        return self._label(lambda text, **values: text.format(**values))
-
-    @property
-    def customer_label(self) -> str:
-        return self._label(tr)
-
-    def _label(self, say) -> str:
-        if self.kind == self.Kind.FREE_SHIPPING:
-            return say(msg.FREE_SHIPPING)
-        if self.kind == self.Kind.AMOUNT:
-            return say(common.DISCOUNT_OFF, amount=format_thb_short(self.value))
-        if self.max_discount_satang:
-            return say(msg.DISCOUNT_OFF_CAPPED, amount=f"{self.value}%", cap=f"฿{self.max_discount_satang / 100:,.0f}")
-        return say(common.DISCOUNT_OFF, amount=f"{self.value}%")
+    def discount(self) -> dict:
+        """What it takes off, as data. The front ends say "10% off, up to ฿50" in their own words."""
+        return {"kind": self.kind, "value": self.value, "max_satang": self.max_discount_satang}
 
     def is_live(self, at=None) -> bool:
         at = at or timezone.now()

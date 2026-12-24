@@ -1,5 +1,5 @@
-import { createApiClient, type Schemas } from "@maehai/api-client";
-import { LANG_HEADERS, t } from "../i18n";
+import { asNotice, createApiClient, noticeText, type Schemas } from "@maehai/api-client";
+import { LANG_HEADERS, lang, t } from "../i18n";
 
 export const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 
@@ -47,12 +47,16 @@ export class ApiError extends Error {
   }
 }
 
+/** The refusal in the reader's language. The API sends a code; the wording is in @maehai/api-client. */
+export function refusalText(body: unknown, status: number): string {
+  const notice = asNotice(body);
+  return notice ? noticeText(notice, lang) : t("เกิดข้อผิดพลาด ({0})", status);
+}
+
 /** Turns an openapi-fetch result into data or a thrown ApiError with a message staff can read. */
 export function unwrap<T>(res: { data?: T; error?: unknown; response: Response }): T {
   if (res.data !== undefined) return res.data;
-  const d = (res.error as { detail?: unknown } | undefined)?.detail;
-  const msg = typeof d === "string" ? d : Array.isArray(d) ? t("ข้อมูลที่กรอกไม่ถูกต้อง") : t("เกิดข้อผิดพลาด ({0})", res.response.status);
-  throw new ApiError(res.response.status, msg);
+  throw new ApiError(res.response.status, refusalText(res.error, res.response.status));
 }
 
 export const errorMessage = (e: unknown) => (e instanceof Error ? e.message : t("เกิดข้อผิดพลาด"));
@@ -74,6 +78,6 @@ export async function uploadFile<T>(path: string, field: string, file: File): Pr
   const token = csrfToken();
   const r = await fetch(`${API_URL}${path}`, { method: "POST", body: fd, credentials: "include", headers: { ...LANG_HEADERS, ...(token ? { "X-CSRFToken": token } : {}) } });
   const body = await r.json().catch(() => ({}));
-  if (!r.ok) throw new ApiError(r.status, typeof body.detail === "string" ? body.detail : t("อัปโหลดไม่สำเร็จ ({0})", r.status));
+  if (!r.ok) throw new ApiError(r.status, refusalText(body, r.status));
   return body as T;
 }

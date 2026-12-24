@@ -11,12 +11,12 @@ from django.db import models
 class Role(models.TextChoices):
     """What a member of staff is. What each role may do: permissions.ROLES."""
 
-    OWNER = "owner", "เจ้าของร้าน"
-    MANAGER = "manager", "ผู้จัดการ"
-    BRANCH_MANAGER = "branch_manager", "ผู้จัดการสาขา"
-    SALES = "sales", "พนักงานขาย"
-    WAREHOUSE = "warehouse", "พนักงานคลัง"
-    CONTENT = "content", "พนักงานดูแลสินค้า"
+    OWNER = "owner", "Owner"
+    MANAGER = "manager", "Manager"
+    BRANCH_MANAGER = "branch_manager", "Branch manager"
+    SALES = "sales", "Sales staff"
+    WAREHOUSE = "warehouse", "Warehouse staff"
+    CONTENT = "content", "Product staff"
 
 
 class Perm(StrEnum):
@@ -95,3 +95,12 @@ class RunState(StrEnum):
     RUNNING = "running"
     ENDED = "ended"
     EXHAUSTED = "exhausted"       # coupons only: every use is taken
+
+
+class CampaignStatus(StrEnum):
+    """Worked out from the campaign's times, never stored."""
+
+    DRAFT = "draft"
+    SCHEDULED = "scheduled"
+    LIVE = "live"
+    ENDED = "ended"

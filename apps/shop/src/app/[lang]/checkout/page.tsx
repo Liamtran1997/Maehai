@@ -1,4 +1,5 @@
 "use client";
+import { discountText } from "@maehai/api-client";
 import { formatTHB } from "@maehai/ui";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { TrackOnMount } from "../../../components/Analytics";
@@ -56,7 +57,7 @@ export default function CheckoutPage() {
       body: { code, items: cart.lines.map((l) => ({ sku: l.sku, quantity: l.quantity })), phone: phoneRef.current?.value ?? "", shipping_method: method },
     }).catch(() => null);
     setCouponBusy(false);
-    if (res?.data) setCoupon({ code: res.data.code, label: res.data.label, discount: res.data.discount_satang, goodsTotal: res.data.goods_total_satang, shippingWaived: res.data.shipping_waived });
+    if (res?.data) setCoupon({ code: res.data.code, label: discountText(res.data.discount, lang), discount: res.data.discount_satang, goodsTotal: res.data.goods_total_satang, shippingWaived: res.data.shipping_waived });
     else { setCoupon(null); setCouponError(res ? errorText(res.error) : u.netError); }
   }
 

@@ -1,10 +1,11 @@
+import { discountText } from "@maehai/api-client";
 import { formatTHB } from "@maehai/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { KEY } from "../lib/queries";
 import { ErrorNotice } from "../components/Notice";
 import { api, unwrap } from "../lib/api";
-import { showDate, t } from "../i18n";
+import { showDate, t, lang } from "../i18n";
 
 const RANGES = [7, 30, 90];
 const SCOPE: Record<string, string> = { products: t("สินค้าที่เลือก"), categories: t("ทั้งหมวดหมู่"), all: t("ทุกสินค้า") };
@@ -39,7 +40,7 @@ export function CampaignReport() {
               <tbody>
                 {q.data.promotions.map((p) => (
                   <tr key={p.id}>
-                    <td><span className="bold">{p.name}</span><br /><span className="xs ink-muted">{p.label} · {showDate(p.starts_at)}{p.ends_at ? t(" ถึง {0}", showDate(p.ends_at)) : ""}</span></td>
+                    <td><span className="bold">{p.name}</span><br /><span className="xs ink-muted">{discountText(p.discount, lang)} · {showDate(p.starts_at)}{p.ends_at ? t(" ถึง {0}", showDate(p.ends_at)) : ""}</span></td>
                     <td className="xs">{SCOPE[p.scope]}</td>
                     <td className="r">{p.orders}</td><td className="r">{p.units}</td>
                     <td className="r">{formatTHB(p.revenue_satang, { hideZeroSatang: true })}</td>
@@ -64,7 +65,7 @@ export function CampaignReport() {
               <tbody>
                 {q.data.coupons.map((c) => (
                   <tr key={c.id}>
-                    <td><span className="mh-code bold">{c.code}</span><br /><span className="xs ink-muted">{c.label}</span></td>
+                    <td><span className="mh-code bold">{c.code}</span><br /><span className="xs ink-muted">{discountText(c.discount, lang)}</span></td>
                     <td className="r">{c.uses}</td><td className="r">{c.cancelled}</td><td className="r">{c.orders}</td>
                     <td className="r">{formatTHB(c.revenue_satang, { hideZeroSatang: true })}</td>
                     <td className="r">{formatTHB(c.discount_satang, { hideZeroSatang: true })}</td>

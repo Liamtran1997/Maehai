@@ -94,12 +94,12 @@ def test_receipts_only_go_to_the_central_warehouse(warehouse):
 def test_a_size_that_is_not_counted_cannot_be_received(warehouse):
     ProductVariant.objects.filter(sku=PEPPER).update(track_stock=False)
     r = post(warehouse, "/api/admin/inventory/documents/receipts", {"source_id": source_id(), "lines": [{"sku": PEPPER, "quantity": 1}]})
-    assert r.status_code == 409 and "เปิดนับสต็อก" in r.json()["detail"]
+    assert r.status_code == 409 and r.json()["code"] == "TRACK_FIRST"
 
 
 def test_a_sellable_size_is_whole_numbers_only(warehouse):
     r = post(warehouse, "/api/admin/inventory/documents/receipts", {"source_id": source_id(), "lines": [{"sku": PEPPER, "quantity": 1.5}]})
-    assert r.status_code == 422 and "จำนวนเต็ม" in r.json()["detail"]
+    assert r.status_code == 422 and r.json()["code"] == "QUANTITY_NOT_WHOLE"
 
 
 def test_a_hidden_source_cannot_be_used(warehouse):
@@ -148,7 +148,7 @@ def test_a_transfer_cannot_send_more_than_the_central_warehouse_can_give(warehou
     stock_in(warehouse, CENTRAL, PEPPER, 3)
     r = post(warehouse, "/api/admin/inventory/documents/transfers",
              {"to_branch": CHANGSANIT, "vehicle": "x", "lines": [{"sku": PEPPER, "quantity": 4}]})
-    assert r.status_code == 409 and "มีให้ส่งได้แค่ 3" in r.json()["detail"] and on_hand(CENTRAL, PEPPER) == 3
+    assert r.status_code == 409 and r.json()["code"] == "NOT_ENOUGH_TO_SEND" and r.json()["params"]["available"] == 3 and on_hand(CENTRAL, PEPPER) == 3
 
 
 def test_the_creator_can_cancel_a_slip_nobody_received(warehouse):

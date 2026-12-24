@@ -5,26 +5,26 @@ from django.db import models
 from django.db.models import Q
 
 from maehai.catalog.models import ProductVariant
-from maehai.core.thai import document_number
+from maehai.core.numbering import document_number
 from maehai.shipping.models import ShippingMethod
 
 
 class OrderStatus(models.TextChoices):
-    PENDING_QUOTE = "pending_quote", "รอร้านแจ้งค่าจัดส่ง"
-    WAITING_PAYMENT = "waiting_payment", "รอชำระเงิน"
-    PAID = "paid", "ชำระแล้ว"
-    PACKING = "packing", "กำลังจัดเตรียม"
-    SHIPPED = "shipped", "จัดส่งแล้ว"
-    DONE = "done", "สำเร็จ"
-    CANCELLED = "cancelled", "ยกเลิก"
+    PENDING_QUOTE = "pending_quote", "Waiting for the shop to confirm the delivery fee"
+    WAITING_PAYMENT = "waiting_payment", "Waiting for payment"
+    PAID = "paid", "Paid"
+    PACKING = "packing", "Being prepared"
+    SHIPPED = "shipped", "Shipped"
+    DONE = "done", "Completed"
+    CANCELLED = "cancelled", "Cancelled"
 
 
 class OrderChannel(models.TextChoices):
     """How the order reached the shop. Everything except ONLINE was typed in by staff for the customer."""
 
-    ONLINE = "online", "ออนไลน์"
+    ONLINE = "online", "Online"
     LINE = "line", "LINE"
-    PHONE = "phone", "โทรศัพท์"
+    PHONE = "phone", "Phone"
 
 
 # The money is in and the order was not cancelled since. Reports and campaign results count these.
@@ -93,7 +93,7 @@ class Order(models.Model):
     terms_accepted_at = models.DateTimeField(null=True, blank=True, help_text="When the customer agreed to the privacy notice and terms")
     shipping_fee_satang = models.PositiveIntegerField(null=True, blank=True, help_text="null = not quoted yet")
     vat_satang = models.PositiveIntegerField(default=0)
-    tracking_ref = models.CharField("เลขพัสดุ/ใบฝากส่ง", max_length=60, blank=True)
+    tracking_ref = models.CharField("Tracking or consignment number", max_length=60, blank=True)
     channel = models.CharField(max_length=10, choices=OrderChannel.choices, default=OrderChannel.ONLINE)
     created_by = models.CharField(max_length=80, blank=True, help_text="Staff member who placed it for the customer. Empty = the customer did")
     traffic_source = models.CharField(max_length=40, blank=True, help_text="Where the visitor came from: a group like facebook or an utm_source, never a URL")
@@ -166,7 +166,8 @@ class OrderEvent(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     actor = models.CharField(max_length=80, default="customer")
     kind = models.CharField(max_length=30)
-    detail = models.CharField(max_length=300, blank=True)
+    detail = models.CharField(max_length=300, blank=True, help_text="Free text staff typed. Older events may hold a whole Thai sentence")
+    data = models.JSONField(default=dict, blank=True, help_text="The facts, for the front ends to put into words")
 
     class Meta:
         ordering = ["id"]

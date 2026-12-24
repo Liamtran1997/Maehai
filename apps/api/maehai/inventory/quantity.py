@@ -1,6 +1,7 @@
 """Amounts of stock. Products are whole pieces, materials may have up to three decimals."""
 from decimal import Decimal, InvalidOperation
 
+PIECE = "piece"          # the unit of every product; materials have the unit staff typed
 STEP = Decimal("0.001")
 MAX = Decimal(1_000_000)
 

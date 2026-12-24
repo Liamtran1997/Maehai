@@ -95,7 +95,7 @@ def test_published_campaigns_cannot_overlap(staff_client):
                ends_at=(now() + timedelta(days=20)).isoformat())
     r = staff_client.post(f"/api/admin/campaigns/{b['id']}/publish")
     assert r.status_code == 422
-    assert "สงกรานต์" in r.json()["detail"]
+    assert r.json()["code"] == "CAMPAIGN_OVERLAP" and r.json()["params"]["campaigns"]
 
 
 def test_drafts_may_overlap_each_other(staff_client):
@@ -106,11 +106,11 @@ def test_drafts_may_overlap_each_other(staff_client):
 def test_status_follows_time(staff_client):
     c = Campaign.objects.create(name="x", starts_at=now() - timedelta(days=1), ends_at=now() + timedelta(days=1),
                                 published_at=now())
-    assert services.status(c) == services.LIVE
+    assert services.status(c) == "live"
     c.starts_at = now() + timedelta(hours=1)
-    assert services.status(c) == services.SCHEDULED
+    assert services.status(c) == "scheduled"
     c.ends_at = now() - timedelta(minutes=1)
-    assert services.status(c) == services.ENDED
+    assert services.status(c) == "ended"
 
 
 def test_ending_early_stops_the_campaign_now(staff_client):
@@ -127,7 +127,7 @@ def test_animation_needs_its_image_before_publishing(staff_client):
     c = create(staff_client, hero_kind="animation")
     r = staff_client.post(f"/api/admin/campaigns/{c['id']}/publish")
     assert r.status_code == 422
-    assert "ยังไม่มีรูปส่วนหัว" in r.json()["detail"]
+    assert r.json()["code"] == "CANNOT_PUBLISH" and r.json()["params"]["problems"][0]["code"] == "NO_HERO_IMAGE"
 
 
 def test_bar_needs_text_before_publishing(staff_client):
@@ -139,7 +139,7 @@ def test_bar_needs_text_before_publishing(staff_client):
 def test_accent_must_read_well_with_white_text(staff_client):
     r = staff_client.post("/api/admin/campaigns", body(accent_color="#FFD700"), content_type=JSON)
     assert r.status_code == 422
-    assert "อ่านยาก" in r.json()["detail"]
+    assert r.json()["code"] == "COLOR_TOO_LIGHT"
     r = staff_client.post("/api/admin/campaigns", body(accent_color="blue"), content_type=JSON)
     assert r.status_code == 422
 
@@ -288,7 +288,7 @@ def test_video_over_the_limit_is_refused(staff_client, settings):
     c = create(staff_client)
     r = staff_client.post(f"/api/admin/campaigns/{c['id']}/hero-video", {"video": video_file(MP4 + b"0" * 200)})
     assert r.status_code == 422
-    assert "ใหญ่เกิน" in r.json()["detail"]
+    assert r.json()["code"] == "VIDEO_TOO_BIG"
 
 
 def test_video_needs_its_poster_before_publishing(staff_client):
@@ -296,7 +296,7 @@ def test_video_needs_its_poster_before_publishing(staff_client):
     staff_client.post(f"/api/admin/campaigns/{c['id']}/hero-video", {"video": video_file()})
     r = staff_client.post(f"/api/admin/campaigns/{c['id']}/publish")
     assert r.status_code == 422
-    assert "ภาพปกของวิดีโอ" in r.json()["detail"]
+    assert r.json()["code"] == "CANNOT_PUBLISH" and r.json()["params"]["problems"][-1]["code"] == "NO_VIDEO_POSTER"
     poster = image_file("JPEG", name="poster.jpg")
     assert staff_client.post(f"/api/admin/campaigns/{c['id']}/hero-poster", {"image": poster}).status_code == 200
     assert staff_client.post(f"/api/admin/campaigns/{c['id']}/publish").status_code == 200
@@ -333,7 +333,7 @@ def test_duplicate_makes_a_draft_one_year_later_with_the_same_look(staff_client,
     copy = r.json()
     assert copy["id"] != src["id"]
     assert copy["status"] == "draft"
-    assert copy["name"].endswith("(ทำซ้ำ)")
+    assert copy["name"].endswith("(copy)")
     assert copy["theme"] == src["theme"] and copy["bar_text"] == "สั่งก่อน"
     assert [p["id"] for p in copy["products"]] == [product_id()]
     shifted = Campaign.objects.get(pk=copy["id"]).starts_at - Campaign.objects.get(pk=src["id"]).starts_at

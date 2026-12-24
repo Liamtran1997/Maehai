@@ -1,7 +1,6 @@
 from django.db import transaction
-from ninja.errors import HttpError
 
-from maehai.core.i18n import tr
+from maehai.core.errors import ApiError
 
 from . import messages as msg
 from .models import Badge, Band, Category, PriceChange, Product, ProductVariant
@@ -11,17 +10,17 @@ from .schemas import ProductIn
 def _validate(data: ProductIn) -> Category:
     valid_bands = set(Band.values)
     if not set(data.bands) <= valid_bands:
-        raise HttpError(422, tr(msg.BAD_BANDS, sorted(valid_bands)))
+        raise ApiError(422, msg.BAD_BANDS(allowed=sorted(valid_bands)))
     if data.badge not in Badge.values:
-        raise HttpError(422, tr(msg.BAD_BADGE, Badge.values))
+        raise ApiError(422, msg.BAD_BADGE(allowed=Badge.values))
     skus = [v.sku for v in data.variants]
     labels = [v.label for v in data.variants]
     if len(set(skus)) != len(skus) or len(set(labels)) != len(labels):
-        raise HttpError(422, msg.DUPLICATE_SIZES)
+        raise ApiError(422, msg.DUPLICATE_SIZES)
     try:
         return Category.objects.get(slug=data.category_slug)
     except Category.DoesNotExist:
-        raise HttpError(422, msg.UNKNOWN_CATEGORY) from None
+        raise ApiError(422, msg.UNKNOWN_CATEGORY) from None
 
 
 @transaction.atomic
@@ -30,11 +29,11 @@ def save_product(data: ProductIn, product: Product | None = None, actor: str = "
     fields = data.model_dump(exclude={"category_slug", "variants"})
     if product is None:
         if Product.objects.filter(slug=data.slug).exists():
-            raise HttpError(409, msg.PRODUCT_SLUG_TAKEN)
+            raise ApiError(409, msg.PRODUCT_SLUG_TAKEN)
         product = Product.objects.create(category=category, **fields)
     else:
         if Product.objects.filter(slug=data.slug).exclude(pk=product.pk).exists():
-            raise HttpError(409, msg.PRODUCT_SLUG_TAKEN)
+            raise ApiError(409, msg.PRODUCT_SLUG_TAKEN)
         for k, v in fields.items():
             setattr(product, k, v)
         product.category = category

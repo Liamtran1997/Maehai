@@ -4,6 +4,8 @@ from datetime import date, datetime, timedelta
 from django.conf import settings
 from django.utils import timezone
 
+from maehai.core.errors import Message
+
 from . import messages as msg
 
 
@@ -23,8 +25,8 @@ def earliest_fulfillment_date(now: datetime | None = None) -> date:
     return d
 
 
-def validate_fulfillment_date(d: date, now: datetime | None = None) -> str | None:
-    """Returns a Thai error message, or None if the date is acceptable."""
+def validate_fulfillment_date(d: date, now: datetime | None = None) -> Message | None:
+    """Returns what is wrong with the date, or None if the date is acceptable."""
     if d < earliest_fulfillment_date(now):
         return msg.DATE_TOO_SOON
     if not _working(d):

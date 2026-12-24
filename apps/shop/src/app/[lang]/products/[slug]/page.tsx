@@ -1,3 +1,4 @@
+import { discountText } from "@maehai/api-client";
 import { formatDate } from "@maehai/ui";
 import { Gallery } from "../../../../components/Gallery";
 import { AddToCart } from "../../../../components/AddToCart";
@@ -63,7 +64,7 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
 
           {p.promotion && (
             <div className="notice notice--warn" role="note">
-              <p><b>{p.promotion.label}</b> · {p.promotion.name}{p.promotion.ends_at && t.until(formatDate(p.promotion.ends_at, lang))}</p>
+              <p><b>{discountText(p.promotion.discount, lang)}</b> · {p.promotion.name}{p.promotion.ends_at && t.until(formatDate(p.promotion.ends_at, lang))}</p>
             </div>
           )}
           <AddToCart slug={p.slug} productName={p.name} variants={p.variants} imageUrl={p.images[0]?.url ?? null} />

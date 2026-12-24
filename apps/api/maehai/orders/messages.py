@@ -1,20 +1,18 @@
-"""Texts about orders.
+"""Messages about orders. How these work: core/messages.py."""
 
-How these work: core/messages.py.
-"""
+from maehai.core.errors import Message
 
-NOT_YOUR_BRANCH = "สร้างได้เฉพาะออเดอร์ที่สาขาของคุณจัดสินค้า"
-YOUR_BRANCH_IS_SHORT = "สาขาของคุณมีสินค้าไม่พอสำหรับคำสั่งซื้อนี้"
-PICKUP_KEEPS_BRANCH = "ออเดอร์รับที่ร้านเปลี่ยนสาขาไม่ได้"
-ORDER_CLOSED = "คำสั่งซื้อนี้ปิดแล้ว"
-LOOKUP_FAILED = "ไม่พบคำสั่งซื้อ ตรวจสอบเลขที่และเบอร์โทรอีกครั้ง"
-ORDER_NOT_FOUND = "ไม่พบคำสั่งซื้อ"
-BAD_PHONE = "เบอร์โทรศัพท์ไม่ถูกต้อง"
-BAD_POSTAL_CODE = "เลขไปรษณีย์ต้องมี 5 หลัก"
-ADDRESS_INCOMPLETE = "กรุณากรอกที่อยู่จัดส่งให้ครบ"
-ITEMS_UNAVAILABLE = "สินค้าบางรายการหมดหรือไม่มีในระบบ: {items}"
-BAD_STATUS_MOVE = "เปลี่ยนสถานะจาก {0} เป็น {1} ไม่ได้"
-MONEY_STATUS = "สถานะนี้เปลี่ยนผ่านการแจ้งค่าส่งหรือการยืนยันชำระเงินเท่านั้น"
-FEE_LOCKED = "แก้ค่าจัดส่งไม่ได้แล้ว"
-FEE_WAIVED = "คำสั่งซื้อนี้ใช้โค้ดส่งฟรี จึงไม่มีค่าจัดส่งให้แจ้ง"
-CHECK_SLIP_FIRST = "ลูกค้าแนบสลิปแล้ว ตรวจสลิปก่อนจึงจะแก้ค่าจัดส่งได้"
+ORDER_NOT_YOUR_BRANCH = Message("ORDER_NOT_YOUR_BRANCH", "You can only create orders that your own branch fills")
+YOUR_BRANCH_IS_SHORT = Message("YOUR_BRANCH_IS_SHORT", "Your branch does not have enough stock for this order")
+PICKUP_KEEPS_BRANCH = Message("PICKUP_KEEPS_BRANCH", "The branch of a pickup order cannot be changed")
+ORDER_CLOSED = Message("ORDER_CLOSED", "This order is closed")
+LOOKUP_FAILED = Message("LOOKUP_FAILED", "Order not found. Please check the order number and phone number")
+ORDER_NOT_FOUND = Message("ORDER_NOT_FOUND", "Order not found")
+BAD_PHONE = Message("BAD_PHONE", "This phone number is not valid")
+BAD_POSTAL_CODE = Message("BAD_POSTAL_CODE", "The postal code must have 5 digits")
+ADDRESS_INCOMPLETE = Message("ADDRESS_INCOMPLETE", "Please complete the delivery address")
+BAD_STATUS_MOVE = Message("BAD_STATUS_MOVE", "The status cannot change from {from_status} to {to_status}")
+MONEY_STATUS = Message("MONEY_STATUS", "This status only changes by setting the delivery fee or confirming the payment")
+FEE_LOCKED = Message("FEE_LOCKED", "The delivery fee can no longer be changed")
+FEE_WAIVED = Message("FEE_WAIVED", "This order has a free delivery code, so there is no fee to set")
+CHECK_SLIP_FIRST = Message("CHECK_SLIP_FIRST", "The customer has sent a slip. Check it before changing the delivery fee")

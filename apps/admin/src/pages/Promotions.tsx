@@ -1,4 +1,4 @@
-import { Perm } from "@maehai/api-client";
+import { Perm, discountText, noticeText } from "@maehai/api-client";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { BusyButton } from "../components/BusyButton";
@@ -9,7 +9,7 @@ import { api, bahtToSatang, satangToInput, unwrap, type Promotion, type Promotio
 import { useAuth } from "../lib/auth";
 import { fromLocalInput, showDateTime, toLocalInput } from "../lib/datetime";
 import { RUN_STATE } from "../lib/status";
-import { t } from "../i18n";
+import { t, lang } from "../i18n";
 
 const SCOPE_LABEL: Record<string, string> = { products: t("สินค้าที่เลือก"), categories: t("ทั้งหมวดหมู่"), all: t("สินค้าทุกชิ้น") };
 
@@ -77,7 +77,7 @@ export function Promotions() {
               {promos.data?.map((p) => (
                 <tr key={p.id} className={form?.id === p.id ? "sel" : ""}>
                   <td className="bold" style={{ whiteSpace: "normal" }}>{p.name}</td>
-                  <td>{p.label}</td>
+                  <td>{discountText(p, lang)}</td>
                   <td style={{ whiteSpace: "normal", maxWidth: 220 }}>{p.scope === "all" ? t("สินค้าทุกชิ้น") : p.scope === "products" ? nameOf(p.product_ids, products.data) : nameOf(p.category_ids, cats.data)}</td>
                   <td className="xs">{showDateTime(p.starts_at)}<br />{t("ถึง")} {showDateTime(p.ends_at)}</td>
                   <td><span className={`mh-status mh-status--${RUN_STATE[p.state].cls}`} data-glyph={RUN_STATE[p.state].glyph}>{RUN_STATE[p.state].label}</span></td>
@@ -126,7 +126,7 @@ export function Promotions() {
               <div className="mh-field"><label className="mh-label" htmlFor="me">{t("สิ้นสุด (ว่าง = จนกว่าจะปิด)")}</label><input className="mh-input" id="me" type="datetime-local" value={form.ends} onChange={(e) => setForm({ ...form, ends: e.target.value })} /></div>
             </div>
             <label className="mh-row" style={{ gap: 8 }}><input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} style={{ width: 20, height: 20, accentColor: "var(--leaf)" }} /> {t("เปิดใช้")}</label>
-            {saved?.warnings.map((w) => <div key={w} className="notice notice--warn"><p>{w}</p></div>)}
+            {saved?.warnings.map((w) => <div key={JSON.stringify(w.params)} className="notice notice--warn"><p>{noticeText(w, lang)}</p></div>)}
             <ErrorNotice error={save.error} />
             {save.isSuccess && <div className="notice notice--ok" role="status"><p>{t("บันทึกแล้ว")}</p></div>}
             <BusyButton busy={save.isPending}>{t("บันทึก")}</BusyButton>

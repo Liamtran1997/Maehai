@@ -10,7 +10,7 @@ import { api, unwrap } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { CampaignReport } from "./CampaignReport";
 import { CampaignCalendar } from "./CampaignCalendar";
-import { showDate, t } from "../i18n";
+import { showDate, t, label } from "../i18n";
 
 const THEMES: Record<string, string> = {
   default: t("ปกติ"), candle_festival: t("แห่เทียนพรรษา"), songkran: t("สงกรานต์"), new_year: t("ปีใหม่"),
@@ -76,7 +76,7 @@ function CampaignSummary() {
               {q.data.items.map((c) => (
                 <tr key={c.id}>
                   <td><span className="bold">{c.name}</span><br /><span className="xs ink-muted">{bangkokRange(c)}</span></td>
-                  <td>{c.status_label}</td>
+                  <td>{label("CampaignStatus", c.status)}</td>
                   <td className="r">{c.orders}</td>
                   <td className="r">{formatTHB(c.goods_satang, { hideZeroSatang: true })}</td>
                   <td className="r">{c.hero_clicks}</td>
@@ -126,7 +126,7 @@ function CampaignList() {
                 <td>{THEMES[c.theme] ?? c.theme}</td>
                 <td className="wrap">{bangkokRange(c)}</td>
                 <td>{c.hero_kind === "animation" ? t("ภาพเคลื่อนไหว") : c.hero_kind === "image" ? t("รูปภาพ") : t("ปกติ")}</td>
-                <td><span className={`mh-status ${TONE[c.status]}`} data-glyph={GLYPH[c.status]}>{c.status_label}</span></td>
+                <td><span className={`mh-status ${TONE[c.status]}`} data-glyph={GLYPH[c.status]}>{label("CampaignStatus", c.status)}</span></td>
                 <td>
                   <div className="mh-row" style={{ gap: 8, flexWrap: "wrap", justifyContent: "flex-end" }}>
                     <Link className="mh-btn mh-btn--secondary mh-btn--sm btn-link" to={`/campaigns/${c.id}`} aria-label={t("{0}แคมเปญ {1}", c.status === "ended" ? t("ดู") : t("แก้ไข"), c.name)}>{c.status === "ended" ? t("ดู") : t("แก้ไข")}</Link>

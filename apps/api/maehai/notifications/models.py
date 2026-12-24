@@ -9,10 +9,10 @@ class Outbox(models.Model):
     so an order never changes without its notification being queued, and a LINE outage never blocks an order."""
 
     class Status(models.TextChoices):
-        PENDING = "pending", "รอส่ง"
-        SENT = "sent", "ส่งแล้ว"
-        FAILED = "failed", "ส่งไม่สำเร็จ"
-        SKIPPED = "skipped", "ข้าม (ยังไม่ตั้งค่า LINE)"
+        PENDING = "pending", "Waiting"
+        SENT = "sent", "Sent"
+        FAILED = "failed", "Failed"
+        SKIPPED = "skipped", "Skipped (LINE is not set up)"
 
     audience = models.CharField(max_length=10, choices=[("customer", "customer"), ("staff", "staff")])
     recipient = models.CharField(max_length=64, help_text="LINE user or group ID")

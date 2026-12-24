@@ -13,8 +13,8 @@ class PaymentAdmin(admin.ModelAdmin):
     readonly_fields = ("order", "amount_satang", "qr_payload", "expires_at", "slip_submitted_at", "confirmed_at", "decided_by")
     actions = ["confirm_selected"]
 
-    @admin.action(description="ยืนยันการชำระเงิน (ตรวจสลิปแล้ว)")
+    @admin.action(description="Confirm the payment (slip checked)")
     def confirm_selected(self, request, queryset):
         for p in queryset.filter(status=PaymentStatus.SLIP_SUBMITTED):
             services.confirm(p, actor=actor_of(request))
-        self.message_user(request, "ยืนยันแล้ว", messages.SUCCESS)
+        self.message_user(request, "Confirmed", messages.SUCCESS)

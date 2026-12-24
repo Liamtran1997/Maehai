@@ -1,9 +1,10 @@
+import { noticeText } from "@maehai/api-client";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { BusyButton } from "../../components/BusyButton";
 import { ErrorNotice } from "../../components/Notice";
 import { api, unwrap } from "../../lib/api";
-import { t } from "../../i18n";
+import { t, lang } from "../../i18n";
 
 type Preview = NonNullable<Awaited<ReturnType<typeof previewCsv>>>;
 async function previewCsv(csv: string) {
@@ -76,7 +77,7 @@ export function ImportPanel({ onClose, onDone }: { onClose: () => void; onDone: 
                     <td>{r.branch_code}</td><td>{r.tracking}</td>
                     <td className="r">{r.on_hand ?? "—"}</td>
                     <td className="r">{r.delta == null ? "—" : r.delta > 0 ? `+${r.delta}` : r.delta}</td>
-                    <td className="wrap" style={{ minWidth: 180 }}>{r.errors.length ? r.errors.join(" · ") : <span className="ink-muted">{t("ถูกต้อง")}</span>}</td>
+                    <td className="wrap" style={{ minWidth: 180 }}>{r.errors.length ? r.errors.map((e) => noticeText(e, lang)).join(" · ") : <span className="ink-muted">{t("ถูกต้อง")}</span>}</td>
                   </tr>
                 ))}
               </tbody>

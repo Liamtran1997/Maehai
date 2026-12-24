@@ -63,7 +63,7 @@ def shelf(stocked):
 def test_1_stock_is_only_corrected_through_a_count(shelf):
     kho = worker("kho")
     r = post(kho, f"{INV}/adjust", {"branch": CENTRAL, "sku": PEPPER, "reason": "count", "quantity": 5})
-    assert r.status_code == 422 and "ใบนับสต็อก" in r.json()["detail"] and on_hand() == 100
+    assert r.status_code == 422 and r.json()["code"] == "USE_A_COUNT" and on_hand() == 100
     assert count(kho, -95)["status"] == "pending_approval" and on_hand() == 100
 
 
@@ -100,12 +100,12 @@ def test_4_waste_needs_a_reason_and_a_manager_above_the_limit(shelf):
     assert waste(kho, 1, waste_kind="other").status_code == 422      # "other" must be explained
     assert waste(kho, 1, waste_kind="other", note="ตกพื้น").status_code == 200
     r = waste(kho, 50)
-    assert r.status_code == 403 and "ผู้จัดการ" in r.json()["detail"] and on_hand() == 99
+    assert r.status_code == 403 and r.json()["code"] == "OVER_LIMIT" and on_hand() == 99
     assert waste(boss, 50).status_code == 200 and on_hand() == 49
     assert AuditLog.objects.filter(action="inventory.waste_over_limit", actor="boss").count() == 1
     assert waste(kho, 1).status_code == 200                          # what the manager did does not use up the limit
     mv = kho.get(f"{INV}/movements", {"sku": PEPPER, "limit": 1}).json()[0]
-    assert mv["waste_kind_label"] == "หมดอายุ"
+    assert mv["waste_kind"] == "expired"
 
 
 def test_6_nobody_but_the_owner_approves_their_own_count(shelf):
@@ -151,7 +151,7 @@ def test_7_tracking_goes_off_only_when_everything_is_gone(shelf):
     url = f"{INV}/variants/{NAEM}/track"
     assert post(kho, url, {"track": False}).status_code == 403
     r = post(boss, url, {"track": False})
-    assert r.status_code == 409 and "สาขาศรีณรงค์ 5" in r.json()["detail"] and "สาขาแจ้งสนิท 5" in r.json()["detail"]
+    assert r.status_code == 409 and r.json()["params"]["places"] == [{"branch": "สาขาศรีณรงค์", "quantity": 5}, {"branch": "สาขาแจ้งสนิท", "quantity": 5}]
     StockLevel.objects.filter(variant__sku=NAEM).update(on_hand=0)
     assert post(boss, url, {"track": False}).status_code == 200
     assert post(kho, url, {"track": True}).status_code == 200
@@ -162,7 +162,7 @@ def test_7b_goods_on_the_truck_also_keep_tracking_on(shelf):
     post(shelf, f"{INV}/documents/transfers", {"to_branch": STORE, "vehicle": "x", "lines": [{"sku": NAEM, "quantity": 5}]})
     StockLevel.objects.filter(variant__sku=NAEM).update(on_hand=0)
     r = post(shelf, f"{INV}/variants/{NAEM}/track", {"track": False})
-    assert r.status_code == 409 and "กำลังส่ง 5" in r.json()["detail"]
+    assert r.status_code == 409 and {"branch": None, "quantity": 5} in r.json()["params"]["places"]
 
 
 HEADER = "sku,branch_code,tracking,on_hand,online_quota,low_stock_threshold\n"
@@ -174,7 +174,7 @@ def test_8_csv_is_for_opening_stock_and_managers(shelf):
     for path in ("preview", "apply"):
         assert post(kho, f"{INV}/import/{path}", {"csv": text}).status_code == 403
     row = post(shelf, f"{INV}/import/preview", {"csv": text}).json()["rows"][0]
-    assert any("ใบนับสต็อก" in e for e in row["errors"])
+    assert any(e["code"] == "CSV_ONLY_OPENING" for e in row["errors"])
     assert post(shelf, f"{INV}/import/apply", {"csv": text}).status_code == 422 and on_hand() == 100
     off = post(shelf, f"{INV}/import/preview", {"csv": HEADER + f"{PEPPER},{CENTRAL},none,,,\n"}).json()["rows"][0]
     assert off["errors"]                                             # tracking off through the back door

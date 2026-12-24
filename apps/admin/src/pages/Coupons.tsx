@@ -1,4 +1,4 @@
-import { Perm } from "@maehai/api-client";
+import { Perm, discountText } from "@maehai/api-client";
 import { formatTHB } from "@maehai/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
@@ -10,7 +10,7 @@ import { api, bahtToSatang, satangToInput, unwrap, type Coupon, type CouponIn } 
 import { useAuth } from "../lib/auth";
 import { fromLocalInput, showDateTime, toLocalInput } from "../lib/datetime";
 import { RUN_STATE } from "../lib/status";
-import { t } from "../i18n";
+import { t, lang } from "../i18n";
 
 const STATE: typeof RUN_STATE = { ...RUN_STATE, running: { ...RUN_STATE.running, label: t("ใช้ได้") } };
 
@@ -105,7 +105,7 @@ export function Coupons() {
               {list.data?.map((c) => (
                 <tr key={c.id} className={form?.id === c.id ? "sel" : ""}>
                   <td><span className="mh-code bold">{c.code}</span><br /><span className="xs ink-muted">{c.name}</span></td>
-                  <td>{c.label}{c.min_subtotal_satang > 0 && <><br /><span className="xs ink-muted">{t("ขั้นต่ำ")} {formatTHB(c.min_subtotal_satang, { hideZeroSatang: true })}</span></>}</td>
+                  <td>{discountText({ kind: c.kind, value: c.value, max_satang: c.max_discount_satang }, lang)}{c.min_subtotal_satang > 0 && <><br /><span className="xs ink-muted">{t("ขั้นต่ำ")} {formatTHB(c.min_subtotal_satang, { hideZeroSatang: true })}</span></>}</td>
                   <td className="r">{c.used_count}{c.usage_limit ? ` / ${c.usage_limit}` : ""}</td>
                   <td className="r">{formatTHB(c.discount_given_satang, { hideZeroSatang: true })}</td>
                   <td className="xs">{showDateTime(c.starts_at)}<br />{t("ถึง")} {showDateTime(c.ends_at)}</td>

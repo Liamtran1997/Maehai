@@ -4,16 +4,14 @@ from django.db.models import Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 from ninja import Router
-from ninja.errors import HttpError
 from ninja.pagination import LimitOffsetPagination, paginate
 
 from maehai.catalog.models import Product
 from maehai.catalog.pricing import prices_for
 from maehai.core.auth import actor_of, requires
 from maehai.core.enums import Audit, Perm
-from maehai.core.i18n import tr
+from maehai.core.errors import ApiError
 from maehai.core.models import audit
-from maehai.core.money import format_thb
 from maehai.core.permissions import check, has
 from maehai.inventory import services as stock
 from maehai.inventory.models import Branch
@@ -24,7 +22,7 @@ from maehai.shipping.schedule import earliest_fulfillment_date
 from . import messages as msg
 from . import services
 from .access import staff_methods, staff_orders
-from .models import Order, OrderChannel, OrderEventKind, OrderStatus
+from .models import Order, OrderEventKind, OrderStatus
 from .schemas import (
     BranchIn,
     FeeIn,
@@ -71,10 +69,10 @@ def list_orders(request, status: str | None = None, q: str | None = None, channe
 
 
 def order_out_summary(o: Order) -> dict:
-    return {"number": o.number, "status": o.status, "status_label": tr(OrderStatus(o.status).label),
+    return {"number": o.number, "status": o.status,
             "customer_name": o.customer_name, "phone": o.phone, "shipping_method": o.shipping_method,
             "requested_date": o.requested_date, "total_satang": o.total_satang, "created_at": o.created_at,
-            "channel": o.channel, "channel_label": tr(OrderChannel(o.channel).label)}
+            "channel": o.channel}
 
 
 @router.get("/order-options", response=OrderOptionsOut, auth=requires(Perm.ORDERS_CREATE))
@@ -96,14 +94,14 @@ def order_options(request):
 def create_order(request, data: StaffOrderIn):
     """Place an order for a customer who wrote on LINE or called. They get the link, agree to the terms there and pay."""
     if not staff_methods(request).filter(code=data.shipping_method).exists():
-        raise HttpError(403, msg.NOT_YOUR_BRANCH)
+        raise ApiError(403, msg.ORDER_NOT_YOUR_BRANCH)
     with transaction.atomic():
         order = services.create_order(
             items=[(i.sku, i.quantity) for i in data.items], customer_name=data.customer_name, phone=data.phone,
             shipping_code=data.shipping_method, requested_date=data.requested_date, address=data.address.dict(), note=data.note,
             coupon_code=data.coupon_code, channel=data.channel, created_by=actor_of(request))
         if not staff_orders(request).filter(pk=order.pk).exists():      # another branch had to fill it: they could not even open it
-            raise HttpError(409, msg.YOUR_BRANCH_IS_SHORT)
+            raise ApiError(409, msg.YOUR_BRANCH_IS_SHORT)
     return 201, order_out(request, _fresh(order), staff=True, can_see_slips=has(request.user, Perm.PAYMENTS_REVIEW))
 
 
@@ -113,8 +111,8 @@ def record_refund(request, number: str, data: RefundIn):
     order = get_object_or_404(staff_orders(request), number=number)
     refund = payment_services.record_refund(order, amount_satang=data.amount_satang, paid_on=data.paid_on, method=data.method,
                                             reference=data.reference, note=data.note, actor=actor_of(request))
-    audit(request, Audit.ORDER_REFUND, order.number, " · ".join(filter(None, [
-        format_thb(refund.amount_satang), refund.get_method_display(), refund.reference, refund.note])))
+    audit(request, Audit.ORDER_REFUND, order.number, refund.note, amount_satang=refund.amount_satang, method=refund.method,
+          reference=refund.reference)
     return order_out(request, _fresh(order), staff=True, can_see_slips=has(request.user, Perm.PAYMENTS_REVIEW))
 
 
@@ -137,7 +135,7 @@ def set_status(request, number: str, data: StatusIn):
         paid = order.status in (OrderStatus.PAID, OrderStatus.PACKING)
         check(request, Perm.ORDERS_CANCEL_PAID if paid else Perm.ORDERS_CANCEL)
         if paid:
-            audit(request, Audit.ORDER_CANCEL_PAID, order.number, f"สถานะก่อนยกเลิก: {order.status}")
+            audit(request, Audit.ORDER_CANCEL_PAID, order.number, status=order.status)
     else:
         check(request, Perm.ORDERS_FULFIL)
     order = services.staff_set_status(order, data.status, actor=actor_of(request), tracking_ref=data.tracking_ref)
@@ -161,12 +159,12 @@ def set_branch(request, number: str, data: BranchIn):
     """Choose which branch's stock fills a delivery order. Pickup orders always use the branch the customer picked."""
     order = get_object_or_404(staff_orders(request), number=number)
     if order.shipping_method.branch_id:
-        raise HttpError(409, msg.PICKUP_KEEPS_BRANCH)
+        raise ApiError(409, msg.PICKUP_KEEPS_BRANCH)
     if order.status not in (OrderStatus.PENDING_QUOTE, OrderStatus.WAITING_PAYMENT, OrderStatus.PAID, OrderStatus.PACKING):
-        raise HttpError(409, msg.ORDER_CLOSED)
+        raise ApiError(409, msg.ORDER_CLOSED)
     branch = get_object_or_404(Branch, code=data.branch, is_active=True)
     stock.reassign_branch(order, branch)
-    services.log(order, OrderEventKind.BRANCH, f"จัดจากสาขา {branch.name}", actor=actor_of(request))
+    services.log(order, OrderEventKind.BRANCH, actor=actor_of(request), branch=branch.code, name=branch.name)
     return order_out(request, _fresh(order), staff=True, can_see_slips=has(request.user, Perm.PAYMENTS_REVIEW))
 
 

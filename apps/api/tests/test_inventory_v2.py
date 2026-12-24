@@ -34,7 +34,7 @@ def test_online_quota_caps_what_the_shop_sells_per_day(place, stocked):
     assert put_levels(stocked, online_quota=3).status_code == 200
     assert order_for(place, [(PEPPER, 2)]).status_code == 201
     r = order_for(place, [(PEPPER, 2)])
-    assert r.status_code == 409 and "เหลือ 1" in r.json()["detail"]
+    assert r.status_code == 409 and r.json()["code"] == "NOT_ENOUGH_FOR_ORDER" and r.json()["params"]["items"][0]["left"] == 1
     assert order_for(place, [(PEPPER, 1)]).status_code == 201
     assert sold_today() == 3 and level("srinarong", PEPPER).available == 2     # stock is left for the counter
     assert order_for(place, [(PEPPER, 1)]).status_code == 409
@@ -197,13 +197,13 @@ def test_preview_checks_every_row_and_writes_nothing(staff_client, seeded):
     body = r.json()
     assert body["total"] == 8 and body["ok_count"] == 1 and body["error_count"] == 7
     assert body["rows"][0]["errors"] == [] and body["rows"][0]["delta"] == 10
-    assert any("ไม่พบ SKU" in e for e in body["rows"][1]["errors"])
-    assert any("ไม่พบสาขา" in e for e in body["rows"][2]["errors"])
-    assert any("ยังไม่รองรับ" in e for e in body["rows"][3]["errors"])
-    assert any("on_hand" in e for e in body["rows"][4]["errors"])
-    assert any("ว่างไว้" in e for e in body["rows"][5]["errors"])
-    assert any("ซ้ำ" in e for e in body["rows"][6]["errors"])
-    assert any("on_hand" in e for e in body["rows"][7]["errors"])
+    assert any(e["code"] == "CSV_UNKNOWN_SKU" for e in body["rows"][1]["errors"])
+    assert any(e["code"] == "CSV_UNKNOWN_BRANCH" for e in body["rows"][2]["errors"])
+    assert any(e["code"] == "CSV_NO_DAILY" for e in body["rows"][3]["errors"])
+    assert any("on_hand" in e["detail"] for e in body["rows"][4]["errors"])
+    assert any(e["code"] == "CSV_NONE_NEEDS_BLANKS" for e in body["rows"][5]["errors"])
+    assert any(e["code"] == "CSV_DUPLICATE_ROW" for e in body["rows"][6]["errors"])
+    assert any("on_hand" in e["detail"] for e in body["rows"][7]["errors"])
     assert StockLevel.objects.count() == 0 and not ProductVariant.objects.filter(track_stock=True).exists()
 
 
@@ -236,14 +236,14 @@ def test_the_same_file_twice_writes_nothing_and_new_figures_need_a_count(staff_c
 def test_apply_refuses_the_whole_file_when_any_row_is_wrong(staff_client, seeded):
     text = HEADER + f"{PEPPER},srinarong,stock,10,,\nno-such-sku,srinarong,stock,5,,\n"
     r = apply(staff_client, text)
-    assert r.status_code == 422 and "1 แถว" in r.json()["detail"]
+    assert r.status_code == 422 and r.json()["code"] == "CSV_HAS_ERRORS" and r.json()["params"]["rows"] == 1
     assert StockLevel.objects.count() == 0 and not ProductVariant.objects.filter(track_stock=True).exists()
 
 
 def test_import_cannot_set_stock_below_what_orders_already_hold(place, stocked, staff_client):
     order_for(place, [(PEPPER, 4)])
     r = preview(staff_client, HEADER + f"{PEPPER},srinarong,stock,3,,\n")
-    assert r.json()["rows"][0]["errors"][-1] == "on_hand ต่ำกว่าที่จองไว้ (4)"
+    assert r.json()["rows"][0]["errors"][-1]["code"] == "CSV_BELOW_RESERVED"
     assert apply(staff_client, HEADER + f"{PEPPER},srinarong,stock,3,,\n").status_code == 422
 
 

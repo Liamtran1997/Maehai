@@ -1,8 +1,33 @@
-"""Thai message wording. Short, one action per message, always with the link to act on."""
+"""Thai wording of LINE messages. Short, one action per message, always with the link to act on.
+
+The only Thai in the API: LINE messages go straight to people, so there is no front end to put them into words.
+Everything else leaves the API as codes and values (core/errors.py)."""
+import re
+from datetime import date
+from urllib.parse import quote
+
 from django.conf import settings
 
 from maehai.core.money import format_thb
-from maehai.core.thai import thai_date
+from maehai.core.numbering import BE_OFFSET
+
+RESTOCK_PREFIX = "แจ้งเตือนสินค้า"            # customers send "<prefix> <sku>" from the product page
+RESTOCK_RE = re.compile(rf"^{RESTOCK_PREFIX}\s+([A-Za-z0-9._-]{{1,40}})$")
+LINK_RE = re.compile(r"(MH-\d{4}-\d{6})\s+(?:รหัส\s*)?([A-Z2-9]{8})", re.IGNORECASE)
+MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."]
+RECEIVED = {"received_full": "รับครบ", "received_partial": "รับบางส่วน", "received_none": "ไม่รับทั้งหมด"}
+UNKNOWN_PRODUCT = "ไม่พบสินค้านี้ ลองกดปุ่มจากหน้าสินค้าบนเว็บอีกครั้ง"
+
+
+def thai_date(d: date) -> str:
+    """12 ต.ค. 2569 (Buddhist era)."""
+    return f"{d.day} {MONTHS[d.month - 1]} {d.year + BE_OFFSET}"
+
+
+def line_link_url(order) -> str:
+    """Opens LINE with a prefilled message to the shop's OA. Sending it connects this order to the customer's LINE."""
+    text = f"{order.number} รหัส {order.line_link_code}"
+    return f"https://line.me/R/oaMessage/{settings.LINE_OA_ID}/?{quote(text)}"
 
 
 def order_url(order) -> str:
@@ -38,7 +63,7 @@ def customer_paid(order) -> str:
 
 
 def customer_slip_rejected(order, reason: str) -> str:
-    return f"สลิปของคำสั่งซื้อ {order.number} ไม่ผ่าน: {reason}\nกรุณาตรวจสอบและแนบใหม่:\n{order_url(order)}"
+    return f"สลิปของคำสั่งซื้อ {order.number} ไม่ผ่าน{f': {reason}' if reason else ''}\nกรุณาตรวจสอบและแนบใหม่:\n{order_url(order)}"
 
 
 def customer_shipped(order) -> str:
@@ -86,7 +111,7 @@ def staff_transfer_sent(doc) -> str:
 def staff_transfer_discrepancy(doc, return_doc) -> str:
     back = f"\nของที่ไม่รับกลับคลังกลาง: ใบคืน {return_doc.number}" if return_doc else ""
     return (f"การรับของไม่ครบ {doc.number} ({doc.to_branch.name})\n"
-            f"สถานะ: {doc.get_status_display()}{back}\nดูรายละเอียด: {settings.ADMIN_URL}/inventory")
+            f"สถานะ: {RECEIVED.get(doc.status, doc.status)}{back}\nดูรายละเอียด: {settings.ADMIN_URL}/inventory")
 
 
 def staff_return_sent(doc) -> str:

@@ -37,7 +37,7 @@ def test_untracked_items_are_sold_without_counting(place):
 def test_tracked_item_with_no_stock_cannot_be_ordered(place):
     ProductVariant.objects.filter(sku=PEPPER).update(track_stock=True)
     r = order_for(place, [(PEPPER, 1)])
-    assert r.status_code == 409 and "เหลือ 0" in r.json()["detail"] and Order.objects.count() == 0
+    assert r.status_code == 409 and r.json()["code"] == "NOT_ENOUGH_FOR_ORDER" and r.json()["params"]["items"][0]["left"] == 0 and Order.objects.count() == 0
 
 
 def test_order_reserves_and_lowers_availability(place, stocked):
@@ -50,7 +50,7 @@ def test_order_reserves_and_lowers_availability(place, stocked):
 def test_the_last_unit_goes_to_one_customer_only(place, stocked):
     assert order_for(place, [(PEPPER, 5)]).status_code == 201
     r = order_for(place, [(PEPPER, 1)])
-    assert r.status_code == 409 and "เหลือ 0" in r.json()["detail"]
+    assert r.status_code == 409 and r.json()["code"] == "NOT_ENOUGH_FOR_ORDER" and r.json()["params"]["items"][0]["left"] == 0
     assert level("srinarong", PEPPER).reserved == 5
 
 
@@ -183,7 +183,7 @@ def test_transfer_cannot_take_reserved_stock(place, stocked):
     order_for(place, [(PEPPER, 4)])                                  # 5 on hand, 4 promised: only 1 can leave
     r = api_post(stocked, "/api/admin/inventory/documents/transfers",
                  {"to_branch": "changsanit", "vehicle": "กระบะ", "lines": [{"sku": PEPPER, "quantity": 2}]}, content_type=JSON)
-    assert r.status_code == 409 and "มีให้ส่งได้แค่ 1" in r.json()["detail"]
+    assert r.status_code == 409 and r.json()["code"] == "NOT_ENOUGH_TO_SEND" and r.json()["params"]["available"] == 1
     assert level("srinarong", PEPPER).on_hand == 5                   # nothing moved
 
 
@@ -218,7 +218,7 @@ def test_reassign_moves_the_reservation(place, stocked):
 def test_reassign_keeps_old_reservation_when_new_branch_is_short(place, stocked):
     n = order_for(place, [(PEPPER, 2)], method="cargo-ubon").json()["number"]
     r = api_post(stocked, f"/api/admin/orders/{n}/branch", {"branch": "changsanit"})
-    assert r.status_code == 409 and "สาขาแจ้งสนิท" in r.json()["detail"]
+    assert r.status_code == 409 and r.json()["code"] == "BRANCH_IS_SHORT" and r.json()["params"]["branch"] == "สาขาแจ้งสนิท"
     assert level("srinarong", PEPPER).reserved == 2
     assert Order.objects.get(number=n).fulfillment_branch.code == "srinarong"
 

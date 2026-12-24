@@ -17,7 +17,7 @@ const th = {
   card: { from: "เริ่มต้น", regularPrice: "ราคาปกติ", choose: "เลือกขนาด" },
   cutoffBold: "สั่งก่อน 13:00 น.", cutoffRest: "รับของวันถัดไป",
   netError: "เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง",
-  invalidInput: "ข้อมูลที่กรอกไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง", unknownError: "เกิดข้อผิดพลาด ลองใหม่อีกครั้ง",
+  unknownError: "เกิดข้อผิดพลาด ลองใหม่อีกครั้ง",
   error: { title: "โหลดข้อมูลไม่สำเร็จ", body: "ระบบเชื่อมต่อร้านไม่ได้ในขณะนี้ ลองใหม่อีกครั้ง หรือสั่งทาง LINE @maehai", retry: "ลองใหม่" },
   notFound: { title: "ไม่พบหน้านี้", body: "ลิงก์อาจไม่ถูกต้อง หรือสินค้านี้ไม่มีขายแล้ว" },
   gallery: {
@@ -62,7 +62,7 @@ const th = {
     lineOn: "เชื่อมต่อ LINE แล้ว ร้านจะแจ้งเมื่อมีค่าจัดส่ง ได้รับเงิน และจัดส่งสินค้า", lineTitle: "รับแจ้งเตือนทาง LINE",
     lineBody: "กดปุ่มแล้วส่งข้อความที่เตรียมไว้ให้ร้าน เพื่อให้ร้านแจ้งค่าจัดส่งและสถานะคำสั่งซื้อทาง LINE ไม่ต้องเปิดหน้านี้ค้างไว้", lineButton: "เชื่อมต่อ LINE @maehai",
     trackingRef: "เลขพัสดุ / ใบฝากส่ง", items: "รายการสินค้า", goods: "ยอดสินค้า", code: "โค้ด", promo: "ส่วนลดโปรโมชัน (รวมในยอดแล้ว)", fee: "ค่าจัดส่ง",
-    feeWaiting: "รอร้านแจ้ง", total: "รวมทั้งสิ้น", progress: "ความคืบหน้า", created: "รับคำสั่งซื้อ", slipSent: (amount: string) => `ส่งสลิปแล้ว ${amount}`,
+    feeWaiting: "รอร้านแจ้ง", total: "รวมทั้งสิ้น", progress: "ความคืบหน้า", created: "รับคำสั่งซื้อ",
     questions: "มีคำถามเรื่องคำสั่งซื้อ แชทกับร้านทาง LINE @maehai หรือโทร 081-878-5474",
   },
   pay: {
@@ -94,7 +94,7 @@ const en: Ui = {
   card: { from: "From", regularPrice: "Regular price", choose: "Choose size" },
   cutoffBold: "Order before 13:00", cutoffRest: "to receive it the next day",
   netError: "Could not connect. Please try again",
-  invalidInput: "Some details are not valid. Please check them again", unknownError: "Something went wrong. Please try again",
+  unknownError: "Something went wrong. Please try again",
   error: { title: "This page could not be loaded", body: "We cannot reach the shop right now. Please try again, or order on LINE @maehai", retry: "Try again" },
   notFound: { title: "Page not found", body: "The link may be wrong, or this product is no longer sold" },
   gallery: { label: "Product photos", view: (i) => `View photo ${i}`, alt: (name, i, n) => `${name}, photo ${i} of ${n}` },
@@ -138,7 +138,7 @@ const en: Ui = {
     lineOn: "LINE is connected. We will tell you about the delivery fee, your payment and the shipment. Messages are in Thai", lineTitle: "Get updates on LINE",
     lineBody: "Press the button and send the prepared message. The shop then sends the delivery fee and order status on LINE (in Thai), so you do not need to keep this page open", lineButton: "Connect LINE @maehai",
     trackingRef: "Tracking / consignment number", items: "Items", goods: "Subtotal", code: "Code", promo: "Promotion discount (already included)", fee: "Delivery fee",
-    feeWaiting: "Not confirmed yet", total: "Total", progress: "Progress", created: "Order received", slipSent: (amount) => `Slip sent ${amount}`,
+    feeWaiting: "Not confirmed yet", total: "Total", progress: "Progress", created: "Order received",
     questions: "Questions about your order? Chat with us on LINE @maehai or call 081-878-5474",
   },
   pay: {

@@ -9,7 +9,7 @@ import { ErrorNotice } from "../../components/Notice";
 import { api, unwrap } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { REFUSE, useBranches, type DocLine, type FullDoc } from "./shared";
-import { showDate, unitText, t } from "../../i18n";
+import { showDate, unitText, t, label } from "../../i18n";
 
 /** One slip (IN-, TR-, RT-): its lines, the counting a branch or the central warehouse does, and the steps it has passed. */
 export function SlipPage() {
@@ -63,8 +63,8 @@ export function SlipPage() {
       <div className="page-head">
         <div>
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
-            <h1>{doc.kind_label} <span className="mh-code" style={{ fontSize: 22 }}>{doc.number}</span></h1>
-            <span className={`mh-status ${statusTone(doc.status)}`} data-glyph={statusGlyph(doc.status)}>{doc.status_label}</span>
+            <h1>{label("DocKind", doc.kind)} <span className="mh-code" style={{ fontSize: 22 }}>{doc.number}</span></h1>
+            <span className={`mh-status ${statusTone(doc.status)}`} data-glyph={statusGlyph(doc.status)}>{label("DocStatus", doc.status)}</span>
           </div>
           <p>{routeLine(doc)}</p>
         </div>

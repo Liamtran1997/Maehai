@@ -75,7 +75,7 @@ def test_order_creation_limited_per_ip(client, order_payload, seeded):
         assert post(client, "/api/orders", order_payload(phone=phone)).status_code == 201
     r = post(client, "/api/orders", order_payload(phone="0844444444"))
     assert r.status_code == 429 and r["Retry-After"] and r.json()["retry_after"] >= 1
-    assert "ถี่เกินไป" in r.json()["detail"]
+    assert r.json()["code"] == "TOO_MANY_REQUESTS"
     assert post(client, "/api/orders", order_payload(phone="0844444444"), ip="10.9.9.9").status_code == 201   # other IPs unaffected
 
 

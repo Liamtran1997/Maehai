@@ -142,7 +142,7 @@ def campaign_report(days: int = 30) -> dict:
         per_day = _units(ids, p_from, p_to) / (length.total_seconds() / 86400)
         before = _units(ids, p_from - length, p_from) / (length.total_seconds() / 86400)
         promotions.append({
-            "id": promo.id, "name": promo.name, "label": promo.customer_label, "scope": promo.scope,
+            "id": promo.id, "name": promo.name, "discount": promo.discount, "scope": promo.scope,
             "starts_at": promo.starts_at, "ends_at": promo.ends_at, "orders": orders, "units": units,
             "revenue_satang": revenue, "discount_satang": discount,
             "units_per_day": round(per_day, 2), "units_per_day_before": round(before, 2),
@@ -159,7 +159,7 @@ def campaign_report(days: int = 30) -> dict:
         goods = [(o.subtotal_satang, o.coupon_discount_satang, o.shipping_waived) for o in counted]
         discount = sum(g[1] for g in goods)
         coupons.append({
-            "id": coupon.id, "code": coupon.code, "name": coupon.name, "label": coupon.customer_label,
+            "id": coupon.id, "code": coupon.code, "name": coupon.name, "discount": coupon.discount,
             "uses": active.count(), "cancelled": reds.filter(released_at__isnull=False).count(),
             "orders": len(goods), "revenue_satang": sum(g[0] - g[1] for g in goods),
             "discount_satang": discount, "average_discount_satang": discount // len(goods) if goods else 0,

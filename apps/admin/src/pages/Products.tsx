@@ -1,4 +1,4 @@
-import { Perm } from "@maehai/api-client";
+import { Perm, discountText } from "@maehai/api-client";
 import { LogMark, formatTHB } from "@maehai/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
@@ -9,7 +9,7 @@ import { api, unwrap, type AdminProduct } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { ProductEditor } from "./products/ProductEditor";
 import { blank, fromProduct, toPayload, type Form } from "./products/form";
-import { t } from "../i18n";
+import { t, lang } from "../i18n";
 
 const STATUS = [{ v: "", l: t("ทุกสถานะ") }, { v: "on", l: t("แสดงบนร้าน") }, { v: "off", l: t("ซ่อนอยู่") }, { v: "featured", l: t("แสดงหน้าแรก") }, { v: "noimage", l: t("ยังไม่มีรูป") }, { v: "promo", l: t("มีโปรโมชัน") }];
 
@@ -38,7 +38,7 @@ export function Products() {
     if (q && !`${p.name} ${p.name_en} ${p.slug}`.toLowerCase().includes(q.toLowerCase())) return false;
     if (cat && p.category.slug !== cat) return false;
     return status === "" || (status === "on" && p.is_active) || (status === "off" && !p.is_active)
-      || (status === "featured" && p.is_featured) || (status === "noimage" && !p.image_url) || (status === "promo" && !!p.promotion_label);
+      || (status === "featured" && p.is_featured) || (status === "noimage" && !p.image_url) || (status === "promo" && !!p.discount);
   }), [products.data, q, cat, status]);
 
   const toggle = useMutation({
@@ -90,7 +90,7 @@ export function Products() {
                       <span className="thumb-s">{p.image_url ? <img src={p.image_url} alt="" style={{ width: "100%", aspectRatio: "1", objectFit: "cover", borderRadius: 6 }} /> : <LogMark />}</span>
                       <span><span className="bold">{p.name}</span><br />
                         <span className="xs ink-muted">{p.variants.length} {t("ขนาด")}{p.is_featured && t(" · หน้าแรก")}{!p.image_url && t(" · ไม่มีรูป")}</span>
-                        {p.promotion_label && <><br /><span className="mh-status mh-status--cancel" data-glyph="%" style={{ fontSize: 12 }}>{p.promotion_label}</span></>}
+                        {p.discount && <><br /><span className="mh-status mh-status--cancel" data-glyph="%" style={{ fontSize: 12 }}>{discountText(p.discount, lang)}</span></>}
                       </span>
                     </div>
                   </td>

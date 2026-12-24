@@ -1,7 +1,6 @@
-"""Texts about delivery dates.
+"""Messages about delivery dates. How these work: core/messages.py."""
 
-How these work: core/messages.py.
-"""
+from maehai.core.errors import Message
 
-DATE_TOO_SOON = "สั่งก่อน 13:00 น. รับของได้วันถัดไป เลือกวันที่ใหม่"
-SHOP_CLOSED_THAT_DAY = "วันที่เลือกร้านไม่มีรอบจัดส่ง (วันอาทิตย์และวันหยุดนักขัตฤกษ์)"
+DATE_TOO_SOON = Message("DATE_TOO_SOON", "Order before 13:00 to receive it the next day. Please choose another date")
+SHOP_CLOSED_THAT_DAY = Message("SHOP_CLOSED_THAT_DAY", "The shop does not deliver on that date (Sundays and public holidays)")

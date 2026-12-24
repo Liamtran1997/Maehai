@@ -26,12 +26,18 @@ Small fixes need no spec or plan. Read the related spec before changing a featur
 
 Reuse these before writing a new literal or helper. `apps/api/tests/test_conventions.py` and the type checker enforce most of it.
 
-**API (`apps/api/maehai`)**
-- Text sent to a person: a constant in the app's `messages.py`; in `core/messages.py` when several apps use it. Thai there, English in `core/translations.py`. Never type a text inside `HttpError(…)` or `tr(…)`.
-- `core/enums.py`: `Role`, `Perm`, `Audit`, `RunState`. An enum that belongs to one model stays beside it (`OrderStatus`, `OrderEventKind`, `Document.Kind`).
-- Helpers: `core/money.py` (`format_thb`), `core/dates.py` (whole days in Thailand), `core/thai.py` (Thai dates, document numbers), `core/images.py` (uploads), `core/periods.py` (discount limits and dates), `core/auth.py` (`actor_of`), `inventory/quantity.py`.
+**API (`apps/api/maehai`): English and codes, never wording**
+- The API does not know what people read. It sends codes, enum values and facts; the front ends put them into Thai or English.
+- Refuse with `raise ApiError(409, msg.BELOW_RESERVED(reserved=4))`, never `HttpError`. The response is `{"code", "detail", "params"}`; `detail` is English for logs. See `core/errors.py`.
+- A message is a constant in the app's `messages.py` (`core/messages.py` when several apps use it): `X = Message("X", "English text with {name}")`. The code is the constant's name and is part of the API: do not rename one lightly.
+- Order events, the activity log and notices store facts in `data` (`amount_satang=…`), not sentences. `detail` is only for text a person typed.
+- No `*_label` fields. Send the enum value.
+- Thai is allowed only in `notifications/texts.py` (LINE messages go straight to people) and in seed data.
+- `core/enums.py`: `Role`, `Perm`, `Audit`, `RunState`, `CampaignStatus`. An enum that belongs to one model stays beside it (`OrderStatus`, `OrderEventKind`, `Document.Kind`).
+- Helpers: `core/money.py` (`format_thb`), `core/dates.py` (whole days in Thailand), `core/numbering.py` (order and slip numbers), `core/images.py` (uploads), `core/periods.py` (discount limits and dates), `core/auth.py` (`actor_of`), `inventory/quantity.py`.
 
 **Front ends**
-- Enums come from the API: import them from `@maehai/api-client`. After changing one, run `pnpm gen:api`.
+- Enums and message codes come from the API: import them from `@maehai/api-client`. After changing one, run `pnpm gen:api`; TypeScript then reports every code or value without wording.
+- Wording for codes and enum values: `packages/api-client/src/text/messages.ts` and `labels.ts`, Thai and English side by side. Use `noticeText`, `label`, `discountText`, `orderEventText`.
 - `packages/ui`: money, dates, order status pills. Used by both the shop and the back office.
 - Back office: `lib/queries.ts` (query keys, `useRefresh`), `lib/options.ts` with `<Options>`, `<BusyButton>`, `lib/datetime.ts`, `lib/status.ts`, `lib/auditLabels.ts`.

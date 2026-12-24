@@ -1,3 +1,4 @@
+from contextlib import contextmanager
 from datetime import timedelta
 
 import pytest
@@ -63,20 +64,27 @@ def test_code_is_case_and_space_insensitive():
     assert evaluate("  c1 ", [L(5000)]).coupon.code == "C1"
 
 
-@pytest.mark.parametrize("kw, msg", [
-    ({"is_active": False}, "ไม่พบโค้ด"),
-    ({"starts_at": now() + timedelta(days=1)}, "ไม่พบโค้ด"),
-    ({"starts_at": now() - timedelta(days=2), "ends_at": now() - timedelta(hours=1)}, "ไม่พบโค้ด"),
+@contextmanager
+def refused(code):
+    with pytest.raises(CouponError) as e:
+        yield
+    assert e.value.body["code"] == code
+
+
+@pytest.mark.parametrize("kw", [
+    {"is_active": False},
+    {"starts_at": now() + timedelta(days=1)},
+    {"starts_at": now() - timedelta(days=2), "ends_at": now() - timedelta(hours=1)},
 ])
-def test_unusable_codes_all_look_the_same_to_a_guesser(kw, msg):
+def test_unusable_codes_all_look_the_same_to_a_guesser(kw):
     make(**kw)
-    with pytest.raises(CouponError, match=msg):
+    with refused("COUPON_NOT_FOUND"):
         evaluate("C1", [L(5000)])
 
 
 def test_unknown_and_malformed_codes():
     for bad in ("NOPE", "", "!!", "x" * 40):
-        with pytest.raises(CouponError, match="ไม่พบโค้ด"):
+        with refused("COUPON_NOT_FOUND"):
             evaluate(bad, [L(5000)])
 
 
@@ -84,16 +92,16 @@ def test_minimum_spend_explains_how_much_is_missing():
     make(min_subtotal_satang=50000)
     with pytest.raises(CouponError) as e:
         evaluate("C1", [L(23000)])
-    assert "฿500.00" in str(e.value.message) and "฿270.00" in str(e.value.message)
+    assert e.value.body["params"] == {"minimum_satang": 50000, "short_satang": 27000}
 
 
 def test_excluding_discounted_items():
     make(exclude_discounted_items=True, kind="percent", value=10, min_subtotal_satang=10000)
     ev = evaluate("C1", [L(10000), L(20000, promoted=True)])      # only the 100.00 counts
     assert ev.discount_satang == 1000 and ev.subtotal_satang == 30000
-    with pytest.raises(CouponError, match="ลดราคาอยู่แล้ว"):
+    with refused("NOT_FOR_DISCOUNTED"):
         evaluate("C1", [L(20000, promoted=True)])
-    with pytest.raises(CouponError, match="ซื้อครบ"):
+    with refused("BELOW_MINIMUM"):
         evaluate("C1", [L(5000), L(90000, promoted=True)])        # promoted items do not help reach the minimum
 
 
@@ -146,14 +154,14 @@ def test_redemption_history(staff_client, place):
 def test_preview_shows_the_discount(client, staff_client, seeded):
     coupon(staff_client)
     r = check(client, "save50").json()
-    assert (r["subtotal_satang"], r["discount_satang"], r["goods_total_satang"], r["label"]) == (23000, 5000, 18000, "ลด ฿50")
+    assert (r["subtotal_satang"], r["discount_satang"], r["goods_total_satang"], r["discount"]) == (23000, 5000, 18000, {"kind": "amount", "value": 5000, "max_satang": None})
 
 
 def test_preview_tells_why_it_fails(client, staff_client, seeded):
     coupon(staff_client, min_subtotal_satang=100000)
     r = check(client, "SAVE50")
-    assert r.status_code == 422 and "ซื้อครบ" in r.json()["detail"]
-    assert check(client, "NOPE").json()["detail"].startswith("ไม่พบโค้ด")
+    assert r.status_code == 422 and r.json()["code"] == "BELOW_MINIMUM"
+    assert check(client, "NOPE").json()["code"] == "COUPON_NOT_FOUND"
 
 
 def test_preview_uses_sale_prices_and_can_skip_promoted_items(client, staff_client, seeded):
@@ -232,7 +240,7 @@ def test_one_use_per_phone_by_default(staff_client, place):
     coupon(staff_client)
     assert order(place, "SAVE50").status_code == 201
     again = order(place, "SAVE50")
-    assert again.status_code == 422 and "ครบสิทธิ์" in again.json()["detail"]
+    assert again.status_code == 422 and again.json()["code"] == "PHONE_USED_UP"
     assert order(place, "SAVE50", phone="0899999999").status_code == 201
     assert order(place, "").status_code == 201                        # the same phone can still order without it
 

@@ -8,7 +8,7 @@ import { KEY, useRefresh } from "../../lib/queries";
 import { ErrorNotice } from "../../components/Notice";
 import { api, unwrap } from "../../lib/api";
 import { useSources } from "./shared";
-import { t } from "../../i18n";
+import { t, label } from "../../i18n";
 
 export function SourcesTab() {
   const reload = useRefresh();
@@ -33,7 +33,7 @@ export function SourcesTab() {
             {sources.data?.map((s) => (
               <tr key={s.id} className={editing === s.id ? "sel" : ""}>
                 <td><span className="bold">{s.name}</span>{s.phone && <><br /><span className="xs ink-muted">{s.phone}</span></>}</td>
-                <td>{s.kind_label}</td>
+                <td>{label("SourceKind", s.kind)}</td>
                 <td>{s.is_active ? t("ใช้งาน") : t("ซ่อนอยู่")}</td>
                 <td><button className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => { setEditing(s.id); setForm({ name: s.name, kind: s.kind, phone: s.phone, note: s.note, is_active: s.is_active }); }}>{t("แก้ไข")}</button></td>
               </tr>

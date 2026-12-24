@@ -3,6 +3,8 @@ from decimal import Decimal
 
 from ninja import Field, Schema
 
+from maehai.core.schemas import Notice
+
 from .services import IMPORT_MAX_CHARS
 
 
@@ -87,7 +89,7 @@ class ImportRowOut(Schema):
     low_stock_threshold: int | None
     current_on_hand: int
     delta: int | None
-    errors: list[str]
+    errors: list[Notice]
 
 
 class ImportPreviewOut(Schema):
@@ -116,8 +118,7 @@ class MovementOut(Schema):
     delta: int
     on_hand_after: int
     reason: str
-    reason_label: str
-    waste_kind_label: str = ""
+    waste_kind: str = ""
     note: str
     order_number: str | None
     document_number: str | None
@@ -145,7 +146,6 @@ class MaterialOut(Schema):
     code: str
     name: str
     kind: str
-    kind_label: str
     unit: str
     low_stock_threshold: str | None
     note: str
@@ -189,7 +189,6 @@ class SourceOut(Schema):
     id: int
     name: str
     kind: str
-    kind_label: str
     phone: str
     note: str
     is_active: bool
@@ -304,9 +303,7 @@ class DocLineOut(Schema):
 class DocOut(Schema):
     number: str
     kind: str
-    kind_label: str
     status: str
-    status_label: str
     from_branch: str | None
     to_branch: str | None
     source: str | None

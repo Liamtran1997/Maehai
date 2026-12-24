@@ -9,7 +9,7 @@ import { api, unwrap } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { CountSheet } from "./CountSheet";
 import { useBranches } from "./shared";
-import { showDate, t } from "../../i18n";
+import { showDate, t, label } from "../../i18n";
 
 export function CountsTab() {
   const reload = useRefresh();
@@ -48,7 +48,7 @@ export function CountsTab() {
                 <tr key={d.number} className={d.number === open ? "sel" : ""} onClick={() => setOpen(d.number)} style={{ cursor: "pointer" }}>
                   <td><span className="mh-code">{d.number}</span></td>
                   <td>{d.to_branch ?? "—"}</td>
-                  <td className="wrap">{d.status_label}</td>
+                  <td className="wrap">{label("DocStatus", d.status)}</td>
                   <td className="xs">{showDate(d.created_at)}</td>
                 </tr>
               ))}

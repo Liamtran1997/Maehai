@@ -1,5 +1,5 @@
 "use client";
-import { OrderEventKind, OrderStatus, PaymentStatus } from "@maehai/api-client";
+import { OrderEventKind, OrderStatus, PaymentStatus, label, orderEventText } from "@maehai/api-client";
 import { ORDER_PILL, StatusPill, formatDate, formatDateTime, formatTHB } from "@maehai/ui";
 import { QRCodeSVG } from "qrcode.react";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -57,7 +57,7 @@ export function OrderView({ number, token }: { number: string; token: string }) 
       <div className="order-main">
       <div className="panel">
         <div className="rowline"><span className="mh-code">{order.number}</span><StatusPill status={ORDER_PILL[order.status]} label={t.status[ORDER_PILL[order.status]]} /></div>
-        <p className="sm ink-muted">{order.status_label} · {t.date(formatDate(order.requested_date, lang))} · {order.shipping_method.name}</p>
+        <p className="sm ink-muted">{label("OrderStatus", order.status, lang)} · {t.date(formatDate(order.requested_date, lang))} · {order.shipping_method.name}</p>
       </div>
 
       {order.status === OrderStatus.PENDING_QUOTE && (
@@ -99,7 +99,7 @@ export function OrderView({ number, token }: { number: string; token: string }) 
           {order.events.map((e, i) => (
             <li key={i} className={i === order.events.length - 1 ? "now" : "done"}>
               <span className="pt">{i === order.events.length - 1 ? "" : "✓"}</span>
-              <div><h3>{e.kind === OrderEventKind.CREATED ? t.created : e.kind === OrderEventKind.SLIP_SUBMITTED ? t.slipSent(e.detail) : e.detail || e.kind}</h3><p className="xs ink-muted">{formatDateTime(e.created_at, lang)}</p></div>
+              <div><h3>{e.kind === OrderEventKind.CREATED ? t.created : orderEventText(e, lang)}</h3><p className="xs ink-muted">{formatDateTime(e.created_at, lang)}</p></div>
             </li>
           ))}
         </ol>

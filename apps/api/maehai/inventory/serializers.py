@@ -3,10 +3,9 @@ from decimal import Decimal
 
 from django.utils import timezone
 
-from maehai.core.i18n import tr
-
 from .counts import variance
 from .models import Document, DocumentLine, Material, OnlineSale, Source, StockLevel, StockMovement
+from .quantity import PIECE
 
 
 def level_out(code: str, lv: StockLevel | None, sold: int = 0) -> dict:
@@ -31,8 +30,8 @@ def movement_out(m: StockMovement) -> dict:
     return {
         "created_at": m.created_at.isoformat(), "branch": m.branch.code, "sku": m.variant.sku,
         "product_name": m.variant.product.name, "variant_label": m.variant.label, "delta": m.delta,
-        "on_hand_after": m.on_hand_after, "reason": m.reason, "reason_label": tr(m.get_reason_display()),
-        "waste_kind_label": tr(m.get_waste_kind_display()) if m.waste_kind else "", "note": m.note,
+        "on_hand_after": m.on_hand_after, "reason": m.reason,
+        "waste_kind": m.waste_kind, "note": m.note,
         "order_number": m.order.number if m.order else None,
         "document_number": m.document.number if m.document_id else None, "actor": m.actor,
     }
@@ -43,7 +42,7 @@ def _low_line(m: Material) -> str | None:
 
 
 def material_out(m: Material, *, in_use: bool) -> dict:
-    return {"code": m.code, "name": m.name, "kind": m.kind, "kind_label": tr(m.get_kind_display()), "unit": m.unit,
+    return {"code": m.code, "name": m.name, "kind": m.kind, "unit": m.unit,
             "low_stock_threshold": _low_line(m), "note": m.note, "is_active": m.is_active, "in_use": in_use}
 
 
@@ -55,14 +54,13 @@ def material_stock_out(m: Material, on_hand: dict[str, Decimal]) -> dict:
 
 
 def source_out(s: Source) -> dict:
-    return {"id": s.id, "name": s.name, "kind": s.kind, "kind_label": tr(s.get_kind_display()), "phone": s.phone,
+    return {"id": s.id, "name": s.name, "kind": s.kind, "phone": s.phone,
             "note": s.note, "is_active": s.is_active}
 
 
 def document_out(doc: Document) -> dict:
     return {
-        "number": doc.number, "kind": doc.kind, "kind_label": tr(doc.get_kind_display()), "status": doc.status,
-        "status_label": tr(doc.get_status_display()),
+        "number": doc.number, "kind": doc.kind, "status": doc.status,
         "from_branch": doc.from_branch.code if doc.from_branch_id else None,
         "to_branch": doc.to_branch.code if doc.to_branch_id else None,
         "source": doc.source.name if doc.source_id else None,
@@ -87,7 +85,7 @@ def line_out(ln: DocumentLine, show_expected: bool = False, show_cost: bool = Fa
         "variance": str(var) if show_expected and var is not None else None,
         "id": ln.id, "item_kind": "product" if v else "material",
         "sku": v.sku if v else None, "material_code": m.code if m else None,
-        "name": str(v) if v else m.name, "unit": "ชิ้น" if v else m.unit,
+        "name": str(v) if v else m.name, "unit": PIECE if v else m.unit,
         "sent": "0" if blind else str(ln.sent), "received": str(ln.received) if ln.received is not None else None,
         "refused": str(ln.refused), "missing": str(ln.missing), "restocked": str(ln.restocked),
         "discarded": str(ln.discarded), "refuse_reason": ln.refuse_reason, "refuse_note": ln.refuse_note,

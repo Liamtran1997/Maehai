@@ -28,5 +28,5 @@ def test_holidays_are_skipped(settings):
 def test_validate_messages():
     now = at(2026, 10, 12, 9)
     assert validate_fulfillment_date(date(2026, 10, 13), now) is None
-    assert "13:00" in validate_fulfillment_date(date(2026, 10, 12), now)
-    assert "วันอาทิตย์" in validate_fulfillment_date(date(2026, 10, 18), now)
+    assert validate_fulfillment_date(date(2026, 10, 12), now).code == "DATE_TOO_SOON"
+    assert validate_fulfillment_date(date(2026, 10, 18), now).code == "SHOP_CLOSED_THAT_DAY"

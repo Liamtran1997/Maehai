@@ -14,7 +14,7 @@ class StaffProfile(models.Model):
     created_by = models.CharField(max_length=150, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     branches = models.ManyToManyField("inventory.Branch", blank=True, related_name="staff",
-                                      help_text="Branches this person works with. ผู้จัดการสาขา: exactly one")
+                                      help_text="Branches this person works with. A branch manager: exactly one")
 
     def __str__(self) -> str:
         return f"{self.user.get_username()} ({self.role})"
@@ -26,7 +26,8 @@ class AuditLog(models.Model):
     actor = models.CharField(max_length=150)
     action = models.CharField(max_length=40, db_index=True)
     target = models.CharField(max_length=150, blank=True)
-    detail = models.CharField(max_length=500, blank=True)
+    detail = models.CharField(max_length=500, blank=True, help_text="Free text: a name, or a reason staff typed")
+    data = models.JSONField(default=dict, blank=True, help_text="The facts, for the back office to put into words")
     ip = models.CharField(max_length=45, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -34,7 +35,8 @@ class AuditLog(models.Model):
         ordering = ["-id"]
 
 
-def audit(request, action: str, target: str = "", detail: str = "") -> None:
+def audit(request, action: str, target: str = "", detail: str = "", **data) -> None:
+    """detail is only for text a person typed or a name. Everything else goes in data, so it can be shown in any language."""
     from .ratelimit import client_ip
 
-    AuditLog.objects.create(actor=request.user.get_username(), action=action, target=target[:150], detail=detail[:500], ip=client_ip(request))
+    AuditLog.objects.create(actor=request.user.get_username(), action=action, target=target[:150], detail=detail[:500], data=data, ip=client_ip(request))

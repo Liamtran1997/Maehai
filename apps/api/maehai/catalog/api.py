@@ -9,6 +9,7 @@ from ninja import Router
 from maehai.core.i18n import localized
 from maehai.core.urls import public_file_url
 from maehai.inventory.services import available_map
+from maehai.notifications.texts import RESTOCK_PREFIX
 
 from .models import Category, Product
 from .pricing import Price, prices_for
@@ -16,7 +17,6 @@ from .schemas import CategoryOut, ProductListOut, ProductOut
 
 router = Router(tags=["catalog"])
 
-RESTOCK_PREFIX = "แจ้งเตือนสินค้า"   # the LINE webhook recognises "<prefix> <sku>"
 
 
 def _image_urls(request, product: Product) -> list[dict]:
@@ -60,7 +60,7 @@ def serialize_list(request, p: Product, amap: dict, prices: dict[int, Price], *,
         "badge": p.badge, "bands": p.bands, "image_url": _primary_url(request, p), "thumb_url": _primary_thumb_url(request, p),
         "price_from_satang": cp.satang if cp else 0,
         "original_price_from_satang": cp.list_satang if cp and cp.discounted else None,
-        "promotion_label": best.promotion.customer_label if best and best.discounted else None,
+        "discount": best.promotion.discount if best and best.discounted else None,
     }
 
 
@@ -77,7 +77,7 @@ def serialize_detail(request, p: Product, *, admin: bool = False) -> dict:
             "id": v.id, "label": say(v, "label"), "label_en": v.label_en, "sku": v.sku, "weight_grams": v.weight_grams, "available": amap.get(v.id),
             "price_satang": pr.list_satang if admin else pr.satang,
             "original_price_satang": pr.list_satang if pr.discounted else None,
-            "promotion_label": pr.promotion.customer_label if pr.discounted else None,
+            "discount": pr.promotion.discount if pr.discounted else None,
             "restock_alert_url": restock_alert_url(v.sku) if (not admin and amap.get(v.id) == 0) else None,
         })
     promo = next((prices[v.id].promotion for v in variants if prices[v.id].discounted), None)
@@ -86,7 +86,7 @@ def serialize_detail(request, p: Product, *, admin: bool = False) -> dict:
         "description": say(p, "description"), "ingredients": say(p, "ingredients"), "fda_number": p.fda_number,
         "storage_note": say(p, "storage_note"),
         "variants": out_variants, "images": _image_urls(request, p),
-        "promotion": {"name": say(promo, "name"), "label": promo.customer_label, "ends_at": promo.ends_at.isoformat() if promo.ends_at else None} if promo else None,
+        "promotion": {"name": say(promo, "name"), "discount": promo.discount, "ends_at": promo.ends_at.isoformat() if promo.ends_at else None} if promo else None,
     }
 
 

@@ -1,13 +1,12 @@
-"""English for the customer site. Thai is the language of the shop and always the default.
+"""Which language the shop's own content is read in: product names, descriptions, campaign texts.
 
-A request is in English only when it carries `X-Language: en`. Accept-Language is ignored on purpose: many phones in
-Thailand are set to English, and their owners still expect the Thai shop (docs/specs/english.md).
+The shop types these in Thai, with English beside them if somebody filled it in. A request is in English only when it
+carries `X-Language: en`. Accept-Language is ignored on purpose: many phones in Thailand are set to English, and their
+owners still expect the Thai shop (docs/specs/english.md).
 
-Only what is SENT BACK is translated. Orders, order events, audit entries and LINE messages are stored in Thai.
+This is not for messages and labels. The API sends those as codes, and the front ends put them into words.
 """
 from contextvars import ContextVar
-
-from .translations import EN
 
 HEADER = "X-Language"
 _language: ContextVar[str] = ContextVar("maehai_language", default="th")
@@ -27,13 +26,6 @@ class LanguageMiddleware:
 
 def is_english() -> bool:
     return _language.get() == "en"
-
-
-def tr(text: str, *args, **values) -> str:
-    """A Thai text in the language of this request. `args` and `values` fill {0} and {name} after translating.
-    A text without a translation stays Thai."""
-    out = EN.get(text, text) if is_english() else text
-    return out.format(*args, **values) if args or values else out
 
 
 def localized(obj, field: str) -> str:

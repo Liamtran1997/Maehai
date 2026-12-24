@@ -1,4 +1,3 @@
-import json
 
 import pytest
 
@@ -41,21 +40,21 @@ def test_carrier_order_waits_for_fee_quote(place):
     assert o["status"] == "pending_quote" and o["shipping_fee_satang"] is None and o["total_satang"] is None
 
 
-@pytest.mark.parametrize("over, msg", [
-    ({"items": []}, "ตะกร้า"),
-    ({"items": [{"sku": "naem-pork-1", "quantity": 0}]}, "จำนวน"),
-    ({"items": [{"sku": "naem-pork-1", "quantity": 100}]}, "จำนวน"),
-    ({"items": [{"sku": "no-such-sku", "quantity": 1}]}, "no-such-sku"),
-    ({"phone": "12345"}, "เบอร์"),
-    ({"shipping_method": "teleport"}, "วิธีรับ"),
-    ({"shipping_method": "parcel"}, "ที่อยู่"),
-    ({"shipping_method": "parcel", "address": {"address_line": "1", "province": "กรุงเทพฯ", "postal_code": "1234"}}, "5 หลัก"),
-    ({"requested_date": "2020-01-01"}, "13:00"),
+@pytest.mark.parametrize("over, code", [
+    ({"items": []}, "BAD_CART"),
+    ({"items": [{"sku": "naem-pork-1", "quantity": 0}]}, "ITEM_QUANTITY_RANGE"),
+    ({"items": [{"sku": "naem-pork-1", "quantity": 100}]}, "ITEM_QUANTITY_RANGE"),
+    ({"items": [{"sku": "no-such-sku", "quantity": 1}]}, "ITEMS_UNAVAILABLE"),
+    ({"phone": "12345"}, "BAD_PHONE"),
+    ({"shipping_method": "teleport"}, "BAD_SHIPPING_METHOD"),
+    ({"shipping_method": "parcel"}, "ADDRESS_INCOMPLETE"),
+    ({"shipping_method": "parcel", "address": {"address_line": "1", "province": "กรุงเทพฯ", "postal_code": "1234"}}, "BAD_POSTAL_CODE"),
+    ({"requested_date": "2020-01-01"}, "DATE_TOO_SOON"),
 ])
-def test_validation(place, over, msg):
+def test_validation(place, over, code):
     r = place(**over)
     assert r.status_code == 422, r.content
-    assert msg in r.content.decode("unicode_escape") or msg in json.dumps(r.json(), ensure_ascii=False)
+    assert r.json()["code"] == code
 
 
 def test_inactive_product_cannot_be_ordered(place):
@@ -116,7 +115,7 @@ def test_admin_list_filters_and_paginates(staff_client, place):
 
 def test_order_needs_the_privacy_consent(place):
     r = place(accepted_terms=False)
-    assert r.status_code == 422 and "ยอมรับ" in r.json()["detail"]
+    assert r.status_code == 422 and r.json()["code"] == "TERMS_REQUIRED"
     assert Order.objects.count() == 0
 
 

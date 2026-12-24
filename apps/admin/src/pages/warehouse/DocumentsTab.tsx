@@ -7,7 +7,7 @@ import { KEY } from "../../lib/queries";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorNotice } from "../../components/Notice";
 import { api, unwrap } from "../../lib/api";
-import { showDate, t } from "../../i18n";
+import { showDate, t, label } from "../../i18n";
 
 /** Every slip, newest first. Opening one goes to its own page. */
 export function DocumentsTab() {
@@ -35,9 +35,9 @@ export function DocumentsTab() {
             {docs.data?.map((d) => (
               <tr key={d.number}>
                 <td><Link className="mh-code link" to={`/warehouse/documents/${d.number}`}>{d.number}</Link>{d.overdue && <span className="mh-status mh-status--wait" data-glyph="!" style={{ marginLeft: 8 }}>{t("ค้างเกิน 24 ชม.")}</span>}</td>
-                <td>{d.kind_label}</td>
+                <td>{label("DocKind", d.kind)}</td>
                 <td className="wrap">{d.from_branch ?? d.source ?? "—"} → {d.to_branch ?? "—"}</td>
-                <td className="wrap">{d.status_label}</td>
+                <td className="wrap">{label("DocStatus", d.status)}</td>
                 <td className="xs">{showDate(d.created_at)}</td>
               </tr>
             ))}

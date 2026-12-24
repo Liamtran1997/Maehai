@@ -4,11 +4,10 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 from django.utils.module_loading import import_string
-from ninja.errors import HttpError
 from promptpay import qrcode
 
 from maehai.core import messages as common
-from maehai.core.money import format_thb
+from maehai.core.errors import ApiError
 from maehai.notifications import events as notify
 from maehai.orders import services as order_services
 from maehai.orders.models import Order, OrderEventKind, OrderStatus
@@ -33,11 +32,11 @@ def start_payment(order: Order) -> Payment:
     """Get the live QR for an order, or make a new one. Order must be waiting for payment with a known total."""
     order = Order.objects.select_for_update().get(pk=order.pk)
     if order.status != OrderStatus.WAITING_PAYMENT or order.total_satang is None:
-        raise HttpError(409, msg.NOT_PAYABLE)
+        raise ApiError(409, msg.NOT_PAYABLE)
     if order.needs_terms:
-        raise HttpError(409, common.TERMS_REQUIRED)
+        raise ApiError(409, common.TERMS_REQUIRED)
     if not settings.PROMPTPAY_ID:
-        raise HttpError(503, msg.PROMPTPAY_NOT_SET)
+        raise ApiError(503, msg.PROMPTPAY_NOT_SET)
 
     for p in order.payments.filter(status__in=[PaymentStatus.PENDING, PaymentStatus.SLIP_SUBMITTED]):
         if _is_live(p) and p.amount_satang == order.total_satang:
@@ -56,9 +55,9 @@ def start_payment(order: Order) -> Payment:
 
 def _check_slip(file) -> None:
     if file.content_type not in ALLOWED_SLIP_TYPES:
-        raise HttpError(422, msg.SLIP_TYPES)
+        raise ApiError(422, msg.SLIP_TYPES)
     if file.size > settings.SLIP_MAX_BYTES:
-        raise HttpError(422, msg.SLIP_TOO_BIG)
+        raise ApiError(422, msg.SLIP_TOO_BIG(max_mb=settings.SLIP_MAX_BYTES // (1024 * 1024)))
 
 
 @transaction.atomic
@@ -66,18 +65,18 @@ def submit_slip(payment: Payment, file) -> Payment:
     _check_slip(file)
     payment = Payment.objects.select_for_update().select_related("order").get(pk=payment.pk)
     if payment.status not in (PaymentStatus.PENDING, PaymentStatus.SLIP_SUBMITTED):
-        raise HttpError(409, msg.PAYMENT_CLOSED)
+        raise ApiError(409, msg.PAYMENT_CLOSED)
     payment.slip = file
     payment.slip_submitted_at = timezone.now()
     payment.status = PaymentStatus.SLIP_SUBMITTED
     payment.save()
-    order_services.log(payment.order, OrderEventKind.SLIP_SUBMITTED, format_thb(payment.amount_satang))
+    order_services.log(payment.order, OrderEventKind.SLIP_SUBMITTED, amount_satang=payment.amount_satang)
 
     result = import_string(settings.SLIP_VERIFIER)().verify(payment)
     if result.ok is True:
         return confirm(payment, actor="slip-verifier")
     if result.ok is False:
-        return reject(payment, actor="slip-verifier", reason=result.detail or "สลิปไม่ผ่านการตรวจสอบ")
+        return reject(payment, actor="slip-verifier", reason=result.detail or "")
     notify.slip_submitted(payment.order, payment.amount_satang)  # a person has to look at it
     return payment
 
@@ -89,17 +88,17 @@ def confirm(payment: Payment, actor: str) -> Payment:
     if payment.status == PaymentStatus.CONFIRMED:
         return payment
     if payment.status in (PaymentStatus.REJECTED, PaymentStatus.EXPIRED) and payment.slip_submitted_at is None:
-        raise HttpError(409, msg.NO_SLIP)
+        raise ApiError(409, msg.NO_SLIP)
     order = Order.objects.select_for_update().get(pk=payment.order_id)
     if order.status != OrderStatus.WAITING_PAYMENT:
-        raise HttpError(409, msg.ORDER_NOT_WAITING)
+        raise ApiError(409, msg.ORDER_NOT_WAITING)
     if payment.amount_satang != order.total_satang:
-        raise HttpError(409, msg.AMOUNT_MISMATCH)
+        raise ApiError(409, msg.AMOUNT_MISMATCH)
     payment.status = PaymentStatus.CONFIRMED
     payment.confirmed_at = timezone.now()
     payment.decided_by = actor
     payment.save()
-    order_services.change_status(order, OrderStatus.PAID, actor=actor, detail="ยืนยันการชำระเงิน", system=True)
+    order_services.change_status(order, OrderStatus.PAID, actor=actor, system=True)
     notify.payment_confirmed(order)
     return payment
 
@@ -108,7 +107,7 @@ def confirm(payment: Payment, actor: str) -> Payment:
 def reject(payment: Payment, actor: str, reason: str) -> Payment:
     payment = Payment.objects.select_for_update().select_related("order").get(pk=payment.pk)
     if payment.status != PaymentStatus.SLIP_SUBMITTED:
-        raise HttpError(409, msg.NOT_WAITING_FOR_REVIEW)
+        raise ApiError(409, msg.NOT_WAITING_FOR_REVIEW)
     payment.status = PaymentStatus.REJECTED
     payment.decided_by = actor
     payment.reject_reason = reason[:200]
@@ -128,16 +127,16 @@ def record_refund(order: Order, *, amount_satang: int, paid_on: date, method: st
     order = Order.objects.select_for_update().get(pk=order.pk)
     payment = order.payments.filter(status=PaymentStatus.CONFIRMED).first()
     if order.status != OrderStatus.CANCELLED or payment is None:
-        raise HttpError(409, msg.NOTHING_TO_REFUND)
+        raise ApiError(409, msg.NOTHING_TO_REFUND)
     if Refund.objects.filter(payment=payment).exists():
-        raise HttpError(409, msg.ALREADY_REFUNDED)
+        raise ApiError(409, msg.ALREADY_REFUNDED)
     if amount_satang > payment.amount_satang:
-        raise HttpError(422, msg.REFUND_TOO_MUCH)
+        raise ApiError(422, msg.REFUND_TOO_MUCH)
     if amount_satang < payment.amount_satang and not note.strip():
-        raise HttpError(422, msg.PARTIAL_REFUND_NEEDS_REASON)
+        raise ApiError(422, msg.PARTIAL_REFUND_NEEDS_REASON)
     if not timezone.localdate(payment.confirmed_at) <= paid_on <= timezone.localdate():
-        raise HttpError(422, msg.BAD_REFUND_DATE)
+        raise ApiError(422, msg.BAD_REFUND_DATE)
     refund = Refund.objects.create(payment=payment, amount_satang=amount_satang, paid_on=paid_on, method=method,
                                    reference=reference.strip(), note=note.strip(), recorded_by=actor)
-    order_services.log(order, OrderEventKind.REFUNDED, f"คืนเงินแล้ว {format_thb(amount_satang)}", actor=actor)
+    order_services.log(order, OrderEventKind.REFUNDED, actor=actor, amount_satang=amount_satang)
     return refund

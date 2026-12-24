@@ -7,7 +7,7 @@ import { ErrorNotice } from "../../components/Notice";
 import { api, unwrap } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { useMaterials, type MatRow } from "./shared";
-import { t } from "../../i18n";
+import { t, label } from "../../i18n";
 
 export function MaterialsTab() {
   const reload = useRefresh();
@@ -34,7 +34,7 @@ export function MaterialsTab() {
             {mats.data?.map((m) => (
               <tr key={m.code} className={editing?.code === m.code ? "sel" : ""}>
                 <td><span className="bold">{m.name}</span><br /><span className="xs ink-muted">{m.code}</span></td>
-                <td>{m.kind_label}</td>
+                <td>{label("MaterialKind", m.kind)}</td>
                 <td>{m.unit}</td>
                 <td className="num">{m.low_stock_threshold ?? "—"}</td>
                 <td>{can(Perm.INVENTORY_RECEIVE) && <button className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => { setEditing(m); setForm({ code: m.code, name: m.name, kind: m.kind, unit: m.unit, low: m.low_stock_threshold ?? "", note: m.note }); }}>{t("แก้ไข")}</button>}</td>

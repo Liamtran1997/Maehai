@@ -10,32 +10,32 @@ from maehai.catalog.models import Product
 
 class Campaign(models.Model):
     class Theme(models.TextChoices):
-        DEFAULT = "default", "ปกติ"
-        CANDLE_FESTIVAL = "candle_festival", "แห่เทียนพรรษา"
-        SONGKRAN = "songkran", "สงกรานต์"
-        NEW_YEAR = "new_year", "ปีใหม่"
+        DEFAULT = "default", "Default"
+        CANDLE_FESTIVAL = "candle_festival", "Candle Festival"
+        SONGKRAN = "songkran", "Songkran"
+        NEW_YEAR = "new_year", "New Year"
 
     class HeroKind(models.TextChoices):
-        NONE = "none", "ใช้แบบปกติ"
-        IMAGE = "image", "รูปภาพ"
-        ANIMATION = "animation", "ภาพเคลื่อนไหว (GIF)"
-        VIDEO = "video", "วิดีโอ"
+        NONE = "none", "Shop default"
+        IMAGE = "image", "Picture"
+        ANIMATION = "animation", "Animation (GIF)"
+        VIDEO = "video", "Video"
 
-    name = models.CharField("ชื่อแคมเปญ (ลูกค้าไม่เห็น)", max_length=120)
+    name = models.CharField("Campaign name (customers do not see it)", max_length=120)
     theme = models.CharField(max_length=32, choices=Theme.choices, default=Theme.DEFAULT)
-    accent_color = models.CharField(max_length=7, blank=True, help_text="#RRGGBB; ว่างไว้ = ใช้สีของธีม")
+    accent_color = models.CharField(max_length=7, blank=True, help_text="#RRGGBB. Empty = the colour of the theme")
     decorations = models.BooleanField(default=True)
 
     starts_at = models.DateTimeField()
     ends_at = models.DateTimeField()
-    published_at = models.DateTimeField(null=True, blank=True, help_text="ว่าง = ยังเป็นร่าง ลูกค้าไม่เห็น")
-    ended_at = models.DateTimeField(null=True, blank=True, help_text="ตั้งเมื่อกดจบก่อนกำหนด")
+    published_at = models.DateTimeField(null=True, blank=True, help_text="Empty = still a draft, customers do not see it")
+    ended_at = models.DateTimeField(null=True, blank=True, help_text="Set when staff end it early")
 
     hero_kind = models.CharField(max_length=16, choices=HeroKind.choices, default=HeroKind.NONE)
     hero_image = models.ImageField(upload_to="campaigns/%Y/%m/", blank=True)
     hero_poster = models.ImageField(upload_to="campaigns/%Y/%m/", blank=True)
-    hero_video = models.FileField(upload_to="campaigns/%Y/%m/", blank=True, help_text="MP4 หรือ WebM ไม่เกิน VIDEO_MAX_MB")
-    hero_video_mobile = models.FileField(upload_to="campaigns/%Y/%m/", blank=True, help_text="เวอร์ชันแนวตั้งสำหรับมือถือ (ไม่บังคับ)")
+    hero_video = models.FileField(upload_to="campaigns/%Y/%m/", blank=True, help_text="MP4 or WebM, up to VIDEO_MAX_MB")
+    hero_video_mobile = models.FileField(upload_to="campaigns/%Y/%m/", blank=True, help_text="Vertical version for phones (optional)")
     hero_title = models.CharField(max_length=80, blank=True)
     hero_title_en = models.CharField(max_length=80, blank=True)
     hero_subtitle = models.CharField(max_length=160, blank=True)

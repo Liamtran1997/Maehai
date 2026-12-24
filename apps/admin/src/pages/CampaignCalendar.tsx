@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { Campaign } from "../lib/api";
-import { lang, t } from "../i18n";
+import { lang, t, label } from "../i18n";
 
 const MONTHS = [t("ม.ค."), t("ก.พ."), t("มี.ค."), t("เม.ย."), t("พ.ค."), t("มิ.ย."), t("ก.ค."), t("ส.ค."), t("ก.ย."), t("ต.ค."), t("พ.ย."), t("ธ.ค.")];
 const TONE: Record<string, string> = { live: "var(--leaf)", scheduled: "#0b5d82", draft: "var(--surface-300)", ended: "var(--ink-muted)" };
@@ -50,7 +50,7 @@ export function CampaignCalendar({ campaigns }: { campaigns: Campaign[] }) {
             <div key={c.id} style={{ display: "contents" }}>
               <Link to={`/campaigns/${c.id}`} style={{ gridColumn: 1, alignSelf: "center", color: "var(--ink)", fontWeight: 600, textDecoration: "none", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{c.name}</Link>
               <div style={{ gridColumn: "2 / 14", position: "relative", height: 28, alignSelf: "center" }}>
-                <Link to={`/campaigns/${c.id}`} aria-label={`${c.name} · ${c.status_label}`}
+                <Link to={`/campaigns/${c.id}`} aria-label={`${c.name} · ${label("CampaignStatus", c.status)}`}
                   style={{ position: "absolute", left: `${s}%`, width: `${Math.max(e - s, 0.8)}%`, top: 0, bottom: 0, borderRadius: 6, background: TONE[c.status],
                     border: c.status === "draft" ? "2px dashed var(--ink-muted)" : "none", color: c.status === "draft" ? "var(--ink)" : "#fff",
                     display: "flex", alignItems: "center", padding: "0 8px", fontSize: 12, fontWeight: 600, textDecoration: "none", whiteSpace: "nowrap", overflow: "hidden" }}>

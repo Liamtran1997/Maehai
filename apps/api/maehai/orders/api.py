@@ -3,6 +3,7 @@ from ninja import Router
 from ninja.errors import HttpError
 
 from maehai.core import ratelimit
+from maehai.core.errors import ApiError
 from maehai.coupons.services import CouponError
 
 from . import messages as msg
@@ -56,7 +57,7 @@ def lookup(request, data: LookupIn):
         phone = services.normalize_phone(data.phone)
         order = Order.objects.filter(number=number, phone=phone).first()
         if order is None:
-            raise HttpError(404, msg.LOOKUP_FAILED)
+            raise ApiError(404, msg.LOOKUP_FAILED)
     except HttpError:
         ratelimit.failed("lookup_fail_ip", ip)
         ratelimit.failed("lookup_fail_order", number)

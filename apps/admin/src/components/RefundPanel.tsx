@@ -9,7 +9,7 @@ import { api, bahtToSatang, satangToInput, unwrap, type Order } from "../lib/api
 import { useAuth } from "../lib/auth";
 import { today } from "../lib/datetime";
 import { ErrorNotice } from "./Notice";
-import { showDate, t } from "../i18n";
+import { showDate, t, label } from "../i18n";
 
 
 /** Money owed after a paid order was cancelled: shows the debt, then the refund once somebody has written it down. */
@@ -37,7 +37,7 @@ export function RefundPanel({ order: o, onSaved }: { order: Order; onSaved: (o: 
         <h2>{t("คืนเงินแล้ว")}</h2>
         <div className="rowline"><span className="ink-muted">{t("ยอดคืน")}</span><span className="num bold">{formatTHB(r.amount_satang)}</span></div>
         <div className="rowline"><span className="ink-muted">{t("วันที่คืน")}</span><span>{showDate(r.paid_on)}</span></div>
-        {r.method_label && <div className="rowline"><span className="ink-muted">{t("คืนโดย")}</span><span>{r.method_label}{r.reference ? ` · ${r.reference}` : ""}</span></div>}
+        {r.method && <div className="rowline"><span className="ink-muted">{t("คืนโดย")}</span><span>{label("RefundMethod", r.method)}{r.reference ? ` · ${r.reference}` : ""}</span></div>}
         {r.note && <p className="sm">{r.note}</p>}
         {r.recorded_by && <p className="xs ink-muted">{t("บันทึกโดย {0}", r.recorded_by)}</p>}
       </section>

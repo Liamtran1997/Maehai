@@ -8,7 +8,7 @@ import { ErrorNotice } from "../components/Notice";
 import { api, unwrap, uploadFile, type Campaign, type CampaignIn } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { fromLocalInput, toLocalInput } from "../lib/datetime";
-import { t } from "../i18n";
+import { t, label } from "../i18n";
 
 /** Where the shop lives. In production it is the same site; in development the shop runs on its own port. */
 const SHOP_URL = import.meta.env.VITE_SHOP_URL ?? "/";
@@ -109,7 +109,7 @@ function Editor({ campaign, loading, loadError, products, canPublish, onSaved, o
       const saved = await save.mutateAsync();
       return unwrap(await api.POST("/api/admin/campaigns/{campaign_id}/publish", { params: { path: { campaign_id: saved.id } } }));
     },
-    onSuccess: (c) => { setCurrent(c); setNotice(t("เผยแพร่แล้ว · {0}", c.status_label)); onSaved(c); },
+    onSuccess: (c) => { setCurrent(c); setNotice(t("เผยแพร่แล้ว · {0}", label("CampaignStatus", c.status))); onSaved(c); },
   });
   const remove = useMutation({
     mutationFn: async () => unwrap(await api.DELETE("/api/admin/campaigns/{campaign_id}", { params: { path: { campaign_id: current!.id } } })),
@@ -152,7 +152,7 @@ function Editor({ campaign, loading, loadError, products, canPublish, onSaved, o
         <div>
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
             <h1>{current ? current.name : t("สร้างแคมเปญใหม่")}</h1>
-            {current && <span className="mh-status mh-status--wait" data-glyph="○">{current.status_label}</span>}
+            {current && <span className="mh-status mh-status--wait" data-glyph="○">{label("CampaignStatus", current.status)}</span>}
           </div>
           <p>{readOnly ? t("แคมเปญนี้เผยแพร่แล้ว แก้ได้เฉพาะเมื่อมีสิทธิ์เผยแพร่") : t("ลูกค้ายังไม่เห็นจนกว่าจะกดเผยแพร่")}</p>
         </div>

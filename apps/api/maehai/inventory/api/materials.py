@@ -3,17 +3,18 @@ from decimal import Decimal
 
 from django.shortcuts import get_object_or_404
 from ninja import Router
-from ninja.errors import HttpError
 
 from maehai.catalog.models import ProductVariant
 from maehai.core.auth import actor_of, requires
 from maehai.core.enums import Audit, Perm
+from maehai.core.errors import ApiError
 from maehai.core.models import audit
 
 from .. import messages as msg
 from .. import services
 from ..access import allowed_codes, branch_for, is_approver
-from ..models import Branch, Material, MaterialLevel, MaterialMovement, Source, WasteKind
+from ..models import Branch, Material, MaterialLevel, MaterialMovement, Source
+from ..quantity import as_text
 from ..schemas import (
     MaterialAdjustIn,
     MaterialIn,
@@ -30,7 +31,7 @@ router = Router()
 
 def _check_kind(model, kind: str) -> None:
     if kind not in model.Kind.values:
-        raise HttpError(422, msg.BAD_KIND)
+        raise ApiError(422, msg.BAD_KIND)
 
 
 @router.get("/materials", response=list[MaterialOut], auth=requires(Perm.INVENTORY_VIEW))
@@ -46,9 +47,9 @@ def materials(request, include_inactive: bool = False):
 def create_material(request, data: MaterialIn):
     _check_kind(Material, data.kind)
     if Material.objects.filter(code=data.code).exists():
-        raise HttpError(409, msg.CODE_TAKEN)
+        raise ApiError(409, msg.MATERIAL_CODE_TAKEN)
     if ProductVariant.objects.filter(sku=data.code).exists():
-        raise HttpError(409, msg.CODE_IS_A_SKU)
+        raise ApiError(409, msg.CODE_IS_A_SKU)
     m = Material.objects.create(code=data.code, name=data.name.strip(), kind=data.kind, unit=data.unit.strip(),
                                 low_stock_threshold=data.low_stock_threshold, note=data.note)
     audit(request, Audit.INVENTORY_MATERIAL_CREATE, m.code, f"{m.name} ({m.unit})")
@@ -71,7 +72,7 @@ def adjust_material(request, data: MaterialAdjustIn):
     level, over = services.take_material(branch=branch, material=m, reason=data.reason, quantity=data.quantity, waste_kind=data.waste_kind,
                                          note=data.note, actor=actor_of(request), approver=is_approver(request))
     if over:
-        audit(request, Audit.INVENTORY_WASTE_OVER_LIMIT, f"{m.code}@{branch.code}", f"{data.quantity:g} {m.unit} · {WasteKind(data.waste_kind).label} {data.note}")
+        audit(request, Audit.INVENTORY_WASTE_OVER_LIMIT, f"{m.code}@{branch.code}", data.note, quantity=as_text(data.quantity), unit=m.unit, waste_kind=data.waste_kind)
     return material_stock_out(m, {branch.code: level.on_hand})
 
 

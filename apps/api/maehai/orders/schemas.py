@@ -1,5 +1,5 @@
 from datetime import date, datetime
-from typing import Literal
+from typing import Any, Literal
 
 from ninja import Field, Schema
 
@@ -64,7 +64,8 @@ class ShippingOut(Schema):
 class EventOut(Schema):
     created_at: datetime
     kind: str
-    detail: str
+    detail: str            # what staff typed: a tracking number, why a slip was refused
+    data: dict[str, Any]   # the facts: amount_satang, to, branch…
 
 
 class PaymentOut(Schema):
@@ -81,7 +82,6 @@ class RefundOut(Schema):
     amount_satang: int
     paid_on: date
     method: str = ""
-    method_label: str = ""
     reference: str = ""
     note: str = ""
     recorded_by: str = ""
@@ -108,7 +108,6 @@ class OrderOut(Schema):
     number: str
     token: str
     status: str
-    status_label: str
     customer_name: str
     phone: str
     shipping_method: ShippingOut
@@ -136,7 +135,6 @@ class OrderOut(Schema):
     line_linked: bool = False
     line_link_url: str | None = None
     channel: str = "online"
-    channel_label: str = ""
     created_by: str = ""                 # staff only
     customer_url: str | None = None      # staff only: the page to send to the customer
     needs_terms: bool = False
@@ -157,7 +155,6 @@ class TokenOut(Schema):
 class OrderSummaryOut(Schema):
     number: str
     status: str
-    status_label: str
     customer_name: str
     phone: str
     shipping_method: ShippingOut
@@ -165,7 +162,6 @@ class OrderSummaryOut(Schema):
     total_satang: int | None
     created_at: datetime
     channel: str
-    channel_label: str
 
 
 class OrderOptionVariant(Schema):

@@ -1,7 +1,7 @@
 """Rules that promotions and coupons share: when they run and how much they may take off."""
 from datetime import datetime
 
-from ninja.errors import HttpError
+from maehai.core.errors import ApiError
 
 from . import messages as msg
 from .enums import RunState
@@ -21,9 +21,9 @@ def run_state(*, is_active: bool, starts_at: datetime, ends_at: datetime | None,
 
 def check_percent(value: int) -> None:
     if not 1 <= value <= MAX_PERCENT:
-        raise HttpError(422, msg.BAD_PERCENT)
+        raise ApiError(422, msg.BAD_PERCENT)
 
 
 def check_period(starts_at: datetime, ends_at: datetime | None) -> None:
     if ends_at and ends_at <= starts_at:
-        raise HttpError(422, msg.END_BEFORE_START)
+        raise ApiError(422, msg.END_BEFORE_START)

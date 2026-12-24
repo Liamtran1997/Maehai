@@ -1,5 +1,7 @@
 from ninja import Field, Schema
 
+from maehai.core.schemas import DiscountOut
+
 
 class ProductImageOut(Schema):
     id: int
@@ -17,7 +19,7 @@ class VariantOut(Schema):
     sku: str
     price_satang: int                       # selling price now (after promotion). Admin endpoints return the list price here.
     original_price_satang: int | None = None  # list price, only when a promotion lowers it
-    promotion_label: str | None = None        # e.g. "ลด 10%"
+    discount: DiscountOut | None = None
     weight_grams: int | None
     available: int | None = None   # units still buyable; null = not counted (always available)
     restock_alert_url: str | None = None  # LINE link to ask for a back-in-stock message (sold-out tracked variants only)
@@ -34,13 +36,13 @@ class ProductListOut(Schema):
     thumb_url: str | None = None
     price_from_satang: int
     original_price_from_satang: int | None = None
-    promotion_label: str | None = None
+    discount: DiscountOut | None = None
     in_stock: bool = True
 
 
 class PromotionBrief(Schema):
     name: str
-    label: str
+    discount: DiscountOut
     ends_at: str | None
 
 

@@ -109,7 +109,7 @@ def test_a_count_that_is_not_complete_cannot_be_submitted(counting):
     doc = start(counting)
     enter(counting, doc, {PEPPER: 30})
     r = submit(counting, doc)
-    assert r.status_code == 422 and "ยังนับไม่ครบ" in r.json()["detail"]
+    assert r.status_code == 422 and r.json()["code"] == "COUNT_INCOMPLETE"
 
 
 def test_a_count_goes_stale_when_stock_moves_after_it_was_typed(counting):
@@ -117,7 +117,7 @@ def test_a_count_goes_stale_when_stock_moves_after_it_was_typed(counting):
     enter(counting, doc, {PEPPER: 30, NAEM: 10})
     stock_in(counting, CENTRAL, PEPPER, 4)                           # a receipt lands mid-count
     r = submit(counting, doc)
-    assert r.status_code == 409 and "ต้องนับใหม่" in r.json()["detail"]
+    assert r.status_code == 409 and r.json()["code"] == "COUNT_STALE"
     assert on_hand(PEPPER) == 34
 
 
@@ -177,7 +177,7 @@ def test_day_close_takes_counter_sales_off_the_shelf(counting):
 def test_day_close_cannot_sell_more_than_is_free(counting, place):
     place(items=[{"sku": PEPPER, "quantity": 25}], shipping_method="pickup-srinarong")
     r = day_close(counting, [{"sku": PEPPER, "sold": 10}])
-    assert r.status_code == 409 and "มีให้ส่งได้แค่ 5" in r.json()["detail"]
+    assert r.status_code == 409 and r.json()["code"] == "NOT_ENOUGH_TO_SEND" and r.json()["params"]["available"] == 5
     assert on_hand(PEPPER) == 30
 
 

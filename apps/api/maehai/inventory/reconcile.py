@@ -20,7 +20,7 @@ from .models import (
     StockLevel,
     StockMovement,
 )
-from .quantity import as_text
+from .quantity import PIECE, as_text
 
 ZERO = Decimal(0)
 
@@ -91,7 +91,7 @@ def reconcile(branch, date_from, date_to) -> dict:
 def _blank(kind, obj_id):
     if kind == "product":
         v = ProductVariant.objects.select_related("product").get(pk=obj_id)
-        return _row(kind, obj_id, str(v), "ชิ้น")
+        return _row(kind, obj_id, str(v), PIECE)
     m = Material.objects.get(pk=obj_id)
     return _row(kind, obj_id, m.name, m.unit)
 

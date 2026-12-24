@@ -7,8 +7,8 @@ class Branch(models.Model):
     the other branches by transfer slip. Others only receive from the central warehouse."""
 
     class Kind(models.TextChoices):
-        CENTRAL = "central", "คลังกลาง"
-        STORE = "store", "สาขา"
+        CENTRAL = "central", "Central warehouse"
+        STORE = "store", "Branch"
 
     code = models.SlugField(unique=True)
     name = models.CharField(max_length=100)
@@ -77,28 +77,35 @@ class OnlineSale(models.Model):
 class WasteKind(models.TextChoices):
     """Why goods were written off."""
 
-    EXPIRED = "expired", "หมดอายุ"
-    DAMAGED = "damaged", "แตก/เสียหาย"
-    SAMPLE = "sample", "ชิม/ตัวอย่าง"
-    INTERNAL = "internal", "ใช้ในร้าน"
-    OTHER = "other", "อื่นๆ"
+    EXPIRED = "expired", "Expired"
+    DAMAGED = "damaged", "Broken / damaged"
+    SAMPLE = "sample", "Tasting / sample"
+    INTERNAL = "internal", "Used in the shop"
+    OTHER = "other", "Other"
+
+
+class StockNote(models.TextChoices):
+    """Notes the system writes itself. Anything else in a note was typed by staff."""
+
+    SOLD_OUT = "sold_out_at_counter", "Sold out at the counter"
+    CSV_IMPORT = "csv_import", "From a CSV file"
 
 
 class StockMovement(models.Model):
     """Append-only history of every change to on_hand: who, why, how many."""
 
     class Reason(models.TextChoices):
-        RECEIVE = "receive", "รับของเข้า"
-        WASTE = "waste", "ของเสีย/หมดอายุ"
-        COUNT = "count", "นับสต็อก"
-        TRANSFER_IN = "transfer_in", "รับโอน"
-        TRANSFER_OUT = "transfer_out", "โอนออก"
-        SALE = "sale", "ขาย"
-        OPENING = "opening", "ยอดยกมา"
-        COUNTER_SALE = "counter_sale", "ขายหน้าร้าน"
-        TRANSFER_CANCEL = "transfer_cancel", "ยกเลิกการส่ง (คืนเข้าคลัง)"
-        RETURN_IN = "return_in", "รับคืนจากสาขา"
-        RETURN_OUT = "return_out", "สาขาส่งคืนคลัง"
+        RECEIVE = "receive", "Goods in"
+        WASTE = "waste", "Waste / expired"
+        COUNT = "count", "Stock count"
+        TRANSFER_IN = "transfer_in", "Transfer in"
+        TRANSFER_OUT = "transfer_out", "Transfer out"
+        SALE = "sale", "Sale"
+        OPENING = "opening", "Opening balance"
+        COUNTER_SALE = "counter_sale", "Counter sale"
+        TRANSFER_CANCEL = "transfer_cancel", "Transfer cancelled (back in stock)"
+        RETURN_IN = "return_in", "Return from a branch"
+        RETURN_OUT = "return_out", "Returned to the warehouse"
 
     branch = models.ForeignKey(Branch, on_delete=models.PROTECT, related_name="movements")
     variant = models.ForeignKey("catalog.ProductVariant", on_delete=models.PROTECT, related_name="movements")
@@ -124,9 +131,9 @@ class StockReservation(models.Model):
     or reserved -> released when the order is cancelled."""
 
     class State(models.TextChoices):
-        RESERVED = "reserved", "จองไว้"
-        COMMITTED = "committed", "ตัดสต็อกแล้ว"
-        RELEASED = "released", "คืนสต็อก"
+        RESERVED = "reserved", "Reserved"
+        COMMITTED = "committed", "Committed"
+        RELEASED = "released", "Released"
 
     order = models.ForeignKey("orders.Order", on_delete=models.CASCADE, related_name="reservations")
     variant = models.ForeignKey("catalog.ProductVariant", on_delete=models.PROTECT, related_name="+")
@@ -160,9 +167,9 @@ class Source(models.Model):
     """Where goods come from when they enter the central warehouse (a supplier, or the shop's own kitchen)."""
 
     class Kind(models.TextChoices):
-        MADE = "made", "ผลิตเอง"
-        BUY = "buy", "ซื้อ"
-        OTHER = "other", "อื่นๆ"
+        MADE = "made", "Made here"
+        BUY = "buy", "Bought"
+        OTHER = "other", "Other"
 
     name = models.CharField(max_length=100)
     kind = models.CharField(max_length=10, choices=Kind.choices)
@@ -182,14 +189,14 @@ class Material(models.Model):
     up to three decimals. The unit is fixed once the item has any movement."""
 
     class Kind(models.TextChoices):
-        MATERIAL = "material", "วัตถุดิบ"
-        SUPPLY = "supply", "วัสดุ/บรรจุภัณฑ์"
-        OTHER = "other", "อื่นๆ"
+        MATERIAL = "material", "Ingredient"
+        SUPPLY = "supply", "Supplies / packaging"
+        OTHER = "other", "Other"
 
     code = models.SlugField(unique=True, max_length=60)
     name = models.CharField(max_length=120)
     kind = models.CharField(max_length=10, choices=Kind.choices)
-    unit = models.CharField(max_length=20, help_text="ชิ้น, กก., กรัม, ลิตร, แพ็ค, ม้วน, ถุง…")
+    unit = models.CharField(max_length=20, help_text="As staff type it: kg, g, litre, pack, roll, bag…")
     low_stock_threshold = models.DecimalField(max_digits=12, decimal_places=3, null=True, blank=True)
     note = models.CharField(max_length=200, blank=True)
     is_active = models.BooleanField(default=True)
@@ -217,17 +224,17 @@ class MaterialMovement(models.Model):
     """Append-only history of material on hand, the twin of StockMovement."""
 
     class Reason(models.TextChoices):
-        OPENING = "opening", "ยอดยกมา"
-        RECEIVE = "receive", "รับเข้าจากแหล่งสินค้า"
-        TRANSFER_IN = "transfer_in", "รับโอนจากคลังกลาง"
-        TRANSFER_OUT = "transfer_out", "โอนออกไปสาขา"
-        TRANSFER_CANCEL = "transfer_cancel", "ยกเลิกการส่ง (คืนเข้าคลัง)"
-        RETURN_IN = "return_in", "รับคืนจากสาขา"
-        RETURN_OUT = "return_out", "สาขาส่งคืนคลัง"
-        CONSUME = "consume", "เบิกใช้"
-        WASTE = "waste", "ของเสีย/หมดอายุ"
-        COUNT = "count", "นับสต็อก"
-        CORRECTION = "correction", "แก้ไขรายการผิด"
+        OPENING = "opening", "Opening balance"
+        RECEIVE = "receive", "Received from a source"
+        TRANSFER_IN = "transfer_in", "Transfer from the central warehouse"
+        TRANSFER_OUT = "transfer_out", "Transfer to a branch"
+        TRANSFER_CANCEL = "transfer_cancel", "Transfer cancelled (back in stock)"
+        RETURN_IN = "return_in", "Return from a branch"
+        RETURN_OUT = "return_out", "Returned to the warehouse"
+        CONSUME = "consume", "Used"
+        WASTE = "waste", "Waste / expired"
+        COUNT = "count", "Stock count"
+        CORRECTION = "correction", "Correction"
 
     branch = models.ForeignKey(Branch, on_delete=models.PROTECT, related_name="material_movements")
     material = models.ForeignKey(Material, on_delete=models.PROTECT, related_name="movements")
@@ -254,22 +261,22 @@ class Document(models.Model):
     """
 
     class Kind(models.TextChoices):
-        RECEIPT = "receipt", "ใบรับสินค้า"
-        TRANSFER = "transfer", "ใบส่งสินค้า"
-        RETURN = "return", "ใบคืนสินค้า"
-        COUNT = "count", "ใบนับสต็อก"
+        RECEIPT = "receipt", "Goods receipt"
+        TRANSFER = "transfer", "Transfer slip"
+        RETURN = "return", "Return slip"
+        COUNT = "count", "Stock count"
 
     class Status(models.TextChoices):
-        POSTED = "posted", "บันทึกแล้ว"
-        SENT = "sent", "กำลังส่ง"
-        RECEIVED_FULL = "received_full", "รับครบ"
-        RECEIVED_PARTIAL = "received_partial", "รับบางส่วน"
-        RECEIVED_NONE = "received_none", "ไม่รับทั้งหมด"
-        CANCELLED = "cancelled", "ยกเลิก"
-        SENT_BACK = "sent_back", "กำลังส่งคืน"
-        CLOSED = "closed", "รับคืนแล้ว"
-        COUNTING = "counting", "กำลังนับ"
-        PENDING_APPROVAL = "pending_approval", "รอการอนุมัติ"
+        POSTED = "posted", "Saved"
+        SENT = "sent", "On the way"
+        RECEIVED_FULL = "received_full", "Received in full"
+        RECEIVED_PARTIAL = "received_partial", "Partly received"
+        RECEIVED_NONE = "received_none", "Nothing received"
+        CANCELLED = "cancelled", "Cancelled"
+        SENT_BACK = "sent_back", "On the way back"
+        CLOSED = "closed", "Return received"
+        COUNTING = "counting", "Counting"
+        PENDING_APPROVAL = "pending_approval", "Waiting for approval"
 
     number = models.CharField(max_length=20, unique=True, blank=True)
     kind = models.CharField(max_length=10, choices=Kind.choices)

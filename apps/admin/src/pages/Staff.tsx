@@ -1,6 +1,7 @@
 import { type AuditAction, BranchKind, Role } from "@maehai/api-client";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
+import { auditText } from "../lib/auditText";
 import { BusyButton } from "../components/BusyButton";
 import { KEY, useRefresh } from "../lib/queries";
 import { ErrorNotice } from "../components/Notice";
@@ -8,7 +9,7 @@ import { api, unwrap, type StaffMember } from "../lib/api";
 import { AUDIT_LABEL } from "../lib/auditLabels";
 import { useAuth } from "../lib/auth";
 import { showDateTime } from "../lib/datetime";
-import { t } from "../i18n";
+import { t, label } from "../i18n";
 
 const when = (iso?: string | null) => showDateTime(iso, t("ยังไม่เคยเข้า"));
 
@@ -42,7 +43,7 @@ export function Staff() {
   });
   const onSubmit = (e: FormEvent) => { e.preventDefault(); if (form) save.mutate(form); };
   const open = (f: Form) => { save.reset(); setForm(f); };
-  const roleDesc = roles.data?.roles.find((r) => r.key === form?.role)?.description;
+  const roleDesc = form && label("RoleDescription", form.role);
 
   return (
     <>
@@ -68,7 +69,7 @@ export function Staff() {
                 {staff.data?.map((s) => (
                   <tr key={s.id} className={form?.id === s.id ? "sel" : ""}>
                     <td><span className="bold">{s.display_name || s.username}</span><br /><span className="xs ink-muted">{s.username}{s.username === user?.username ? t(" (คุณ)") : ""}</span></td>
-                    <td>{s.role_label}{s.branch_codes.length > 0 && <><br /><span className="xs ink-muted">{s.branch_codes.map((c) => branches.data?.find((b) => b.code === c)?.name ?? c).join(", ")}</span></>}{s.is_active && PLACE_ROLES.includes(s.role) && s.branch_codes.length === 0 && <><br /><span className="mh-status mh-status--cancel" data-glyph="!">{t("ยังไม่ได้กำหนดสาขา จะไม่เห็นคำสั่งซื้อและสต็อก")}</span></>}</td>
+                    <td>{label("Role", s.role)}{s.branch_codes.length > 0 && <><br /><span className="xs ink-muted">{s.branch_codes.map((c) => branches.data?.find((b) => b.code === c)?.name ?? c).join(", ")}</span></>}{s.is_active && PLACE_ROLES.includes(s.role) && s.branch_codes.length === 0 && <><br /><span className="mh-status mh-status--cancel" data-glyph="!">{t("ยังไม่ได้กำหนดสาขา จะไม่เห็นคำสั่งซื้อและสต็อก")}</span></>}</td>
                     <td className="xs">{when(s.last_login)}</td>
                     <td>
                       {!s.is_active ? <span className="mh-status mh-status--cancel" data-glyph="✕">{t("ปิดบัญชี")}</span>
@@ -101,7 +102,7 @@ export function Staff() {
                 <div className="mh-field"><label className="mh-label" htmlFor="sd">{t("ชื่อที่แสดง")}</label><input className="mh-input" id="sd" value={form.display_name} maxLength={80} onChange={(e) => setForm({ ...form, display_name: e.target.value })} /></div>
                 <div className="mh-field">
                   <label className="mh-label" htmlFor="sr">{t("ตำแหน่ง")}</label>
-                  <select className="mh-select" id="sr" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>{roles.data?.roles.map((r) => <option key={r.key} value={r.key}>{r.label}</option>)}</select>
+                  <select className="mh-select" id="sr" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>{roles.data?.roles.map((r) => <option key={r.key} value={r.key}>{label("Role", r.key)}</option>)}</select>
                   {roleDesc && <span className="mh-help">{roleDesc}</span>}
                 </div>
                 {PLACE_ROLES.includes(form.role) && (
@@ -132,19 +133,19 @@ export function Staff() {
         <div className="mh-tablewrap">
           <table className="mh-table">
             <thead>
-              <tr><th>{t("สิทธิ์")}</th>{roles.data.roles.map((r) => <th key={r.key} style={{ textAlign: "center" }}>{r.label}</th>)}</tr>
+              <tr><th>{t("สิทธิ์")}</th>{roles.data.roles.map((r) => <th key={r.key} style={{ textAlign: "center" }}>{label("Role", r.key)}</th>)}</tr>
             </thead>
             <tbody>
               {roles.data.permissions.map((p) => (
-                <tr key={p.key}>
-                  <td style={{ whiteSpace: "normal", minWidth: 260 }}>{p.label}</td>
+                <tr key={p}>
+                  <td style={{ whiteSpace: "normal", minWidth: 260 }}>{label("Perm", p)}</td>
                   {roles.data.roles.map((r) => {
-                    const yes = r.permissions.includes(p.key);
+                    const yes = r.permissions.includes(p);
                     return <td key={r.key} style={{ textAlign: "center", color: yes ? "var(--success)" : "var(--ink-muted)" }}><span aria-label={yes ? t("ทำได้") : t("ทำไม่ได้")}>{yes ? "✓" : "—"}</span></td>;
                   })}
                 </tr>
               ))}
-              <tr><td className="bold">{t("ภาพรวม")}</td>{roles.data.roles.map((r) => <td key={r.key} className="xs ink-muted" style={{ whiteSpace: "normal", minWidth: 150 }}>{r.description}</td>)}</tr>
+              <tr><td className="bold">{t("ภาพรวม")}</td>{roles.data.roles.map((r) => <td key={r.key} className="xs ink-muted" style={{ whiteSpace: "normal", minWidth: 150 }}>{label("RoleDescription", r.key)}</td>)}</tr>
             </tbody>
           </table>
         </div>
@@ -158,7 +159,7 @@ export function Staff() {
               {audit.data?.map((a, i) => (
                 <tr key={i}>
                   <td className="xs">{when(a.created_at)}</td><td>{a.actor}</td><td>{AUDIT_LABEL[a.action as AuditAction] ?? a.action}</td>
-                  <td className="mh-code">{a.target}</td><td style={{ whiteSpace: "normal", maxWidth: 320 }}>{a.detail}</td><td className="xs ink-muted">{a.ip}</td>
+                  <td className="mh-code">{a.target}</td><td style={{ whiteSpace: "normal", maxWidth: 320 }}>{auditText(a)}</td><td className="xs ink-muted">{a.ip}</td>
                 </tr>
               ))}
               {audit.data?.length === 0 && <tr><td colSpan={6} className="ink-muted">{t("ยังไม่มีประวัติ")}</td></tr>}

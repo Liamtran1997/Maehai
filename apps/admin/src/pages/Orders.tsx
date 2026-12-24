@@ -10,7 +10,7 @@ import { ErrorNotice } from "../components/Notice";
 import { api, unwrap } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { PILL_LABEL, STATUS_TABS } from "../lib/status";
-import { showDate, t } from "../i18n";
+import { showDate, t, label } from "../i18n";
 
 const PAGE = 25;
 
@@ -64,7 +64,7 @@ export function Orders() {
           <tbody>
             {list.data?.items.map((o) => (
               <tr key={o.number}>
-                <td><Link className="mh-code" to={`/orders/${o.number}`}>{o.number}</Link>{o.channel !== OrderChannel.ONLINE && <><br /><span className="tag">{o.channel_label}</span></>}</td><td className="wrap">{o.customer_name}</td><td className="num">{o.phone}</td>
+                <td><Link className="mh-code" to={`/orders/${o.number}`}>{o.number}</Link>{o.channel !== OrderChannel.ONLINE && <><br /><span className="tag">{label("OrderChannel", o.channel)}</span></>}</td><td className="wrap">{o.customer_name}</td><td className="num">{o.phone}</td>
                 <td className="wrap">{o.shipping_method.name}</td><td className="wrap">{showDate(o.requested_date)}</td>
                 <td className="r">{o.total_satang === null ? t("รอแจ้งค่าส่ง") : formatTHB(o.total_satang)}</td>
                 <td><StatusPill status={ORDER_PILL[o.status]} label={PILL_LABEL[ORDER_PILL[o.status]]} /></td><td className="wrap">{showDate(o.created_at)}</td>
@@ -81,7 +81,7 @@ export function Orders() {
             <Link className="order-card" to={`/orders/${o.number}`}>
               <span className="oc-top"><span className="mh-code">{o.number}</span><StatusPill status={ORDER_PILL[o.status]} label={PILL_LABEL[ORDER_PILL[o.status]]} /></span>
               <span className="oc-name">{o.customer_name} · <span className="num">{o.phone}</span></span>
-              <span className="oc-meta">{o.shipping_method.name}{o.channel !== OrderChannel.ONLINE && ` · ${o.channel_label}`}</span>
+              <span className="oc-meta">{o.shipping_method.name}{o.channel !== OrderChannel.ONLINE && ` · ${label("OrderChannel", o.channel)}`}</span>
               <span className="oc-bottom"><span className="ink-muted">{t("นัดรับ")} {showDate(o.requested_date)}</span><span className="bold num">{o.total_satang === null ? t("รอแจ้งค่าส่ง") : formatTHB(o.total_satang)}</span></span>
             </Link>
           </li>

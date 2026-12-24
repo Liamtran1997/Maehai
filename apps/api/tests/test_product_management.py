@@ -42,12 +42,12 @@ def test_percent_promotion_shows_sale_price_everywhere(client, staff_client, see
     assert promo(staff_client).status_code == 201
     d = detail(client)
     mid = variant(d, "กลาง")
-    assert (mid["price_satang"], mid["original_price_satang"], mid["promotion_label"]) == (7650, 8500, "ลด 10%")
+    assert (mid["price_satang"], mid["original_price_satang"], mid["discount"]) == (7650, 8500, {"kind": "percent", "value": 10, "max_satang": None})
     assert d["promotion"]["name"] == "ลดรับสงกรานต์"
     card = next(p for p in client.get("/api/catalog/products").json() if p["slug"] == PEPPER)
-    assert (card["price_from_satang"], card["original_price_from_satang"], card["promotion_label"]) == (5400, 6000, "ลด 10%")
+    assert (card["price_from_satang"], card["original_price_from_satang"], card["discount"]["value"]) == (5400, 6000, 10)
     other = next(p for p in client.get("/api/catalog/products").json() if p["slug"] == NAEM)
-    assert other["original_price_from_satang"] is None and other["promotion_label"] is None
+    assert other["original_price_from_satang"] is None and other["discount"] is None
 
 
 def test_order_is_charged_the_sale_price_and_remembers_it(client, staff_client, place):
@@ -75,7 +75,7 @@ def test_overlapping_promotions_do_not_stack_best_one_wins(client, staff_client,
     promo(staff_client, name="ลด 20 บาท", kind="amount", value=2000)
     promo(staff_client, name="ทั้งร้าน 5%", value=5, scope="all", product_ids=[])
     mid = variant(detail(client), "กลาง")       # 85.00: 10% = 8.50, 20 baht = 20.00, 5% = 4.25
-    assert mid["price_satang"] == 6500 and mid["promotion_label"] == "ลด ฿20"
+    assert mid["price_satang"] == 6500 and (mid["discount"]["kind"], mid["discount"]["value"]) == ("amount", 2000)
     big = variant(detail(client), "ใหญ่")       # 150.00: 10% = 15.00 < 20.00
     assert big["price_satang"] == 13000
 
@@ -94,7 +94,7 @@ def test_promotion_window(client, staff_client, seeded, window, applies):
 
 def test_amount_bigger_than_price_is_ignored_and_warned(client, staff_client, seeded):
     r = promo(staff_client, kind="amount", value=7000)          # >= เล็ก 60.00, < กลาง 85.00
-    assert any("เล็ก" in w for w in r.json()["warnings"])
+    assert any(w["code"] == "PRICE_BELOW_DISCOUNT" and w["params"]["size"] == "เล็ก" for w in r.json()["warnings"])
     d = detail(client)
     assert variant(d, "เล็ก")["original_price_satang"] is None
     assert variant(d, "กลาง")["price_satang"] == 1500
@@ -156,7 +156,7 @@ def test_category_crud(staff_client, seeded):
 def test_category_with_products_cannot_be_deleted(staff_client, seeded):
     used = Category.objects.get(slug="naem")
     r = staff_client.delete(f"/api/admin/catalog/categories/{used.id}")
-    assert r.status_code == 409 and "ซ่อน" in r.json()["detail"]
+    assert r.status_code == 409 and r.json()["code"] == "CATEGORY_IN_USE"
 
 
 def test_hidden_category_hides_its_products_and_blocks_orders(client, staff_client, place):
@@ -209,7 +209,7 @@ def test_gallery_is_capped_at_ten(staff_client, seeded):
     for _ in range(10):
         assert staff_client.post(gallery(pid), {"image": img()}).status_code == 200
     r = staff_client.post(gallery(pid), {"image": img()})
-    assert r.status_code == 422 and "10 รูป" in r.json()["detail"]
+    assert r.status_code == 422 and r.json()["code"] == "TOO_MANY_PHOTOS" and r.json()["params"]["max"] == 10
 
 
 def test_reorder_must_list_every_photo_exactly_once(staff_client, seeded):

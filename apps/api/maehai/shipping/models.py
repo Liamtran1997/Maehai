@@ -5,9 +5,9 @@ class ShippingMethod(models.Model):
     """How the customer gets the goods. Fee is free (pickup) or quoted by staff per order."""
 
     class Kind(models.TextChoices):
-        PICKUP = "pickup", "รับที่ร้าน"
-        CARRIER = "carrier", "ฝากขนส่ง (รถ/รถไฟ/เครื่องบิน)"
-        PARCEL = "parcel", "พัสดุส่งถึงที่"
+        PICKUP = "pickup", "Pickup"
+        CARRIER = "carrier", "Carrier (bus, train, plane)"
+        PARCEL = "parcel", "Parcel to the door"
 
     code = models.SlugField(unique=True)
     name = models.CharField(max_length=100)

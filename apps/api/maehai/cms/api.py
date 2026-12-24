@@ -3,8 +3,9 @@ from django.db.models import F
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from ninja import Router, Schema
-from ninja.errors import HttpError
 
+from maehai.core.enums import CampaignStatus
+from maehai.core.errors import ApiError
 from maehai.core.i18n import localized
 from maehai.core.urls import public_file_url
 
@@ -66,10 +67,10 @@ def current_campaign(request, preview: str = ""):
     if preview:
         pk = read_preview_token(preview)
         if pk is None:
-            raise HttpError(404, msg.BAD_PREVIEW_LINK)
+            raise ApiError(404, msg.BAD_PREVIEW_LINK)
         c = Campaign.objects.filter(pk=pk).first()
         if c is None:
-            raise HttpError(404, msg.CAMPAIGN_NOT_FOUND)
+            raise ApiError(404, msg.CAMPAIGN_NOT_FOUND)
         return _public(request, c, preview=True)
     c = services.current()
     return _public(request, c, preview=False) if c else None
@@ -80,6 +81,6 @@ def campaign_go(request, campaign_id: int, lang: str = ""):
     """The hero button. Counts one press for a campaign that is live now, then sends the customer on.
     No cookies and no personal data: only the count goes up. A link cannot send X-Language, so the English shop adds ?lang=en."""
     c = get_object_or_404(Campaign, pk=campaign_id)
-    if services.status(c) == services.LIVE:
+    if services.status(c) == CampaignStatus.LIVE:
         Campaign.objects.filter(pk=c.pk).update(hero_clicks=F("hero_clicks") + 1)
     return HttpResponseRedirect(services.safe_redirect(c.hero_cta_url or "/", english=lang == "en"))

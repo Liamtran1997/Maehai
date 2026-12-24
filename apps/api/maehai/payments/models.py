@@ -17,11 +17,11 @@ def slip_path(instance, filename: str) -> str:
 
 
 class PaymentStatus(models.TextChoices):
-    PENDING = "pending", "รอชำระ"
-    SLIP_SUBMITTED = "slip_submitted", "รอตรวจสลิป"
-    CONFIRMED = "confirmed", "ยืนยันแล้ว"
-    REJECTED = "rejected", "ไม่ผ่าน"
-    EXPIRED = "expired", "หมดอายุ"
+    PENDING = "pending", "Waiting for payment"
+    SLIP_SUBMITTED = "slip_submitted", "Slip to check"
+    CONFIRMED = "confirmed", "Confirmed"
+    REJECTED = "rejected", "Refused"
+    EXPIRED = "expired", "Expired"
 
 
 class Payment(models.Model):
@@ -53,9 +53,9 @@ class Refund(models.Model):
     """The shop's own record that it gave the money back for an order cancelled after payment. No money moves from here."""
 
     class Method(models.TextChoices):
-        TRANSFER = "transfer", "โอนเงิน"
-        CASH = "cash", "เงินสด"
-        OTHER = "other", "อื่นๆ"
+        TRANSFER = "transfer", "Bank transfer"
+        CASH = "cash", "Cash"
+        OTHER = "other", "Other"
 
     payment = models.OneToOneField(Payment, on_delete=models.PROTECT, related_name="refund")
     amount_satang = models.PositiveIntegerField()

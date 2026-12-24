@@ -8,17 +8,17 @@ from django.db.models import Count, Max
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from ninja import Field, File, Router, Schema
-from ninja.errors import HttpError
 from ninja.files import UploadedFile
 
 from maehai.core import messages as common
 from maehai.core.auth import actor_of, requires
 from maehai.core.enums import Audit, Perm, RunState
-from maehai.core.i18n import tr
+from maehai.core.errors import ApiError
 from maehai.core.images import EXTENSION, STILL, check_image
 from maehai.core.models import audit
 from maehai.core.periods import check_percent, check_period, run_state
 from maehai.core.permissions import check
+from maehai.core.schemas import Notice
 
 from . import messages as msg
 from .api import serialize_detail
@@ -41,15 +41,15 @@ def _admin_out(request, p: Product) -> dict:
 
 
 # ---------------------------------------------------------------- products
-def _price_changes(product: Product, data: ProductIn) -> list[str]:
-    """Human-readable list of price changes this edit would make (new sizes count as a change)."""
+def _price_changes(product: Product, data: ProductIn) -> list[dict]:
+    """The price changes this edit would make. A new size counts as one, with no old price."""
     old = {v.sku: v.price_satang for v in ProductVariant.objects.filter(product=product)}
     out = []
     for v in data.variants:
         if v.sku not in old:
-            out.append(f"{v.sku}: เพิ่มขนาด {v.price_satang / 100:g}")
+            out.append({"sku": v.sku, "old_satang": None, "new_satang": v.price_satang})
         elif old[v.sku] != v.price_satang:
-            out.append(f"{v.sku}: {old[v.sku] / 100:g} → {v.price_satang / 100:g}")
+            out.append({"sku": v.sku, "old_satang": old[v.sku], "new_satang": v.price_satang})
     return out
 
 
@@ -62,7 +62,8 @@ def list_products(request):
 def create_product(request, data: ProductIn):
     check(request, Perm.PRICING_MANAGE)        # a new product always sets prices
     p = save_product(data, actor=actor_of(request))
-    audit(request, Audit.PRODUCT_CREATE, p.slug, ", ".join(f"{v.sku}={v.price_satang / 100:g}" for v in data.variants))
+    audit(request, Audit.PRODUCT_CREATE, p.slug,
+          changes=[{"sku": v.sku, "old_satang": None, "new_satang": v.price_satang} for v in data.variants])
     return 201, _admin_out(request, _qs().get(pk=p.pk))
 
 
@@ -74,7 +75,7 @@ def update_product(request, product_id: int, data: ProductIn):
         check(request, Perm.PRICING_MANAGE)    # editing text and images is catalog.edit; touching a price is pricing.manage
     p = save_product(data, product, actor=actor_of(request))
     if changes:
-        audit(request, Audit.PRICE_CHANGE, p.slug, "; ".join(changes))
+        audit(request, Audit.PRICE_CHANGE, p.slug, changes=changes)
     return _admin_out(request, _qs().get(pk=p.pk))
 
 
@@ -108,7 +109,7 @@ MAX_IMAGES = 10
 
 def _check_image(image: UploadedFile) -> str:
     """Refuses anything that is not a real JPG, PNG or WebP within the size limit. Returns the file extension to store."""
-    fmt, _ = check_image(image, max_bytes=settings.IMAGE_MAX_BYTES, too_big=tr(common.IMAGE_TOO_BIG, settings.IMAGE_MAX_MB),
+    fmt, _ = check_image(image, max_bytes=settings.IMAGE_MAX_BYTES, too_big=common.IMAGE_TOO_BIG(max_mb=settings.IMAGE_MAX_MB),
                          allowed=STILL, wrong_type=msg.PHOTO_TYPES)
     return EXTENSION[fmt]
 
@@ -118,7 +119,7 @@ def add_image(request, product_id: int, image: File[UploadedFile]):
     """Adds a photo at the end of the gallery. The first photo is the one customers see in the grid."""
     p = get_object_or_404(Product, pk=product_id)
     if p.images.count() >= MAX_IMAGES:
-        raise HttpError(422, tr(msg.TOO_MANY_PHOTOS, MAX_IMAGES))
+        raise ApiError(422, msg.TOO_MANY_PHOTOS(max=MAX_IMAGES))
     ext = _check_image(image)
     last = p.images.aggregate(m=Max("sort_order"))["m"]
     im = ProductImage(product=p, sort_order=0 if last is None else last + 1)
@@ -147,7 +148,7 @@ def reorder_images(request, product_id: int, data: ImageOrderIn):
     p = get_object_or_404(Product, pk=product_id)
     current = set(p.images.values_list("id", flat=True))
     if len(set(data.ids)) != len(data.ids) or set(data.ids) != current:
-        raise HttpError(422, msg.BAD_PHOTO_ORDER)
+        raise ApiError(422, msg.BAD_PHOTO_ORDER)
     for position, image_id in enumerate(data.ids):
         ProductImage.objects.filter(pk=image_id, product=p).update(sort_order=position)
     return _admin_out(request, _qs().get(pk=p.pk))
@@ -188,7 +189,7 @@ def list_categories(request):
 @router.post("/categories", response={201: AdminCategoryOut}, auth=requires(Perm.CATALOG_EDIT))
 def create_category(request, data: CategoryIn):
     if Category.objects.filter(slug=data.slug).exists():
-        raise HttpError(409, msg.CATEGORY_SLUG_TAKEN)
+        raise ApiError(409, msg.CATEGORY_SLUG_TAKEN)
     return 201, _cat_out(Category.objects.create(**data.dict()))
 
 
@@ -196,7 +197,7 @@ def create_category(request, data: CategoryIn):
 def update_category(request, category_id: int, data: CategoryIn):
     c = get_object_or_404(Category, pk=category_id)
     if Category.objects.filter(slug=data.slug).exclude(pk=c.pk).exists():
-        raise HttpError(409, msg.CATEGORY_SLUG_TAKEN)
+        raise ApiError(409, msg.CATEGORY_SLUG_TAKEN)
     for k, v in data.dict().items():
         setattr(c, k, v)
     c.save()
@@ -207,7 +208,7 @@ def update_category(request, category_id: int, data: CategoryIn):
 def delete_category(request, category_id: int):
     c = get_object_or_404(Category, pk=category_id)
     if c.products.exists():
-        raise HttpError(409, msg.CATEGORY_IN_USE)
+        raise ApiError(409, msg.CATEGORY_IN_USE)
     c.delete()
     return 204, None
 
@@ -232,7 +233,6 @@ class PromotionOut(Schema):
     name_en: str
     kind: str
     value: int
-    label: str
     scope: str
     product_ids: list[int]
     category_ids: list[int]
@@ -240,7 +240,7 @@ class PromotionOut(Schema):
     ends_at: datetime | None
     is_active: bool
     state: str                        # scheduled | running | ended | off
-    warnings: list[str]
+    warnings: list[Notice]
 
 
 def _state(p: Promotion, now) -> RunState:
@@ -256,11 +256,11 @@ def _warnings(p: Promotion) -> list[str]:
         qs = qs.filter(product__in=p.products.all())
     elif p.scope == Promotion.Scope.CATEGORIES:
         qs = qs.filter(product__category__in=p.categories.all())
-    return [tr(msg.PRICE_BELOW_DISCOUNT, v.product.name, v.label) for v in qs[:10]]
+    return [msg.PRICE_BELOW_DISCOUNT(name=v.product.name, size=v.label).as_dict() for v in qs[:10]]
 
 
 def _promo_out(p: Promotion) -> dict:
-    return {"id": p.id, "name": p.name, "name_en": p.name_en, "kind": p.kind, "value": p.value, "label": p.customer_label, "scope": p.scope,
+    return {"id": p.id, "name": p.name, "name_en": p.name_en, "kind": p.kind, "value": p.value, "scope": p.scope,
             "product_ids": [x.id for x in p.products.all()], "category_ids": [x.id for x in p.categories.all()],
             "starts_at": p.starts_at, "ends_at": p.ends_at, "is_active": p.is_active,
             "state": _state(p, timezone.now()), "warnings": _warnings(p)}
@@ -269,18 +269,18 @@ def _promo_out(p: Promotion) -> dict:
 @transaction.atomic
 def _save_promotion(data: PromotionIn, p: Promotion | None, actor: str) -> Promotion:
     if data.kind not in Promotion.Kind.values:
-        raise HttpError(422, common.BAD_DISCOUNT_KIND)
+        raise ApiError(422, common.BAD_DISCOUNT_KIND)
     if data.scope not in Promotion.Scope.values:
-        raise HttpError(422, msg.BAD_SCOPE)
+        raise ApiError(422, msg.BAD_SCOPE)
     if data.kind == Promotion.Kind.PERCENT:
         check_percent(data.value)
     check_period(data.starts_at, data.ends_at)
     products = list(Product.objects.filter(pk__in=data.product_ids))
     categories = list(Category.objects.filter(pk__in=data.category_ids))
     if data.scope == Promotion.Scope.PRODUCTS and not products:
-        raise HttpError(422, msg.CHOOSE_PRODUCTS)
+        raise ApiError(422, msg.CHOOSE_PRODUCTS)
     if data.scope == Promotion.Scope.CATEGORIES and not categories:
-        raise HttpError(422, msg.CHOOSE_CATEGORIES)
+        raise ApiError(422, msg.CHOOSE_CATEGORIES)
 
     fields = data.dict(exclude={"product_ids", "category_ids"})
     if p is None:
@@ -302,14 +302,14 @@ def list_promotions(request):
 @router.post("/promotions", response={201: PromotionOut}, auth=requires(Perm.PRICING_MANAGE))
 def create_promotion(request, data: PromotionIn):
     p = _save_promotion(data, None, actor_of(request))
-    audit(request, Audit.PROMOTION_CREATE, p.name, p.label)
+    audit(request, Audit.PROMOTION_CREATE, p.name, discount=p.discount)
     return 201, _promo_out(p)
 
 
 @router.put("/promotions/{promotion_id}", response=PromotionOut, auth=requires(Perm.PRICING_MANAGE))
 def update_promotion(request, promotion_id: int, data: PromotionIn):
     p = _save_promotion(data, get_object_or_404(Promotion, pk=promotion_id), actor_of(request))
-    audit(request, Audit.PROMOTION_UPDATE, p.name, p.label)
+    audit(request, Audit.PROMOTION_UPDATE, p.name, discount=p.discount)
     return _promo_out(p)
 
 
@@ -331,7 +331,7 @@ def end_promotion(request, promotion_id: int):
 def delete_promotion(request, promotion_id: int):
     p = get_object_or_404(Promotion, pk=promotion_id)
     if p.starts_at <= timezone.now() and p.is_active:
-        raise HttpError(409, msg.PROMOTION_STARTED)
+        raise ApiError(409, msg.PROMOTION_STARTED)
     audit(request, Audit.PROMOTION_DELETE, p.name)
     p.delete()
     return 204, None

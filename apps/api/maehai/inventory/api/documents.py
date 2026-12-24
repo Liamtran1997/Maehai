@@ -1,10 +1,10 @@
 """Warehouse slips: receipts, transfers to branches and returns."""
 from django.shortcuts import get_object_or_404
 from ninja import Router
-from ninja.errors import HttpError
 
 from maehai.core.auth import actor_of, requires
 from maehai.core.enums import Audit, Perm, Role
+from maehai.core.errors import ApiError
 from maehai.core.models import audit
 from maehai.core.permissions import role_of
 
@@ -92,7 +92,7 @@ def receive_transfer(request, number: str, data: ReceiveTransferIn):
     check_other_person(request, doc, data.substitute_reason)
     substitute = role_of(request.user) != Role.BRANCH_MANAGER
     if substitute and not data.substitute_reason.strip():
-        raise HttpError(422, msg.SUBSTITUTE_NEEDS_REASON)
+        raise ApiError(422, msg.SUBSTITUTE_NEEDS_REASON)
     lines = [{"line_id": ln.line_id, "received": str(ln.received), "reason": ln.reason, "note": ln.note} for ln in data.lines]
     doc = documents.receive_transfer(doc, actor=actor_of(request), lines=lines,
                                      substitute_reason=data.substitute_reason if substitute else "")

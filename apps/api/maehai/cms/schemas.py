@@ -49,7 +49,6 @@ class CampaignOut(Schema):
     published_at: datetime | None
     ended_at: datetime | None
     status: str
-    status_label: str
     hero_kind: str
     hero_image_url: str | None
     hero_poster_url: str | None
@@ -82,7 +81,6 @@ class CampaignSummaryItem(Schema):
     id: int
     name: str
     status: str
-    status_label: str
     starts_at: datetime
     ends_at: datetime
     orders: int

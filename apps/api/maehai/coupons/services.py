@@ -4,10 +4,8 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from django.utils import timezone
-from ninja.errors import HttpError
 
-from maehai.core.i18n import tr
-from maehai.core.money import format_thb
+from maehai.core.errors import ApiError, Message
 
 from . import messages as msg
 from .models import CODE_RE, Coupon, CouponRedemption
@@ -15,10 +13,10 @@ from .models import CODE_RE, Coupon, CouponRedemption
 MIN_PAYABLE_SATANG = 100   # goods must still cost at least 1 baht: PromptPay cannot charge 0
 
 
-class CouponError(HttpError):
+class CouponError(ApiError):
     """A coupon problem, safe to show to the customer."""
 
-    def __init__(self, message: str):
+    def __init__(self, message: Message):
         super().__init__(422, message)
 
 
@@ -48,9 +46,6 @@ def normalize(code: str) -> str:
     return (code or "").strip().upper()
 
 
-NOT_FOUND = "ไม่พบโค้ดนี้หรือหมดอายุแล้ว"   # one message for unknown, switched off, not started, ended: no hints for guessers
-
-
 def _active_uses(coupon: Coupon, phone: str | None = None) -> int:
     qs = CouponRedemption.objects.filter(coupon=coupon, released_at__isnull=True)
     return (qs.filter(phone=phone) if phone else qs).count()
@@ -62,11 +57,11 @@ def evaluate(code: str, lines: list[Line], *, phone: str | None = None, at: date
     lock=True takes a row lock on the coupon so two simultaneous orders cannot both take its last use (call inside a transaction)."""
     code = normalize(code)
     if not CODE_RE.match(code):
-        raise CouponError(NOT_FOUND)
+        raise CouponError(msg.COUPON_NOT_FOUND)
     qs = Coupon.objects.select_for_update() if lock else Coupon.objects
     coupon = qs.filter(code=code).first()
     if coupon is None or not coupon.is_live(at or timezone.now()):
-        raise CouponError(NOT_FOUND)
+        raise CouponError(msg.COUPON_NOT_FOUND)   # the same for unknown, switched off, not started and ended: no hints for guessers
 
     if coupon.usage_limit is not None and _active_uses(coupon) >= coupon.usage_limit:
         raise CouponError(msg.USED_UP)
@@ -79,8 +74,7 @@ def evaluate(code: str, lines: list[Line], *, phone: str | None = None, at: date
         raise CouponError(msg.NOT_FOR_DISCOUNTED)
     if eligible < coupon.min_subtotal_satang:
         short = coupon.min_subtotal_satang - eligible
-        raise CouponError(tr(msg.BELOW_MINIMUM,
-                             minimum=format_thb(coupon.min_subtotal_satang), short=format_thb(short)))
+        raise CouponError(msg.BELOW_MINIMUM(minimum_satang=coupon.min_subtotal_satang, short_satang=short))
 
     if coupon.kind == Coupon.Kind.FREE_SHIPPING:
         if not shipping_applies:
