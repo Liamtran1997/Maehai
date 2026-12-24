@@ -1,5 +1,6 @@
 "use client";
 import { QRCodeCanvas, QRCodeSVG } from "qrcode.react";
+import { formatDateTime } from "@maehai/ui";
 import { useEffect, useRef, useState } from "react";
 import { useLang } from "../i18n/context";
 import { ui } from "../i18n/ui";
@@ -20,10 +21,11 @@ function readsBack(canvas: HTMLCanvasElement): boolean {
   return row[0]! >= 225 && dark > 0 && grey * 4 < dark;
 }
 
-/** The picture that is saved: the code with the amount and the order number, so it can be told apart in an album. */
-function card(qr: HTMLCanvasElement, lines: [string, string, string]): string {
+/** The picture that is saved: the code with the amount, the order and how long it is good for. The QR itself cannot expire, and
+ * a customer who finds it in the album weeks later must not pay an account the shop has left. */
+function card(qr: HTMLCanvasElement, lines: [string, string, string, string]): string {
   const c = document.createElement("canvas");
-  c.width = 800; c.height = 1040;
+  c.width = 800; c.height = 1090;
   const g = c.getContext("2d")!;
   const font = getComputedStyle(document.body).fontFamily;
   g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
@@ -32,7 +34,7 @@ function card(qr: HTMLCanvasElement, lines: [string, string, string]): string {
   g.fillStyle = "#231e17"; g.textAlign = "center";
   g.font = `600 40px ${font}`; g.fillText(lines[0], 400, 80);
   g.font = `600 72px ${font}`; g.fillText(lines[1], 400, 920);
-  g.font = `400 34px ${font}`; g.fillText(lines[2], 400, 985);
+  g.font = `400 34px ${font}`; g.fillText(lines[2], 400, 985); g.fillText(lines[3], 400, 1040);
   return c.toDataURL("image/png");
 }
 
@@ -45,8 +47,14 @@ function toFile(dataUrl: string, name: string): File {
 const isIos = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.userAgent.includes("Macintosh") && navigator.maxTouchPoints > 1);
 
 /** The PromptPay code as a real picture: someone paying on the phone they ordered with cannot scan their own screen. */
-export function PayQr({ payload, amount, number }: { payload: string; amount: string; number: string }) {
-  const t = ui(useLang()).pay;
+export function PayQr({ payload, amount, number, holder, until }: {
+  payload: string; amount: string; number: string;
+  /** Whose account it is, as the bank app shows it, so the customer can see the money goes to the shop. */
+  holder: string;
+  until?: string | null;
+}) {
+  const lang = useLang();
+  const t = ui(lang).pay;
   const ref = useRef<HTMLCanvasElement>(null);
   const [src, setSrc] = useState<string | null>(null);
   useEffect(() => {
@@ -58,7 +66,7 @@ export function PayQr({ payload, amount, number }: { payload: string; amount: st
     const qr = ref.current;
     if (!qr) return;
     const name = `${number}-qr.png`;
-    const url = card(qr, [t.cardTitle, amount, number]);
+    const url = card(qr, [holder || t.cardTitle, amount, number, until ? t.cardUntil(formatDateTime(until, lang)) : ""]);
     if (isIos()) {
       const files = [toFile(url, name)];
       if (navigator.canShare?.({ files })) {

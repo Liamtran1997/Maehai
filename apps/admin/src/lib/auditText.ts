@@ -30,6 +30,12 @@ function facts(a: AuditEntry): string[] {
       return d.status ? [t("สถานะก่อนยกเลิก: {0}", label("OrderStatus", d.status))] : [];
     case AuditAction.ORDER_REFUND:
       return d.method ? [money(d.amount_satang), label("RefundMethod", d.method), d.reference].filter(Boolean) : [];
+    case AuditAction.PAYMENT_ACCOUNT_SWITCH:
+      return d.old ? [t("แทน {0}", d.old)] : [];
+    case AuditAction.PAYMENT_CONFIRM:
+      return [money(d.amount_satang), d.account, label("PaymentStatus", d.status), d.reference].filter(Boolean);
+    case AuditAction.PAYMENT_REJECT:
+      return d.account ? [d.account] : [];
     case AuditAction.CAMPAIGN_DUPLICATE:
       return d.from_id ? [t("จากแคมเปญ {0}", d.from_id)] : [];
     case AuditAction.INVENTORY_COUNT_APPROVE:

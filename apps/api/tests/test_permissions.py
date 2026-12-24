@@ -41,12 +41,14 @@ def test_every_admin_endpoint_declares_exactly_one_permission():
 
 def test_role_definitions_are_consistent():
     assert ROLES["owner"]["permissions"] == set(PERMISSIONS)
-    assert ROLES["manager"]["permissions"] == set(PERMISSIONS) - {"staff.manage"}
+    assert ROLES["manager"]["permissions"] == set(PERMISSIONS) - {"staff.manage", "payments.accounts"}
     assert all(r["permissions"] <= set(PERMISSIONS) for r in ROLES.values())
     assert [k for k, r in ROLES.items() if "staff.manage" in r["permissions"]] == ["owner"]
     # nobody except owner and manager can touch money settings
     assert [k for k, r in ROLES.items() if "pricing.manage" in r["permissions"]] == ["owner", "manager"]
     assert [k for k, r in ROLES.items() if "coupons.view" in r["permissions"]] == ["owner", "manager", "sales"]
+    # whoever chooses the bank account receives every sale
+    assert [k for k, r in ROLES.items() if "payments.accounts" in r["permissions"]] == ["owner"]
     # warehouse and content never see payment slips
     assert "payments.review" not in ROLES["warehouse"]["permissions"] | ROLES["content"]["permissions"]
 
@@ -115,7 +117,7 @@ def test_cancelling_a_paid_order_needs_the_stronger_permission(as_role, staff_cl
     def paid_order():
         o = place().json()
         pid = charge(client, o).json()["id"]
-        staff_client.post(f"/api/admin/payments/{pid}/confirm")
+        staff_client.post(f"/api/admin/payments/{pid}/confirm", content_type="application/json")
         return o["number"]
 
     unpaid = place().json()["number"]
@@ -138,7 +140,7 @@ def test_warehouse_can_ship_but_not_cancel_or_quote(as_role, staff_client, place
     assert api(wh, "post", f"/api/admin/orders/{n}/fee", {"fee_satang": 1000}).status_code == 403
     assert api(staff_client, "post", f"/api/admin/orders/{n}/fee", {"fee_satang": 1000}).status_code == 200
     pid = charge(client, o).json()["id"]
-    staff_client.post(f"/api/admin/payments/{pid}/confirm")
+    staff_client.post(f"/api/admin/payments/{pid}/confirm", content_type="application/json")
     assert api(wh, "post", f"/api/admin/orders/{n}/status", {"status": "packing"}).status_code == 200
     assert api(wh, "post", f"/api/admin/orders/{n}/status", {"status": "shipped", "tracking_ref": "T1"}).status_code == 200
 

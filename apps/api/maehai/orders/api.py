@@ -17,7 +17,7 @@ router = Router(tags=["orders"])
 
 
 def _load(number: str) -> Order:
-    return Order.objects.select_related("shipping_method", "fulfillment_branch").prefetch_related("items", "events", "payments__refund").get(number=number)
+    return Order.objects.select_related("shipping_method", "fulfillment_branch").prefetch_related("items", "events", "payments__refunds", "payments__slips", "payments__receiving_account").get(number=number)
 
 
 @router.post("", response={201: OrderOut})

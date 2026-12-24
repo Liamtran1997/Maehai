@@ -138,7 +138,13 @@ def test_charge_and_slip_limits_per_order(client, order_payload, seeded):
 
     o = post(client, "/api/orders", order_payload()).json()
     url = f"/api/payments/{o['number']}/charge?token={o['token']}"
-    assert client.post(url).status_code == 200 and client.post(url).status_code == 200
+    for _ in range(5):                                             # looking at the same QR again is free
+        assert client.post(url).status_code == 200
+    from maehai.payments.models import Payment
+
+    Payment.objects.update(status="expired")
+    assert client.post(url).status_code == 200
+    Payment.objects.update(status="expired")
     assert client.post(url).status_code == 429
     s = f"/api/payments/{o['number']}/slip?token={o['token']}"
     assert client.post(s, {"slip": png()}).status_code == 200

@@ -375,3 +375,9 @@ a { color: var(--leaf); }
   .stock-tiles .mh-tile__value { font-size: 18px; }
   .stock-tiles .small { display: none; }
 }
+
+/* ---------- Bank accounts, and one payment on the order page ---------- */
+.accounts { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+.accounts__on { border: 2px solid var(--leaf); }
+.pay-review { display: flex; flex-direction: column; gap: 14px; }
+.slip-earlier { display: grid; gap: 4px; justify-items: center; opacity: .75; }

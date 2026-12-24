@@ -70,7 +70,7 @@ def test_an_order_with_an_unchecked_slip_cannot_be_cancelled(client, place, staf
     assert r.status_code == 409 and r.json()["code"] == "CHECK_SLIP_BEFORE_CANCEL"
     assert Order.objects.get().status == "waiting_payment" and level("srinarong", PEPPER).reserved == 1
 
-    staff_client.post(f"/api/admin/payments/{pid}/confirm")
+    staff_client.post(f"/api/admin/payments/{pid}/confirm", content_type="application/json")
     r = cancel()
     assert r.status_code == 200 and r.json()["refund_due_satang"] == o["total_satang"]
     assert staff_client.get("/api/admin/reports/todo").json()["slips_to_check"] == 0

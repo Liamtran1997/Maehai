@@ -70,6 +70,25 @@ def customer_slip_rejected(order, reason: str) -> str:
     return f"สลิปของคำสั่งซื้อ {order.number} ไม่ผ่าน{f': {reason}' if reason else ''}\nกรุณาตรวจสอบและแนบใหม่:\n{order_url(order)}"
 
 
+def customer_payment_short(order, received_satang: int, missing_satang: int) -> str:
+    return (f"ร้านได้รับเงิน {format_thb(received_satang)} สำหรับคำสั่งซื้อ {order.number} ยังขาดอีก {format_thb(missing_satang)}\n"
+            f"เปิดลิงก์เพื่อโอนส่วนที่ขาด:\n{order_url(order)}")
+
+
+def customer_qr_replaced(order, urgent: bool) -> str:
+    warning = "อย่าโอนเงินด้วย QR เดิม ร้านหยุดใช้บัญชีนั้นแล้ว" if urgent else "ร้านเปลี่ยนบัญชีรับเงิน QR เดิมใช้ไม่ได้แล้ว"
+    return f"{warning}\nคำสั่งซื้อ {order.number} เปิดลิงก์เพื่อดูวิธีชำระเงินล่าสุด ถ้าโอนไปแล้วให้แนบสลิปที่ลิงก์นี้:\n{order_url(order)}"
+
+
+def staff_account_changed(new, old, actor: str) -> str:
+    was = f"\nบัญชีเดิม {old} ยังต้องดูสลิปต่อ อย่าเพิ่งปิดบัญชีที่ธนาคาร" if old else ""
+    return f"เปลี่ยนบัญชีรับเงินเป็น {new} โดย {actor}{was}\nถ้าไม่ใช่คนในร้านทำ ให้หยุดใช้ทันที: {settings.ADMIN_URL}/payments"
+
+
+def staff_account_blocked(account, actor: str) -> str:
+    return f"หยุดใช้บัญชีรับเงิน {account} โดย {actor}\nลูกค้าจ่าย PromptPay ไม่ได้จนกว่าจะเปิดบัญชีอื่น: {settings.ADMIN_URL}/payments"
+
+
 def customer_shipped(order) -> str:
     ref = f"\nเลขใบฝากส่ง/พัสดุ: {order.tracking_ref}" if order.tracking_ref else ""
     return f"ร้านจัดส่งสินค้าแล้ว\nคำสั่งซื้อ {order.number} ผ่าน {order.shipping_method.name}{ref}\nดูรายละเอียด: {order_url(order)}"

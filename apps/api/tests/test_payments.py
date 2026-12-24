@@ -5,7 +5,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from PIL import Image
 
 from maehai.orders.models import Order
-from maehai.payments.models import Payment
+from maehai.payments.models import Payment, ReceivingAccount
 from maehai.payments.providers import SlipResult
 
 pytestmark = pytest.mark.django_db
@@ -65,8 +65,8 @@ def test_wrong_token_cannot_charge(client, order):
     assert client.post(f"/api/payments/{order['number']}/charge?token=nope").status_code == 404
 
 
-def test_missing_promptpay_config(client, order, settings):
-    settings.PROMPTPAY_ID = ""
+def test_without_an_account_nobody_can_pay(client, order):
+    ReceivingAccount.objects.update(status="blocked")
     assert charge(client, order).status_code == 503
 
 
@@ -78,9 +78,9 @@ def test_slip_then_staff_confirms_order_becomes_paid(client, staff_client, order
     assert Order.objects.get(number=order["number"]).status == "waiting_payment"   # not paid until someone confirms
 
     pid = r.json()["id"]
-    assert client.post(f"/api/admin/payments/{pid}/confirm").status_code == 401     # customers cannot confirm
-    assert staff_client.post(f"/api/admin/payments/{pid}/confirm").json()["status"] == "confirmed"
-    assert staff_client.post(f"/api/admin/payments/{pid}/confirm").status_code == 200  # idempotent
+    assert client.post(f"/api/admin/payments/{pid}/confirm", content_type="application/json").status_code == 401     # customers cannot confirm
+    assert staff_client.post(f"/api/admin/payments/{pid}/confirm", content_type="application/json").json()["status"] == "confirmed"
+    assert staff_client.post(f"/api/admin/payments/{pid}/confirm", content_type="application/json").status_code == 200  # idempotent
     o = Order.objects.get(number=order["number"])
     assert o.status == "paid"
     assert o.events.filter(kind="status", actor="owner").count() == 1
@@ -89,7 +89,7 @@ def test_slip_then_staff_confirms_order_becomes_paid(client, staff_client, order
 def test_paid_order_cannot_be_charged_again(client, staff_client, order):
     charge(client, order)
     pid = upload(client, order).json()["id"]
-    staff_client.post(f"/api/admin/payments/{pid}/confirm")
+    staff_client.post(f"/api/admin/payments/{pid}/confirm", content_type="application/json")
     assert charge(client, order).status_code == 409
 
 
@@ -157,7 +157,7 @@ def test_full_happy_path_to_done(client, staff_client, place):
     order = place(shipping_method="cargo-ubon").json()
     staff_client.post(f"/api/admin/orders/{order['number']}/fee", {"fee_satang": 12000}, content_type=JSON)
     charge(client, order)
-    staff_client.post(f"/api/admin/payments/{upload(client, order).json()['id']}/confirm")
+    staff_client.post(f"/api/admin/payments/{upload(client, order).json()['id']}/confirm", content_type="application/json")
     st = lambda s, **kw: staff_client.post(f"/api/admin/orders/{order['number']}/status", {"status": s, **kw}, content_type=JSON)
     assert st("packing").status_code == 200
     r = st("shipped", tracking_ref="UB-12345")

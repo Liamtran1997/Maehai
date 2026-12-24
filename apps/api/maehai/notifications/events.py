@@ -39,6 +39,22 @@ def slip_rejected(order, reason: str) -> None:
     _customer("slip_rejected", texts.customer_slip_rejected(order, reason), order)
 
 
+def payment_short(order, received_satang: int, missing_satang: int) -> None:
+    _customer("payment_short", texts.customer_payment_short(order, received_satang, missing_satang), order)
+
+
+def qr_replaced(order, *, urgent: bool) -> None:
+    _customer("qr_replaced", texts.customer_qr_replaced(order, urgent), order)
+
+
+def account_changed(new, old, actor: str) -> None:
+    _staff("account_changed", texts.staff_account_changed(new, old, actor), None)
+
+
+def account_blocked(account, actor: str) -> None:
+    _staff("account_blocked", texts.staff_account_blocked(account, actor), None)
+
+
 def shipped(order) -> None:
     _customer("shipped", texts.customer_shipped(order), order)
 

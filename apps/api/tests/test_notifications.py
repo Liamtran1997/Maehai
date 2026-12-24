@@ -153,7 +153,7 @@ def test_full_journey_messages(client, staff_client, place):
     n = o["number"]
     staff_client.post(f"/api/admin/orders/{n}/fee", {"fee_satang": 12000}, content_type=JSON)
     pid = client.post(f"/api/payments/{n}/charge?token={o['token']}").json()["id"]
-    staff_client.post(f"/api/admin/payments/{pid}/confirm")
+    staff_client.post(f"/api/admin/payments/{pid}/confirm", content_type="application/json")
     staff_client.post(f"/api/admin/orders/{n}/status", {"status": "packing"}, content_type=JSON)
     staff_client.post(f"/api/admin/orders/{n}/status", {"status": "shipped", "tracking_ref": "UB-777"}, content_type=JSON)
     assert kinds(audience="customer") == ["fee_quoted", "paid", "shipped"]   # packing is not worth a push

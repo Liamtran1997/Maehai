@@ -28,7 +28,7 @@ def test_payment_slips_are_private_and_never_under_public_media(client, staff_cl
     order = client.post("/api/orders", _order_body(), content_type="application/json").json()
     charge(client, order)
     pid = upload(client, order).json()["id"]
-    name = Payment.objects.get(pk=pid).slip.name
+    name = Payment.objects.get(pk=pid).last_slip.image.name
     assert re.fullmatch(r"slips/\d{4}/\d{2}/[0-9a-f]{32}\.png", name), name
     assert (settings.PRIVATE_MEDIA_ROOT / name).exists()
     assert not (settings.MEDIA_ROOT / name).exists()                       # what Caddy serves

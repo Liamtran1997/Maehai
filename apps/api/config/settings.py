@@ -87,7 +87,9 @@ CORS_ALLOWED_ORIGINS = [o for o in os.environ.get(
 CURRENCY = "THB"
 VAT_ENABLED = os.environ.get("VAT_ENABLED", "0") == "1"
 VAT_RATE_PERCENT = int(os.environ.get("VAT_RATE", "7"))
+# Only the first account, made by the payments migration. After that the owner changes it in the back office.
 PROMPTPAY_ID = os.environ.get("PROMPTPAY_ID", "")
+ACCOUNT_WATCH_DAYS = int(os.environ.get("ACCOUNT_WATCH_DAYS", "7"))   # how long slips for a replaced account are expected
 
 # Cookie auth across the shop/admin origins (admin SPA calls the API with credentials)
 CORS_ALLOW_CREDENTIALS = True
@@ -143,6 +145,8 @@ RATE_LIMITS = {
     "charge_order": (20, 3600),
     "slip_order": (10, 3600),
     "slip_ip": (30, 3600),
+    "account_password_user": (5, 900),
+    "account_switch": (3, 86400),
     "analytics_ip": (120, 60),
     "analytics_visitor": (100, 86400),     # batches per visitor per day
 }

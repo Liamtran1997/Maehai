@@ -69,10 +69,30 @@ class EventOut(Schema):
     data: dict[str, Any]   # the facts: amount_satang, to, branch…
 
 
+class AccountLabelOut(Schema):
+    """Enough to recognise an account, never its whole number."""
+    bank: str
+    last4: str
+    account_name: str
+    status: str
+
+
+class QrOut(Schema):
+    """An earlier QR into another account. A customer who paid it says so when sending the slip."""
+    id: int
+    account: AccountLabelOut
+    created_at: datetime
+
+
 class PaymentOut(Schema):
     id: int
     status: str
     amount_satang: int
+    received_satang: int | None = None
+    account: AccountLabelOut | None = None
+    # staff only
+    slip_used_by: str | None = None        # this very slip already paid for that order
+    earlier_slip_urls: list[str] = []
     expires_at: datetime
     qr_payload: str | None = None
     slip_url: str | None = None
@@ -88,7 +108,19 @@ class RefundOut(Schema):
     recorded_by: str = ""
 
 
+class RefundDueOut(Schema):
+    payment_id: int
+    amount_satang: int
+    reason: str       # RefundReason
+
+
+class ConfirmIn(Schema):
+    received_satang: int | None = Field(default=None, gt=0, le=1_000_000_000)   # None = exactly the amount asked for
+    transaction_ref: str = Field(default="", max_length=60)
+
+
 class RefundIn(Schema):
+    payment_id: int | None = None          # which one, when an order has several
     amount_satang: int = Field(gt=0)
     paid_on: date
     method: Literal["transfer", "cash", "other"]
@@ -140,8 +172,12 @@ class OrderOut(Schema):
     customer_url: str | None = None      # staff only: the page to send to the customer
     needs_terms: bool = False
     held_until: datetime | None = None   # unpaid orders: cancelled after this moment
-    refund: RefundOut | None = None
-    refund_due_satang: int | None = None  # cancelled after paying, and no refund recorded yet
+    refund: RefundOut | None = None       # the latest
+    refunds: list[RefundOut] = []
+    refund_due_satang: int | None = None  # money that has to go back, all together
+    refunds_due: list[RefundDueOut] = []  # staff only
+    other_qrs: list[QrOut] = []
+    other_payments: list[PaymentOut] = [] # staff only: more attempts with a slip or money
 
 
 class LookupIn(Schema):

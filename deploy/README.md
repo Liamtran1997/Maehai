@@ -42,7 +42,7 @@ Sửa `deploy/.env`:
 
 1. `SITE_ADDRESS`, `PUBLIC_HOST`: tên miền, ví dụ `maehai.example.com`. `PUBLIC_ORIGIN`: `https://maehai.example.com`.
 2. `DJANGO_SECRET_KEY` và `POSTGRES_PASSWORD`: mỗi cái chạy `openssl rand -hex 32` một lần rồi dán vào. API **từ chối khởi động** nếu khóa bí mật thiếu hoặc ngắn hơn 32 ký tự.
-3. `PROMPTPAY_ID`: số điện thoại hoặc mã số thuế nhận PromptPay của tiệm. Thiếu thì khách không thanh toán được.
+3. `PROMPTPAY_ID`: số điện thoại hoặc mã số thuế nhận PromptPay của tiệm. Chỉ dùng **lần đầu** để tạo tài khoản nhận tiền; sau đó sửa biến này không có tác dụng, chủ tiệm đổi trong trang quản trị "การรับเงิน". Để trống hoặc sai số thì phải thêm tài khoản ở trang đó, nếu không khách không thanh toán được.
 4. Các biến LINE (xem mục LINE bên dưới). Có thể để trống lúc đầu: tin nhắn sẽ được đánh dấu "bỏ qua" chứ không dồn lại.
 
 Khởi động:

@@ -75,6 +75,11 @@ const th = {
     questions: "มีคำถามเรื่องคำสั่งซื้อ แชทกับร้านทาง LINE @maehai หรือโทร 081-878-5474",
   },
   pay: {
+    moved: "ร้านเปลี่ยนบัญชีรับเงินแล้ว ใช้ QR ด้านล่างนี้เท่านั้น ลบรูป QR เดิมที่บันทึกไว้", holder: "ชื่อบัญชี", cardUntil: (time: string) => `ใช้ได้ถึง ${time}`,
+    whichQr: "โอนด้วย QR ไหน", thisQr: "QR ปัจจุบัน", oldQr: "QR เดิม", whichQrMissing: "เลือกก่อนว่าโอนด้วย QR ไหน",
+    short: (got: string, missing: string) => `ร้านได้รับเงิน ${got} ยังขาดอีก ${missing} โอนส่วนที่ขาดแล้วแนบสลิปใหม่`, shortNoQr: "ทักร้านทาง LINE @maehai เพื่อโอนส่วนที่ขาด",
+    lateTitle: "โอนเงินไปแล้วใช่ไหม แนบสลิปที่นี่", lateTwice: "โอนซ้ำด้วย QR เดิมใช่ไหม แนบสลิปที่นี่", lateBody: "ร้านจะตรวจสลิปแล้วโอนเงินคืนให้",
+    lateReceived: "ได้รับสลิปแล้ว ร้านกำลังตรวจ ถ้าเงินเข้าแล้วจะคืนให้", lateConfirmed: (amount: string) => `ร้านได้รับเงิน ${amount} และจะโอนคืนให้`,
     cardTitle: "ร้านหมูยอแม่ฮาย · PromptPay", saveQr: "บันทึกรูป QR", stepsTitle: "จ่ายด้วยมือถือเครื่องนี้",
     steps: ["กด “บันทึกรูป QR”", "เปิดแอปธนาคาร เลือกสแกน แล้วเลือกรูป QR จากอัลบั้ม", "โอนแล้วกลับมาหน้านี้เพื่อแนบสลิป"], saveHelp: "บันทึกไม่ได้? กดค้างที่รูป QR หรือจับภาพหน้าจอแทน",
     held: (time: string) => `ร้านเก็บสินค้าไว้ให้ถึง ${time} โอนและส่งสลิปก่อนเวลานี้ ถ้า QR หมดอายุก่อน สร้างใหม่ได้`,
@@ -164,6 +169,11 @@ const en: Ui = {
     questions: "Questions about your order? Chat with us on LINE @maehai or call 081-878-5474",
   },
   pay: {
+    moved: "The shop has changed its bank account. Use only the QR below, and delete any earlier QR you saved", holder: "Account name", cardUntil: (time) => `Valid until ${time}`,
+    whichQr: "Which QR did you pay?", thisQr: "The current QR", oldQr: "An earlier QR", whichQrMissing: "Choose which QR you paid first",
+    short: (got, missing) => `We received ${got}. ${missing} is still missing. Pay the rest, then attach the new slip`, shortNoQr: "Message us on LINE @maehai to pay the rest",
+    lateTitle: "Already sent the money? Attach the slip here", lateTwice: "Paid an earlier QR as well? Attach the slip here", lateBody: "The shop checks the slip and sends the money back",
+    lateReceived: "We have your slip and are checking it. If the money has arrived, we will send it back", lateConfirmed: (amount) => `We received ${amount} and will send it back`,
     cardTitle: "Mae Hai Moo Yo · PromptPay", saveQr: "Save QR image", stepsTitle: "Paying on this phone",
     steps: ["Press “Save QR image”", "Open your banking app, choose Scan, then pick the QR from your photos", "After paying, come back here and attach the slip"], saveHelp: "Cannot save it? Press and hold the QR, or take a screenshot",
     held: (time) => `We hold your items until ${time}. Pay and send the slip before then. If the QR expires first, you can create a new one`,

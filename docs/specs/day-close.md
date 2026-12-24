@@ -116,7 +116,7 @@ Nguyên liệu, vật tư không nằm trong chốt ngày và giữ quy tắc đ
 ## 4. Phần B: ghi nhận hoàn tiền
 
 1. Đơn huỷ sau khi trả tiền có ô "บันทึกการคืนเงิน": số tiền, ngày, cách trả, mã giao dịch hoặc ghi chú. Hệ thống **chỉ ghi nhận**, không chuyển tiền.
-2. Cần quyền `orders.cancel_paid` (chủ tiệm, quản lý). Mỗi đơn hoàn một lần; ít hơn số đã trả thì phải ghi lý do; không được nhiều hơn. Ngày hoàn nằm giữa ngày nhận tiền và hôm nay.
+2. Cần quyền `orders.cancel_paid` (chủ tiệm, quản lý). Mỗi khoản nợ hoàn một lần (một đơn có thể có nhiều khoản, xem [payments.md](payments.md), mục 13); ít hơn số đang nợ thì phải ghi lý do; không được nhiều hơn. Ngày hoàn nằm giữa ngày nhận tiền và hôm nay.
 3. Dashboard: "ยกเลิกหลังชำระเงิน: N ออเดอร์, ฿X · **รอคืนเงิน M ออเดอร์, ฿Y**", bấm vào ra danh sách. Đơn chưa hoàn vẫn hiện dù đã ngoài kỳ đang xem.
 4. Ghi vào lịch sử đơn và nhật ký hoạt động. Khách thấy số tiền và ngày hoàn ở trang đơn, không thấy mã giao dịch và ghi chú.
 

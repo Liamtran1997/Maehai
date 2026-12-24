@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 export const KEY = {
   me: "me", todo: "todo", summary: "summary", staff: "staff", roles: "roles", audit: "audit",
   orders: "orders", order: "order", orderOptions: "order-options",
+  paymentAccounts: "payment-accounts",
   products: "admin-products", categories: "admin-categories", priceHistory: "price-history",
   promotions: "promotions", coupons: "coupons", couponUses: "coupon-uses",
   campaigns: "campaigns", campaign: "campaign", campaignSummary: "campaign-summary",

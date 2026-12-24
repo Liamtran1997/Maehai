@@ -6,6 +6,7 @@ import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
 import { KEY } from "../lib/queries";
 import { api, unwrap } from "../lib/api";
 import { useAuth } from "../lib/auth";
+import { showDateTime } from "../lib/datetime";
 import { Account } from "../pages/Account";
 import { confirmLeave } from "../lib/unsaved";
 import { Icon } from "./Icon";
@@ -30,7 +31,7 @@ const GROUPS = [
     { to: "/warehouse", label: t("คลังสินค้า"), icon: "warehouse", perm: Perm.INVENTORY_VIEW, badge: "stock" },
   ] },
   { title: t("หน้าร้าน"), items: [{ to: "/campaigns", label: t("แคมเปญ"), icon: "campaign", perm: Perm.CAMPAIGNS_EDIT }] },
-  { title: t("ผู้ดูแลระบบ"), items: [{ to: "/staff", label: t("พนักงานและสิทธิ์"), icon: "staff", perm: Perm.STAFF_MANAGE }] },
+  { title: t("ผู้ดูแลระบบ"), items: [{ to: "/payments", label: t("การรับเงิน"), icon: "bank", perm: Perm.PAYMENTS_ACCOUNTS }, { to: "/staff", label: t("พนักงานและสิทธิ์"), icon: "staff", perm: Perm.STAFF_MANAGE }] },
 ] as const;
 
 export function Layout() {
@@ -93,6 +94,9 @@ export function Layout() {
         </nav>
         <button type="button" className="menu-scrim" aria-label={t("ปิดเมนู")} tabIndex={-1} onClick={() => setMenuOpen(false)} />
         <main className="main">
+          {can(Perm.PAYMENTS_REVIEW) && todo.data?.account_change && (
+            <div className="notice notice--info" role="note"><p><b>{t("เปลี่ยนบัญชีรับเงินเป็น {0}", todo.data.account_change.account)}</b> {t("โดย {0} เมื่อ {1} ดูที่สลิปว่าเงินเข้าบัญชีไหน", todo.data.account_change.by, showDateTime(todo.data.account_change.at))}</p></div>
+          )}
           <Outlet />
         </main>
       </div>

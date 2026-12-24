@@ -58,6 +58,7 @@ export const Perm = {
   ORDERS_CANCEL: "orders.cancel",
   ORDERS_CANCEL_PAID: "orders.cancel_paid",
   PAYMENTS_REVIEW: "payments.review",
+  PAYMENTS_ACCOUNTS: "payments.accounts",
   CATALOG_VIEW: "catalog.view",
   COUPONS_VIEW: "coupons.view",
   CATALOG_EDIT: "catalog.edit",
@@ -103,6 +104,12 @@ export const AuditAction = {
   ORDER_CANCEL_PAID: "order.cancel_paid",
   ORDER_REFUND: "order.refund",
   PASSWORD_CHANGE: "password.change",
+  PAYMENT_ACCOUNT_ADD: "payment.account_add",
+  PAYMENT_ACCOUNT_BLOCK: "payment.account_block",
+  PAYMENT_ACCOUNT_CLOSE: "payment.account_close",
+  PAYMENT_ACCOUNT_SWITCH: "payment.account_switch",
+  PAYMENT_CONFIRM: "payment.confirm",
+  PAYMENT_REJECT: "payment.reject",
   PRICE_CHANGE: "price.change",
   PRODUCT_CREATE: "product.create",
   PROMOTION_CREATE: "promotion.create",
@@ -139,6 +146,8 @@ export const OrderEventKind = {
   FEE_QUOTED: "fee_quoted",
   SLIP_SUBMITTED: "slip_submitted",
   PAYMENT_REJECTED: "payment_rejected",
+  PAYMENT_SHORT: "payment_short",
+  PAYMENT_SURPLUS: "payment_surplus",
   STATUS: "status",
   BRANCH: "branch",
   REFUNDED: "refunded",
@@ -149,6 +158,8 @@ export const PaymentStatus = {
   PENDING: "pending",
   SLIP_SUBMITTED: "slip_submitted",
   CONFIRMED: "confirmed",
+  SHORT: "short",
+  SURPLUS: "surplus",
   REJECTED: "rejected",
   EXPIRED: "expired",
 } as const;
@@ -160,6 +171,29 @@ export const RefundMethod = {
   OTHER: "other",
 } as const;
 export type RefundMethod = (typeof RefundMethod)[keyof typeof RefundMethod];
+
+export const RefundReason = {
+  CANCELLED: "cancelled",
+  OVERPAID: "overpaid",
+  SURPLUS: "surplus",
+} as const;
+export type RefundReason = (typeof RefundReason)[keyof typeof RefundReason];
+
+export const AccountStatus = {
+  DRAFT: "draft",
+  ACTIVE: "active",
+  RETIRING: "retiring",
+  BLOCKED: "blocked",
+  CLOSED: "closed",
+} as const;
+export type AccountStatus = (typeof AccountStatus)[keyof typeof AccountStatus];
+
+export const PromptPayIdType = {
+  TAX_ID: "tax_id",
+  NATIONAL_ID: "national_id",
+  PHONE: "phone",
+} as const;
+export type PromptPayIdType = (typeof PromptPayIdType)[keyof typeof PromptPayIdType];
 
 export const ShippingKind = {
   PICKUP: "pickup",
@@ -457,12 +491,20 @@ export type MessageCode =
   | "SLIP_TYPES"
   | "SLIP_TOO_BIG"
   | "PAYMENT_CLOSED"
+  | "SLIP_ALREADY_USED"
+  | "ACCOUNT_IS_BLOCKED"
+  | "BAD_PROMPTPAY_ID"
+  | "ACCOUNT_EXISTS"
+  | "ACCOUNT_NAME_NOT_CHECKED"
+  | "ACCOUNT_CANNOT_BE_USED"
+  | "ACCOUNT_ALREADY_ACTIVE"
+  | "ACCOUNT_IN_USE"
+  | "ACCOUNT_HAS_SLIPS"
+  | "ACCOUNT_STILL_WATCHED"
+  | "WRONG_PASSWORD"
   | "NO_SLIP"
-  | "ORDER_NOT_WAITING"
-  | "AMOUNT_MISMATCH"
   | "NOT_WAITING_FOR_REVIEW"
   | "NOTHING_TO_REFUND"
-  | "ALREADY_REFUNDED"
   | "REFUND_TOO_MUCH"
   | "PARTIAL_REFUND_NEEDS_REASON"
   | "BAD_REFUND_DATE"

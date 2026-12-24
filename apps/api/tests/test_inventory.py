@@ -84,7 +84,7 @@ def paid_packing(client, staff, number):
 
     o = Order.objects.get(number=number)
     pid = charge(client, {"number": number, "token": o.public_token}).json()["id"]
-    staff.post(f"/api/admin/payments/{pid}/confirm")
+    staff.post(f"/api/admin/payments/{pid}/confirm", content_type="application/json")
     assert api_post(staff, f"/api/admin/orders/{number}/status", {"status": "packing"}).status_code == 200
 
 

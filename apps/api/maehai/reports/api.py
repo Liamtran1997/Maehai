@@ -34,6 +34,12 @@ class ShipRevenue(Schema):
     revenue_satang: int
 
 
+class AccountChange(Schema):
+    account: str
+    at: datetime
+    by: str
+
+
 class Todo(Schema):
     slips_to_check: int
     pending_quote: int
@@ -41,6 +47,7 @@ class Todo(Schema):
     to_pack: int
     low_stock: int = 0
     slips_to_receive: int = 0
+    account_change: AccountChange | None = None   # for a day after the bank account was replaced
 
 
 class CancelledPaid(Schema):

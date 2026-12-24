@@ -39,6 +39,8 @@ class OrderEventKind(StrEnum):
     FEE_QUOTED = "fee_quoted"
     SLIP_SUBMITTED = "slip_submitted"
     PAYMENT_REJECTED = "payment_rejected"
+    PAYMENT_SHORT = "payment_short"
+    PAYMENT_SURPLUS = "payment_surplus"
     STATUS = "status"
     BRANCH = "branch"
     REFUNDED = "refunded"

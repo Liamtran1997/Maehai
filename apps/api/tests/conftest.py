@@ -2,6 +2,7 @@ import pytest
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import Client
+from django.utils import timezone
 
 from maehai.shipping.schedule import earliest_fulfillment_date
 
@@ -14,7 +15,6 @@ def _isolate(settings, tmp_path):
     settings.RATE_LIMIT_ENABLED = False   # most tests place many orders from one address; rate limit tests switch it on
     settings.MEDIA_ROOT = tmp_path
     settings.PRIVATE_MEDIA_ROOT = tmp_path / "private"
-    settings.PROMPTPAY_ID = "0812345678"
     settings.NON_WORKING_DATES = []
 
 
@@ -23,6 +23,17 @@ def seeded(db):
     call_command("seed_catalog")
     call_command("seed_shipping")
     call_command("seed_inventory")
+    receiving_account()
+
+
+def receiving_account(number="0812345678", bank="SCB", status="active"):
+    """The account customers pay into. An active one replaces what the migration made from this computer's own settings."""
+    from maehai.payments.models import ReceivingAccount
+
+    if status == "active":
+        ReceivingAccount.objects.all().delete()
+    return ReceivingAccount.objects.create(id_type="phone", promptpay_id=number, bank=bank, account_name="Mae Hai", status=status,
+                                           name_checked_at=timezone.now(), activated_at=timezone.now() if status == "active" else None)
 
 
 def make_staff(username="owner", role="owner", password="pw-test-123", must_change=False):

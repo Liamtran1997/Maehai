@@ -25,6 +25,7 @@ Mọi nhân viên đăng nhập được đều làm được mọi thứ: sửa
 | `orders.cancel` | Hủy đơn **chưa** thanh toán. Khách đã gửi slip thì phải kiểm slip trước |
 | `orders.cancel_paid` | Hủy đơn **đã** thanh toán (tiệm phải tự hoàn tiền) |
 | `payments.review` | Xem slip, xác nhận hoặc từ chối thanh toán |
+| `payments.accounts` | Chọn tài khoản nhận tiền của khách ([payments.md](payments.md)). **Chỉ chủ tiệm:** ai đổi được là nhận được toàn bộ tiền bán hàng |
 | `catalog.view` | Xem sản phẩm, danh mục, khuyến mãi |
 | `catalog.edit` | Thêm, sửa sản phẩm, ảnh, danh mục (không gồm giá) |
 | `pricing.manage` | Sửa giá, tạo khuyến mãi và mã giảm giá |
@@ -50,6 +51,7 @@ Mọi nhân viên đăng nhập được đều làm được mọi thứ: sửa
 | orders.cancel | ✓ | ✓ | ✓ | | |
 | orders.cancel_paid | ✓ | ✓ | | | |
 | payments.review | ✓ | ✓ | ✓ | | |
+| payments.accounts | ✓ | | | | |
 | catalog.view | ✓ | ✓ | ✓ | ✓ | ✓ |
 | catalog.edit | ✓ | ✓ | | | ✓ |
 | pricing.manage | ✓ | ✓ | | | |

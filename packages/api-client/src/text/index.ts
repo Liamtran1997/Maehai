@@ -52,6 +52,8 @@ export function orderEventText(e: OrderEvent, lang: Lang): string {
     case OrderEventKind.REFUNDED: if (amount) return `${th ? "คืนเงินแล้ว" : "Refunded"} ${amount}`; break;
     case OrderEventKind.BRANCH: if (d.name) return `${th ? "จัดจากสาขา" : "Prepared at"} ${String(d.name)}`; break;
     case OrderEventKind.PAYMENT_REJECTED: return `${th ? "สลิปไม่ผ่าน" : "Slip refused"}${e.detail ? `: ${e.detail}` : ""}`;
+    case OrderEventKind.PAYMENT_SHORT: return th ? `ได้รับเงิน ${amount} ยังขาด ${money(Number(d.missing_satang))}` : `${amount} received, ${money(Number(d.missing_satang))} missing`;
+    case OrderEventKind.PAYMENT_SURPLUS: return th ? `ได้รับเงิน ${amount} ที่ต้องคืนลูกค้า` : `${amount} received that has to be sent back`;
     case OrderEventKind.STATUS: if (typeof d.to === "string") {
       const why = d.reason === "unpaid" ? timedOut(Number(d.minutes), lang) : e.detail;
       return `${label("OrderStatus", d.to, lang)}${why ? `: ${why}` : ""}`;

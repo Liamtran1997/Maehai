@@ -962,8 +962,158 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Upload Slip */
+        /**
+         * Upload Slip
+         * @description payment_id: the QR the customer paid. The one on their screen may have run out or been replaced since, and the money
+         *     is where that QR pointed. Without it (an old page) the slip goes to the newest attempt.
+         */
         post: operations["maehai_payments_api_upload_slip"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/payment-accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Accounts */
+        get: operations["maehai_payments_admin_api_list_accounts"];
+        put?: never;
+        /** Add Account */
+        post: operations["maehai_payments_admin_api_add_account"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/payment-accounts/{account_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Account */
+        delete: operations["maehai_payments_admin_api_delete_account"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/payment-accounts/{account_id}/describe": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Describe */
+        post: operations["maehai_payments_admin_api_describe"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/payment-accounts/{account_id}/test-qr": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Test Qr
+         * @description One baht into this account, to see the name in a bank app before customers do.
+         */
+        get: operations["maehai_payments_admin_api_test_qr"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/payment-accounts/{account_id}/name-checked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Name Checked */
+        post: operations["maehai_payments_admin_api_name_checked"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/payment-accounts/{account_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Activate
+         * @description Asks for the password again: a computer left open must not be enough to redirect the shop's money.
+         */
+        post: operations["maehai_payments_admin_api_activate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/payment-accounts/{account_id}/block": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Block
+         * @description No password and no limit: in an emergency every second counts, and stopping cannot send money anywhere.
+         */
+        post: operations["maehai_payments_admin_api_block"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/payment-accounts/{account_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close */
+        post: operations["maehai_payments_admin_api_close"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1766,6 +1916,23 @@ export interface paths {
          * @description Payment slips are private. They are stored outside the public /media paths and only served here to logged-in staff.
          */
         get: operations["maehai_orders_admin_api_download_slip"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/payment-slips/{slip_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Download Earlier Slip */
+        get: operations["maehai_orders_admin_api_download_earlier_slip"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2939,6 +3106,20 @@ export interface components {
              */
             shipping_method: string;
         };
+        /**
+         * AccountLabelOut
+         * @description Enough to recognise an account, never its whole number.
+         */
+        AccountLabelOut: {
+            /** Bank */
+            bank: string;
+            /** Last4 */
+            last4: string;
+            /** Account Name */
+            account_name: string;
+            /** Status */
+            status: string;
+        };
         /** BranchOut */
         BranchOut: {
             /** Code */
@@ -3082,8 +3263,28 @@ export interface components {
             /** Held Until */
             held_until?: string | null;
             refund?: components["schemas"]["RefundOut"] | null;
+            /**
+             * Refunds
+             * @default []
+             */
+            refunds: components["schemas"]["RefundOut"][];
             /** Refund Due Satang */
             refund_due_satang?: number | null;
+            /**
+             * Refunds Due
+             * @default []
+             */
+            refunds_due: components["schemas"]["RefundDueOut"][];
+            /**
+             * Other Qrs
+             * @default []
+             */
+            other_qrs: components["schemas"]["QrOut"][];
+            /**
+             * Other Payments
+             * @default []
+             */
+            other_payments: components["schemas"]["PaymentOut"][];
         };
         /** PaymentOut */
         PaymentOut: {
@@ -3093,6 +3294,16 @@ export interface components {
             status: string;
             /** Amount Satang */
             amount_satang: number;
+            /** Received Satang */
+            received_satang?: number | null;
+            account?: components["schemas"]["AccountLabelOut"] | null;
+            /** Slip Used By */
+            slip_used_by?: string | null;
+            /**
+             * Earlier Slip Urls
+             * @default []
+             */
+            earlier_slip_urls: string[];
             /**
              * Expires At
              * Format: date-time
@@ -3107,6 +3318,29 @@ export interface components {
              * @default
              */
             reject_reason: string;
+        };
+        /**
+         * QrOut
+         * @description An earlier QR into another account. A customer who paid it says so when sending the slip.
+         */
+        QrOut: {
+            /** Id */
+            id: number;
+            account: components["schemas"]["AccountLabelOut"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** RefundDueOut */
+        RefundDueOut: {
+            /** Payment Id */
+            payment_id: number;
+            /** Amount Satang */
+            amount_satang: number;
+            /** Reason */
+            reason: string;
         };
         /** RefundOut */
         RefundOut: {
@@ -3241,6 +3475,74 @@ export interface components {
             number: string;
             /** Phone */
             phone: string;
+        };
+        /** AccountOut */
+        AccountOut: {
+            /** Id */
+            id: number;
+            /** Id Type */
+            id_type: string;
+            /** Promptpay Id */
+            promptpay_id: string;
+            /** Bank */
+            bank: string;
+            /** Account Name */
+            account_name: string;
+            /** Status */
+            status: string;
+            /** Name Checked At */
+            name_checked_at: string | null;
+            /** Activated At */
+            activated_at: string | null;
+            /** Activated By */
+            activated_by: string;
+            /** Retired At */
+            retired_at: string | null;
+            /** Close From */
+            close_from: string | null;
+            /** Slips Waiting */
+            slips_waiting: number;
+        };
+        /** AccountIn */
+        AccountIn: {
+            id_type: components["schemas"]["PromptPayIdType"];
+            /** Promptpay Id */
+            promptpay_id: string;
+            /** Bank */
+            bank: string;
+            /** Account Name */
+            account_name: string;
+        };
+        /**
+         * PromptPayIdType
+         * @enum {string}
+         */
+        PromptPayIdType: "tax_id" | "national_id" | "phone";
+        /** DescribeIn */
+        DescribeIn: {
+            /** Bank */
+            bank: string;
+            /** Account Name */
+            account_name: string;
+        };
+        /** TestQrOut */
+        TestQrOut: {
+            /** Amount Satang */
+            amount_satang: number;
+            /** Qr Payload */
+            qr_payload: string;
+        };
+        /** SwitchIn */
+        SwitchIn: {
+            /** Password */
+            password: string;
+            /** Reason */
+            reason: string;
+        };
+        /** ReasonIn */
+        ReasonIn: {
+            /** Reason */
+            reason: string;
         };
         /** StockBranchOut */
         StockBranchOut: {
@@ -3881,11 +4183,6 @@ export interface components {
             /** Lines */
             lines: components["schemas"]["CountEntryIn"][];
         };
-        /** ReasonIn */
-        ReasonIn: {
-            /** Reason */
-            reason: string;
-        };
         /** DayCloseIn */
         DayCloseIn: {
             /** Branch */
@@ -4081,6 +4378,8 @@ export interface components {
         };
         /** RefundIn */
         RefundIn: {
+            /** Payment Id */
+            payment_id?: number | null;
             /** Amount Satang */
             amount_satang: number;
             /**
@@ -4119,6 +4418,16 @@ export interface components {
              */
             tracking_ref: string;
         };
+        /** ConfirmIn */
+        ConfirmIn: {
+            /** Received Satang */
+            received_satang?: number | null;
+            /**
+             * Transaction Ref
+             * @default
+             */
+            transaction_ref: string;
+        };
         /** RejectIn */
         RejectIn: {
             /** Reason */
@@ -4136,6 +4445,18 @@ export interface components {
              * @default 7
              */
             days: number;
+        };
+        /** AccountChange */
+        AccountChange: {
+            /** Account */
+            account: string;
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** By */
+            by: string;
         };
         /** CancelledPaid */
         CancelledPaid: {
@@ -4208,6 +4529,7 @@ export interface components {
              * @default 0
              */
             slips_to_receive: number;
+            account_change?: components["schemas"]["AccountChange"] | null;
         };
         /** TopProduct */
         TopProduct: {
@@ -5797,6 +6119,8 @@ export interface operations {
                      * Format: binary
                      */
                     slip: string;
+                    /** Payment Id */
+                    payment_id?: number | null;
                 };
             };
         };
@@ -5808,6 +6132,214 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaymentOut"];
+                };
+            };
+        };
+    };
+    maehai_payments_admin_api_list_accounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountOut"][];
+                };
+            };
+        };
+    };
+    maehai_payments_admin_api_add_account: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AccountIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountOut"];
+                };
+            };
+        };
+    };
+    maehai_payments_admin_api_delete_account: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    maehai_payments_admin_api_describe: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DescribeIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountOut"];
+                };
+            };
+        };
+    };
+    maehai_payments_admin_api_test_qr: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TestQrOut"];
+                };
+            };
+        };
+    };
+    maehai_payments_admin_api_name_checked: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountOut"];
+                };
+            };
+        };
+    };
+    maehai_payments_admin_api_activate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SwitchIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountOut"];
+                };
+            };
+        };
+    };
+    maehai_payments_admin_api_block: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountOut"];
+                };
+            };
+        };
+    };
+    maehai_payments_admin_api_close: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccountOut"];
                 };
             };
         };
@@ -6866,7 +7398,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmIn"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -6937,6 +7473,26 @@ export interface operations {
             header?: never;
             path: {
                 payment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    maehai_orders_admin_api_download_earlier_slip: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slip_id: number;
             };
             cookie?: never;
         };

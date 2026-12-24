@@ -1,4 +1,4 @@
-import { DocKind, DocStatus, OrderChannel, RefundMethod, SourceKind, WasteKind, type LabelledEnum } from "@maehai/api-client";
+import { DocKind, DocStatus, OrderChannel, PromptPayIdType, RefundMethod, SourceKind, WasteKind, type LabelledEnum } from "@maehai/api-client";
 import { label, t } from "../i18n";
 
 /** Choices that appear in more than one place, or that mirror an enum of the API. Shown with <Options>. */
@@ -6,6 +6,8 @@ export type Option = { v: string; l: string };
 const choices = (name: LabelledEnum, values: Record<string, string>): Option[] => Object.values(values).map((v) => ({ v, l: label(name, v) }));
 
 export const WASTE_KINDS = choices("WasteKind", WasteKind);
+
+export const PROMPTPAY_ID_TYPES = choices("PromptPayIdType", PromptPayIdType);
 
 export const DOC_KINDS: Option[] = [
   { v: DocKind.RECEIPT, l: t("ใบรับสินค้า (IN)") },

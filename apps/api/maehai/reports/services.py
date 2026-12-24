@@ -15,6 +15,7 @@ from maehai.coupons.models import Coupon, CouponRedemption
 from maehai.inventory.models import Document
 from maehai.inventory.services import low_stock_count
 from maehai.orders.models import MONEY_IN_STATUSES, Order, OrderItem, OrderStatus
+from maehai.payments.accounts import changed_lately
 from maehai.payments.models import Payment, PaymentStatus
 from maehai.payments.services import awaiting_refund, awaiting_review
 
@@ -39,7 +40,7 @@ def _paid(start: datetime, end: datetime):
 def _cancelled_paid(start: datetime, end: datetime) -> dict:
     """Money that came in for orders cancelled later. It is on the bank statement and has to be sent back by hand."""
     gone = _received(start, end).filter(order__status=OrderStatus.CANCELLED).aggregate(n=Count("id"), s=Sum("amount_satang"))
-    waiting = awaiting_refund().aggregate(n=Count("id"), s=Sum("amount_satang"))       # not only this window: old debts must not drop out of sight
+    waiting = awaiting_refund().aggregate(n=Count("order_id", distinct=True), s=Sum("due_satang"))       # not only this window: old debts must not drop out of sight
     return {"orders": gone["n"], "amount_satang": gone["s"] or 0, "waiting_orders": waiting["n"], "waiting_satang": waiting["s"] or 0}
 
 
@@ -96,6 +97,7 @@ def todo(branch_ids: set[int] | None = None) -> dict:
         "to_pack": by_status.get(OrderStatus.PAID, 0),
         "low_stock": low_stock_count(branch_ids),
         "slips_to_receive": arriving.count(),
+        "account_change": {"account": str(changed), "at": changed.activated_at, "by": changed.activated_by} if (changed := changed_lately()) else None,
     }
 
 

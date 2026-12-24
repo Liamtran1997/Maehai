@@ -21,6 +21,7 @@ PERMISSIONS: dict[str, str] = {
     Perm.ORDERS_CANCEL: "Cancel unpaid orders",
     Perm.ORDERS_CANCEL_PAID: "Cancel orders that were paid (the money must be sent back by hand) and record refunds",
     Perm.PAYMENTS_REVIEW: "See transfer slips, confirm or reject payments",
+    Perm.PAYMENTS_ACCOUNTS: "Choose the bank account that receives customers' money",
     Perm.CATALOG_VIEW: "See products, categories and promotions",
     Perm.COUPONS_VIEW: "See discount codes and their use (codes are money, so this is separate from seeing products)",
     Perm.CATALOG_EDIT: "Add and edit products, photos and categories",
@@ -48,8 +49,8 @@ ROLES: dict[str, dict] = {
     },
     Role.MANAGER: {
         "label": Role.MANAGER.label,
-        "description": "Can do everything except manage staff",
-        "permissions": set(PERMISSIONS) - {Perm.STAFF_MANAGE},
+        "description": "Can do everything except manage staff and choose the bank account",
+        "permissions": set(PERMISSIONS) - {Perm.STAFF_MANAGE, Perm.PAYMENTS_ACCOUNTS},
     },
     Role.SALES: {
         "label": Role.SALES.label,

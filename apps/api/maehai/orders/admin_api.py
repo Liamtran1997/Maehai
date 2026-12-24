@@ -1,6 +1,6 @@
 """Staff-only order management for the back office."""
 from django.db import transaction
-from django.db.models import Exists, OuterRef, Q
+from django.db.models import Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 from ninja import Router
@@ -16,7 +16,7 @@ from maehai.core.permissions import check, has
 from maehai.inventory import services as stock
 from maehai.inventory.models import Branch
 from maehai.payments import services as payment_services
-from maehai.payments.models import Payment
+from maehai.payments.models import Payment, PaymentSlip, PaymentStatus
 from maehai.shipping.schedule import earliest_fulfillment_date
 
 from . import messages as msg
@@ -25,6 +25,7 @@ from .access import staff_methods, staff_orders
 from .models import Order, OrderEventKind, OrderStatus
 from .schemas import (
     BranchIn,
+    ConfirmIn,
     FeeIn,
     OrderOptionsOut,
     OrderOut,
@@ -41,12 +42,12 @@ router = Router(tags=["admin-orders"])
 
 
 def _qs(request):
-    return staff_orders(request).select_related("shipping_method", "fulfillment_branch").prefetch_related("items", "events", "payments__refund")
+    return staff_orders(request).select_related("shipping_method", "fulfillment_branch").prefetch_related("items", "events", "payments__refunds", "payments__slips", "payments__receiving_account")
 
 
 def _fresh(order: Order) -> Order:
     """The order just changed, as it is now. Not limited to the person's branches: they may have moved it to another one."""
-    return Order.objects.select_related("shipping_method", "fulfillment_branch").prefetch_related("items", "events", "payments__refund").get(pk=order.pk)
+    return Order.objects.select_related("shipping_method", "fulfillment_branch").prefetch_related("items", "events", "payments__refunds", "payments__slips", "payments__receiving_account").get(pk=order.pk)
 
 
 def _payment(request, payment_id: int) -> Payment:
@@ -59,7 +60,7 @@ def list_orders(request, status: str | None = None, q: str | None = None, channe
                 slip: bool | None = None):
     """slip: true = only orders with a slip to check, false = only the others."""
     qs = staff_orders(request).select_related("shipping_method") \
-        .annotate(slip_to_check=Exists(payment_services.awaiting_review().filter(order=OuterRef("pk"))))
+        .annotate(slip_to_check=payment_services.with_waiting_slip())
     if slip is not None:
         qs = qs.filter(slip_to_check=slip)
     if status:
@@ -115,7 +116,8 @@ def record_refund(request, number: str, data: RefundIn):
     """Write down that the customer got their money back. Nothing is transferred from here."""
     order = get_object_or_404(staff_orders(request), number=number)
     refund = payment_services.record_refund(order, amount_satang=data.amount_satang, paid_on=data.paid_on, method=data.method,
-                                            reference=data.reference, note=data.note, actor=actor_of(request))
+                                            reference=data.reference, note=data.note, actor=actor_of(request),
+                                            payment_id=data.payment_id)
     audit(request, Audit.ORDER_REFUND, order.number, refund.note, amount_satang=refund.amount_satang, method=refund.method,
           reference=refund.reference)
     return order_out(request, _fresh(order), staff=True, can_see_slips=has(request.user, Perm.PAYMENTS_REVIEW))
@@ -137,7 +139,7 @@ def set_status(request, number: str, data: StatusIn):
     order = get_object_or_404(staff_orders(request), number=number)
     if data.status == OrderStatus.CANCELLED:
         # Cancelling after payment means the shop owes money back, so it needs the stronger permission.
-        paid = order.status in (OrderStatus.PAID, OrderStatus.PACKING)
+        paid = order.status in (OrderStatus.PAID, OrderStatus.PACKING) or order.payments.filter(status=PaymentStatus.SHORT).exists()
         check(request, Perm.ORDERS_CANCEL_PAID if paid else Perm.ORDERS_CANCEL)
         if paid:
             audit(request, Audit.ORDER_CANCEL_PAID, order.number, status=order.status)
@@ -148,14 +150,20 @@ def set_status(request, number: str, data: StatusIn):
 
 
 @router.post("/payments/{payment_id}/confirm", response=PaymentOut, auth=requires(Perm.PAYMENTS_REVIEW))
-def confirm_payment(request, payment_id: int):
-    p = payment_services.confirm(_payment(request, payment_id), actor=actor_of(request))
+def confirm_payment(request, payment_id: int, data: ConfirmIn):
+    before = _payment(request, payment_id).status
+    p = payment_services.confirm(_payment(request, payment_id), actor=actor_of(request), received_satang=data.received_satang,
+                                 transaction_ref=data.transaction_ref, blocked_ok=has(request.user, Perm.PAYMENTS_ACCOUNTS))
+    if p.status != before:
+        audit(request, Audit.PAYMENT_CONFIRM, p.order.number, amount_satang=p.received_satang, account=str(p.receiving_account or ""),
+              status=p.status, reference=data.transaction_ref)
     return payment_out(request, p, include_qr=False, staff=True)
 
 
 @router.post("/payments/{payment_id}/reject", response=PaymentOut, auth=requires(Perm.PAYMENTS_REVIEW))
 def reject_payment(request, payment_id: int, data: RejectIn):
     p = payment_services.reject(_payment(request, payment_id), actor=actor_of(request), reason=data.reason)
+    audit(request, Audit.PAYMENT_REJECT, p.order.number, data.reason, account=str(p.receiving_account or ""))
     return payment_out(request, p, include_qr=False, staff=True)
 
 
@@ -176,10 +184,20 @@ def set_branch(request, number: str, data: BranchIn):
 @router.get("/payments/{payment_id}/slip", auth=requires(Perm.PAYMENTS_REVIEW))
 def download_slip(request, payment_id: int):
     """Payment slips are private. They are stored outside the public /media paths and only served here to logged-in staff."""
-    p = _payment(request, payment_id)
-    if not p.slip:
+    slip = _payment(request, payment_id).last_slip
+    if slip is None:
         raise Http404
-    resp = FileResponse(p.slip.open("rb"))
+    return _picture(slip)
+
+
+@router.get("/payment-slips/{slip_id}", auth=requires(Perm.PAYMENTS_REVIEW))
+def download_earlier_slip(request, slip_id: int):
+    slip = get_object_or_404(PaymentSlip.objects.exclude(image=""), pk=slip_id, payment__order__in=staff_orders(request))
+    return _picture(slip)
+
+
+def _picture(slip: PaymentSlip) -> FileResponse:
+    resp = FileResponse(slip.image.open("rb"))
     resp["Cache-Control"] = "private, no-store"
     resp["X-Content-Type-Options"] = "nosniff"
     return resp

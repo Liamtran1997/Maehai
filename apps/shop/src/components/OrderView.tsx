@@ -1,5 +1,5 @@
 "use client";
-import { OrderEventKind, OrderStatus, PaymentStatus, label, orderEventText } from "@maehai/api-client";
+import { AccountStatus, OrderEventKind, OrderStatus, PaymentStatus, label, orderEventText } from "@maehai/api-client";
 import { ORDER_PILL, StatusPill, formatClock, formatDate, formatDateTime, formatTHB } from "@maehai/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { to } from "../i18n";
@@ -70,6 +70,7 @@ export function OrderView({ number, token }: { number: string; token: string }) 
       {order.status === OrderStatus.CANCELLED && (order.refund
         ? <div className="notice notice--ok"><p>{t.refunded(formatTHB(order.refund.amount_satang), formatDate(order.refund.paid_on, lang))}</p></div>
         : <div className="notice notice--warn"><p>{t.cancelled}</p></div>)}
+      {order.status !== OrderStatus.WAITING_PAYMENT && <LateSlip order={order} onChange={load} />}
       {order.status !== OrderStatus.DONE && order.status !== OrderStatus.CANCELLED && (order.line_linked ? (
         <div className="notice notice--ok"><p>{t.lineOn}</p></div>
       ) : order.line_link_url && (
@@ -148,40 +149,34 @@ function PayPanel({ order, onChange }: { order: Order; onChange: () => void | Pr
   const [payment, setPayment] = useState<Payment | null>(order.payment ?? null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
   const qrLeft = useCountdown(payment?.status === PaymentStatus.PENDING ? payment.expires_at : null);
   const holdLeft = useCountdown(order.held_until);
   const over = holdLeft === 0;                         // the order is about to be cancelled: no more QR for it
   const left = qrLeft === null ? null : Math.min(qrLeft, holdLeft ?? qrLeft);
 
   // The shop can refuse a slip or change the total while this page is open.
-  useEffect(() => { if (order.payment) setPayment(order.payment); }, [order.payment?.id, order.payment?.status]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (order.payment) setPayment(order.payment); }, [order.payment?.id, order.payment?.status, order.payment?.qr_payload]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const charge = useCallback(async () => {
     setBusy(true); setError(null);
     const res = await api.POST("/api/payments/{number}/charge", { params: { path: { number: order.number }, query: { token: order.token } } }).catch(() => null);
     setBusy(false);
     if (res?.data) setPayment(res.data); else setError(res ? errorText(res.error) : u.netError);
-  }, [order.number, order.token]);
+  }, [order.number, order.token]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { if (!payment || (payment.status === PaymentStatus.PENDING && !payment.qr_payload)) void charge(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const expired = payment?.status === PaymentStatus.EXPIRED || (payment?.status === PaymentStatus.PENDING && left === 0);
   const needsNew = expired || payment?.status === PaymentStatus.REJECTED;
-
-  async function sendSlip() {
-    const file = fileRef.current?.files?.[0];
-    if (!file) return setError(t.choose);
-    setBusy(true); setError(null);
-    const fd = new FormData();
-    fd.append("slip", file);
-    try {
-      const r = await fetch(`${API_URL}/api/payments/${order.number}/slip?token=${encodeURIComponent(order.token)}`, { method: "POST", body: fd, headers: LANG_HEADERS() });
-      const body = await r.json().catch(() => ({}));
-      if (!r.ok) setError(errorText(body)); else { setPayment(body); await onChange(); }
-    } catch { setError(u.netError); }
-    setBusy(false);
-  }
+  const short = payment?.status === PaymentStatus.SHORT;
+  const missing = short ? payment.amount_satang - (payment.received_satang ?? 0) : 0;
+  const due = short ? missing : payment?.amount_satang ?? order.total_satang ?? 0;
+  // The account of the QR on screen was replaced while the customer was looking at it: show the new one by itself.
+  const moved = order.other_qrs.length > 0 && !short;
+  const noQr = short && !payment.qr_payload;          // the rest goes into an account that was replaced: talk to the shop
+  const replaced = payment?.status === PaymentStatus.EXPIRED && payment.account != null && payment.account.status !== AccountStatus.ACTIVE;
+  // Then load the order at once: until it lists the earlier QR, a slip for it could not say so.
+  useEffect(() => { if (replaced && !over) void charge().then(onChange); }, [replaced, over, charge, onChange]);
 
   const mm = left === null ? "" : `${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`;
 
@@ -191,19 +186,23 @@ function PayPanel({ order, onChange }: { order: Order; onChange: () => void | Pr
 
   return (
     <div className="mh-pay" style={{ maxWidth: "none" }}>
+      {moved && !over && <div className="notice notice--warn" role="status"><p>{t.moved}</p></div>}
+      {short && <div className="notice notice--warn" role="status"><p>{t.short(formatTHB(payment.received_satang ?? 0), formatTHB(missing))}{!payment.qr_payload && ` ${t.shortNoQr}`}</p></div>}
       <div className="mh-pay__bar"><span>{t.title}</span>{mm && !expired && <span className="num" style={{ color: "var(--warning)" }}>{t.left(mm)}</span>}</div>
       {payment?.status === PaymentStatus.REJECTED && <div className="notice notice--warn"><p>{t.rejected} {payment.reject_reason || t.rejectedHelp}</p></div>}
       {over ? (
         <div className="notice notice--warn" role="status"><p>{t.heldOver}</p></div>
       ) : payment?.qr_payload && !needsNew ? (
-        <PayQr payload={payment.qr_payload} amount={formatTHB(payment.amount_satang)} number={order.number} />
-      ) : !needsNew ? (
+        <PayQr payload={payment.qr_payload} amount={formatTHB(due)} number={order.number} holder={payment.account?.account_name ?? ""}
+          until={short ? order.held_until : payment.expires_at} />
+      ) : short ? null : !needsNew ? (
         <div className="mh-pay__qr" style={{ width: 240, maxWidth: "100%", marginInline: "auto" }}>{t.making}</div>
       ) : expired && (
         <div className="mh-pay__qr" style={{ width: 240, maxWidth: "100%", marginInline: "auto" }}>{t.expired}</div>
       )}
-      <div><p className="sm ink-muted">{t.amount}</p><p className="mh-pay__amount">{formatTHB(payment?.amount_satang ?? order.total_satang ?? 0)}</p></div>
-      {!over && (needsNew ? (
+      <div><p className="sm ink-muted">{t.amount}</p><p className="mh-pay__amount">{formatTHB(due)}</p>
+        {payment?.account?.account_name && !needsNew && !over && !noQr && <p className="sm">{t.holder} <b>{payment.account.account_name}</b></p>}</div>
+      {!over && !noQr && (needsNew ? (
         <button className="mh-btn mh-btn--primary" type="button" onClick={charge} disabled={busy}>{t.newQr}</button>
       ) : (
         <>
@@ -215,16 +214,80 @@ function PayPanel({ order, onChange }: { order: Order; onChange: () => void | Pr
           </div>
         </>
       ))}
-      {!over && order.held_until && <div className="notice notice--info"><p>{t.held(formatClock(order.held_until, lang))}</p></div>}
+      {!over && !noQr && order.held_until && <div className="notice notice--info"><p>{t.held(formatClock(order.held_until, lang))}</p></div>}
 
+      {error && <div className="notice notice--warn" role="alert"><p>{error}</p></div>}
       <hr className="hr" />
+      <SlipForm order={order} current={payment} onSent={async (p) => { setPayment(p); await onChange(); }} />
+    </div>
+  );
+}
+
+const accountText = (a: Payment["account"]) => (a ? `${a.bank || "PromptPay"} ··${a.last4}` : "PromptPay");
+
+/** Sends the slip together with the QR it is for. When the shop has changed its account the customer may have paid the
+ * earlier QR, and only they know: the slip has to say so, or the shop looks for the money in the wrong bank. */
+function SlipForm({ order, current, onSent }: { order: Order; current: Payment | null; onSent: (p: Payment) => void | Promise<void> }) {
+  const u = ui(useLang());
+  const t = u.pay;
+  const [paidId, setPaidId] = useState<number | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+  // What is still missing belongs to the attempt it is missing from.
+  const others = current?.status === PaymentStatus.SHORT ? [] : order.other_qrs;
+
+  async function send() {
+    const file = fileRef.current?.files?.[0];
+    if (!file) return setError(t.choose);
+    if (others.length > 0 && paidId === null) return setError(t.whichQrMissing);
+    setBusy(true); setError(null);
+    const fd = new FormData();
+    fd.append("slip", file);
+    const id = paidId ?? current?.id;
+    if (id) fd.append("payment_id", String(id));
+    try {
+      const r = await fetch(`${API_URL}/api/payments/${order.number}/slip?token=${encodeURIComponent(order.token)}`, { method: "POST", body: fd, headers: LANG_HEADERS() });
+      const body = await r.json().catch(() => ({}));
+      if (!r.ok) setError(errorText(body)); else await onSent(body);
+    } catch { setError(u.netError); }
+    setBusy(false);
+  }
+
+  return (
+    <>
+      {others.length > 0 && (
+        <fieldset className="which-qr">
+          <legend className="mh-label">{t.whichQr}</legend>
+          {current && <label><input type="radio" name="paid-qr" checked={paidId === current.id} onChange={() => { setPaidId(current.id); setError(null); }} /> {t.thisQr} · {accountText(current.account)}</label>}
+          {others.map((q) => <label key={q.id}><input type="radio" name="paid-qr" checked={paidId === q.id} onChange={() => { setPaidId(q.id); setError(null); }} /> {t.oldQr} · {accountText(q.account)}</label>)}
+        </fieldset>
+      )}
       <div className="mh-field" style={{ textAlign: "left" }}>
         <label className="mh-label" htmlFor="slip">{t.attach}</label>
         <input className="mh-input" style={{ paddingTop: 8 }} id="slip" type="file" accept="image/jpeg,image/png,image/webp" ref={fileRef} />
         <span className="mh-help">{t.files}</span>
       </div>
       {error && <div className="notice notice--warn" role="alert"><p>{error}</p></div>}
-      <button className="mh-btn mh-btn--secondary" type="button" onClick={sendSlip} disabled={busy}>{busy ? t.sending : t.send}</button>
-    </div>
+      <button className="mh-btn mh-btn--secondary" type="button" onClick={() => void send()} disabled={busy}>{busy ? t.sending : t.send}</button>
+    </>
+  );
+}
+
+/** Money that was sent although the order no longer waits for it. The shop has to know, or it cannot send it back. */
+function LateSlip({ order, onChange }: { order: Order; onChange: () => void | Promise<void> }) {
+  const t = ui(useLang()).pay;
+  const p = order.payment ?? null;
+  if (p?.status === PaymentStatus.SLIP_SUBMITTED) return <div className="notice notice--info" role="status"><p>{t.lateReceived}</p></div>;
+  if (p?.status === PaymentStatus.SURPLUS && !order.refund) return <div className="notice notice--info" role="status"><p>{t.lateConfirmed(formatTHB(p.received_satang ?? p.amount_satang))}</p></div>;
+  const cancelled = order.status === OrderStatus.CANCELLED;
+  const paidThis = p && (p.status === PaymentStatus.EXPIRED || p.status === PaymentStatus.REJECTED);
+  if (!(cancelled && paidThis) && order.other_qrs.length === 0) return null;
+  return (
+    <details className="panel late-slip">
+      <summary className="bold">{cancelled ? t.lateTitle : t.lateTwice}</summary>
+      <p className="sm ink-muted">{t.lateBody}</p>
+      <SlipForm order={order} current={paidThis ? p : null} onSent={onChange} />
+    </details>
   );
 }

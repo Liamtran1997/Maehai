@@ -6,7 +6,7 @@ import { Link, useParams } from "react-router-dom";
 import { BusyButton } from "../components/BusyButton";
 import { KEY, ORDER_KEYS, useRefresh } from "../lib/queries";
 import { ErrorNotice } from "../components/Notice";
-import { SlipImage } from "../components/SlipImage";
+import { PaymentReview } from "../components/PaymentReview";
 import { RefundPanel } from "../components/RefundPanel";
 import { api, bahtToSatang, satangToInput, unwrap, type Order } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -25,9 +25,7 @@ export function OrderDetail() {
   const done = () => reload(...ORDER_KEYS);
   const [feeText, setFeeText] = useState("");
   const [tracking, setTracking] = useState("");
-  const [rejectReason, setRejectReason] = useState("");
   const [confirmCancel, setConfirmCancel] = useState(false);
-  const [sure, setSure] = useState(false);              // asked "did the money really arrive?"
   const [copied, setCopied] = useState(false);
   const branches = useQuery({ queryKey: [KEY.branches], enabled: can(Perm.INVENTORY_VIEW), queryFn: async () => unwrap(await api.GET("/api/admin/inventory/branches")) });
   const moveBranch = useMutation({ meta: { done: t("ย้ายสาขาแล้ว") },
@@ -43,14 +41,6 @@ export function OrderDetail() {
     mutationFn: async (v: { to: string; tracking?: string }) => unwrap(await api.POST("/api/admin/orders/{number}/status", { params: { path: { number } }, body: { status: v.to, tracking_ref: v.tracking ?? "" } })),
     onSuccess: (o) => { setConfirmCancel(false); qc.setQueryData(key, o); done(); },
   });
-  const confirmPay = useMutation({ meta: { done: t("ยืนยันการชำระเงินแล้ว") },
-    mutationFn: async (id: number) => unwrap(await api.POST("/api/admin/payments/{payment_id}/confirm", { params: { path: { payment_id: id } } })),
-    onSuccess: () => { setSure(false); done(); },
-  });
-  const rejectPay = useMutation({ meta: { done: t("ส่งกลับให้ลูกค้าแก้แล้ว") },
-    mutationFn: async (id: number) => unwrap(await api.POST("/api/admin/payments/{payment_id}/reject", { params: { path: { payment_id: id } }, body: { reason: rejectReason.trim() } })),
-    onSuccess: () => { setRejectReason(""); done(); },
-  });
 
   if (q.isLoading) return <p className="ink-muted">{t("กำลังโหลด…")}</p>;
   if (!q.data) return <><Link to="/orders">{t("← กลับ")}</Link><ErrorNotice error={q.error ?? new Error(t("ไม่พบคำสั่งซื้อ"))} /></>;
@@ -62,10 +52,10 @@ export function OrderDetail() {
   const nextSteps = can(Perm.ORDERS_FULFIL) ? (NEXT_STATUS[o.status] ?? []).filter((n) => !(n.to === OrderStatus.SHIPPED && o.shipping_method.kind === ShippingKind.PICKUP)) : [];
   const mayCancel = STILL_HERE.has(o.status) && can(o.status === OrderStatus.PAID || o.status === OrderStatus.PACKING ? Perm.ORDERS_CANCEL_PAID : Perm.ORDERS_CANCEL);
   const feeSatang = bahtToSatang(feeText);
-  const mutationError = fee.error ?? status.error ?? confirmPay.error ?? rejectPay.error ?? moveBranch.error;
+  const mutationError = fee.error ?? status.error ?? moveBranch.error;
   const canMoveBranch = can(Perm.ORDERS_FULFIL) && can(Perm.INVENTORY_VIEW) && o.shipping_method.kind !== ShippingKind.PICKUP && STILL_HERE.has(o.status);
 
-  const reviewing = o.status === OrderStatus.WAITING_PAYMENT && p?.status === PaymentStatus.SLIP_SUBMITTED;
+  const reviewing = p?.status === PaymentStatus.SLIP_SUBMITTED;
   const pill = orderPill({ status: o.status, slip_to_check: reviewing });
   // What this person has to do now comes first; the other panels keep their usual place.
   const next = quoteOpen && o.status === OrderStatus.PENDING_QUOTE ? "fee" : reviewing && can(Perm.PAYMENTS_REVIEW) ? "pay" : nextSteps.length ? "actions" : null;
@@ -87,32 +77,8 @@ export function OrderDetail() {
             <h2>{t("การชำระเงิน")}</h2>
             {!p && <p className="ink-muted">{t("ยังไม่มีการชำระเงิน")}</p>}
             {p && !can(Perm.PAYMENTS_REVIEW) && <p className="xs ink-muted">{t("ตำแหน่งของคุณไม่เห็นสลิปและไม่ยืนยันการชำระเงิน")}</p>}
-            {p && (
-              <>
-                <div className="rowline"><span className="ink-muted">{t("ยอด")}</span><span className="num bold">{formatTHB(p.amount_satang)}</span></div>
-                <div className="rowline"><span className="ink-muted">{t("สถานะ")}</span><span className="bold">{{ pending: t("รอชำระ"), slip_submitted: t("รอตรวจสลิป"), confirmed: t("ยืนยันแล้ว"), rejected: t("ไม่ผ่าน"), expired: t("QR หมดอายุ") }[p.status] ?? p.status}</span></div>
-                {p.slip_url && <SlipImage url={p.slip_url} />}
-                {p.reject_reason && <p className="sm ink-muted">{t("เหตุผลที่ไม่ผ่าน:")} {p.reject_reason}</p>}
-                {can(Perm.PAYMENTS_REVIEW) && (p.status === PaymentStatus.SLIP_SUBMITTED || p.status === PaymentStatus.PENDING) && o.status === OrderStatus.WAITING_PAYMENT && (
-                  <>
-                    <p className="xs ink-muted">{t("เทียบยอดและบัญชีผู้รับในสลิป กับ")} {formatTHB(p.amount_satang)} {t("ก่อนกดยืนยัน")}</p>
-                    {sure ? (
-                      <div className="notice notice--warn" role="alert" style={{ flexDirection: "column" }}>
-                        <p>{!p.slip_url && <><b>{t("ลูกค้ายังไม่ส่งสลิป")}</b> </>}{t("ได้รับเงิน {0} เข้าบัญชีร้านแล้วใช่ไหม ยืนยันแล้วย้อนกลับไม่ได้", formatTHB(p.amount_satang))}</p>
-                        <div className="mh-row"><BusyButton busy={confirmPay.isPending} small busyText={t("กำลังยืนยัน…")} onClick={() => confirmPay.mutate(p.id)} type="button">{t("ได้รับเงินแล้ว")}</BusyButton><button type="button" autoFocus className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setSure(false)}>{t("กลับ")}</button></div>
-                      </div>
-                    ) : <button type="button" className="mh-btn mh-btn--primary" onClick={() => setSure(true)}>{t("ยืนยันการชำระเงิน")}</button>}
-                    {!sure && p.status === PaymentStatus.SLIP_SUBMITTED && (
-                      <div className="mh-field">
-                        <label className="mh-label" htmlFor="rr">{t("ไม่ผ่าน เพราะ")}</label>
-                        <input className="mh-input" id="rr" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} placeholder={t("เช่น ยอดไม่ตรง")} maxLength={200} />
-                        <button className="mh-btn mh-btn--secondary mh-btn--sm" disabled={!rejectReason.trim() || rejectPay.isPending} onClick={() => rejectPay.mutate(p.id)}>{t("ส่งกลับให้ลูกค้าแก้")}</button>
-                      </div>
-                    )}
-                  </>
-                )}
-              </>
-            )}
+            {p && <PaymentReview key={`${p.id}-${p.status}`} order={o} payment={p} onDone={done} />}
+            {o.other_payments.map((x) => <div key={`${x.id}-${x.status}`}><h3 className="mh-label" style={{ marginBottom: 8 }}>{t("การโอนอีกรายการ")}</h3><PaymentReview order={o} payment={x} onDone={done} /></div>)}
           </section>
   );
   const actionsPanel = (

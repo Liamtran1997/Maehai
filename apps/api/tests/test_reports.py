@@ -18,7 +18,7 @@ def paid_order(place, staff_client, **over):
     if o["status"] == "pending_quote":
         staff_client.post(f"/api/admin/orders/{o['number']}/fee", {"fee_satang": 12000}, content_type="application/json")
     pid = c.post(f"/api/payments/{o['number']}/charge?{tok}").json()["id"]
-    staff_client.post(f"/api/admin/payments/{pid}/confirm")
+    staff_client.post(f"/api/admin/payments/{pid}/confirm", content_type="application/json")
     return o["number"], pid
 
 

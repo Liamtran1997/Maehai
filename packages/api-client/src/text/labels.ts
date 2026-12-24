@@ -1,4 +1,4 @@
-import type { CampaignStatus, DocKind, DocStatus, MaterialKind, MaterialReason, OrderChannel, OrderStatus, PaymentStatus, Perm, RefundMethod, Role, SourceKind, StockNote, StockReason, WasteKind } from "../enums";
+import type { AccountStatus, CampaignStatus, DocKind, DocStatus, MaterialKind, MaterialReason, OrderChannel, OrderStatus, PaymentStatus, Perm, PromptPayIdType, RefundMethod, RefundReason, Role, SourceKind, StockNote, StockReason, WasteKind } from "../enums";
 import type { Text } from ".";
 
 /** What people read for each value of the API's enums. A new value does not compile here until it has a name. */
@@ -20,6 +20,7 @@ export const LABELS = {
     "orders.cancel": { th: "ยกเลิกคำสั่งซื้อที่ยังไม่ชำระเงิน", en: "Cancel unpaid orders" },
     "orders.cancel_paid": { th: "ยกเลิกคำสั่งซื้อที่ชำระเงินแล้ว (ต้องคืนเงินเอง) และบันทึกการคืนเงิน", en: "Cancel orders that were paid (the money must be sent back by hand) and record refunds" },
     "payments.review": { th: "ดูสลิปโอนเงิน ยืนยันหรือปฏิเสธการชำระเงิน", en: "See transfer slips, confirm or reject payments" },
+    "payments.accounts": { th: "เลือกบัญชีธนาคารที่รับเงินจากลูกค้า", en: "Choose the bank account that receives customers' money" },
     "catalog.view": { th: "ดูสินค้า หมวดหมู่ และโปรโมชัน", en: "See products, categories and promotions" },
     "coupons.view": { th: "ดูรายการโค้ดส่วนลดและประวัติการใช้ (โค้ดคือเงิน จึงแยกจากสิทธิ์ดูสินค้า)", en: "See discount codes and their use (codes are money, so this is separate from seeing products)" },
     "catalog.edit": { th: "เพิ่มและแก้ไขสินค้า รูปภาพ และหมวดหมู่", en: "Add and edit products, photos and categories" },
@@ -53,6 +54,8 @@ export const LABELS = {
     pending: { th: "รอชำระ", en: "Waiting for payment" },
     slip_submitted: { th: "รอตรวจสลิป", en: "Slip to check" },
     confirmed: { th: "ยืนยันแล้ว", en: "Confirmed" },
+    short: { th: "ได้รับเงินไม่ครบ", en: "Too little arrived" },
+    surplus: { th: "เงินเกินมา ต้องคืน", en: "Not needed, to be sent back" },
     rejected: { th: "ไม่ผ่าน", en: "Refused" },
     expired: { th: "หมดอายุ", en: "Expired" },
   } satisfies Record<PaymentStatus, Text>,
@@ -61,6 +64,23 @@ export const LABELS = {
     cash: { th: "เงินสด", en: "Cash" },
     other: { th: "อื่นๆ", en: "Other" },
   } satisfies Record<RefundMethod, Text>,
+  RefundReason: {
+    cancelled: { th: "คำสั่งซื้อถูกยกเลิก", en: "The order was cancelled" },
+    overpaid: { th: "ลูกค้าโอนเกิน", en: "The customer paid too much" },
+    surplus: { th: "โอนซ้ำหรือโอนหลังยกเลิก", en: "Paid twice, or after the order was cancelled" },
+  } satisfies Record<RefundReason, Text>,
+  AccountStatus: {
+    draft: { th: "ยังไม่เปิดใช้", en: "Not in use yet" },
+    active: { th: "ใช้รับเงินอยู่", en: "In use" },
+    retiring: { th: "กำลังเลิกใช้", en: "Being replaced" },
+    blocked: { th: "หยุดใช้ฉุกเฉิน", en: "Stopped" },
+    closed: { th: "ปิดแล้ว", en: "Closed" },
+  } satisfies Record<AccountStatus, Text>,
+  PromptPayIdType: {
+    tax_id: { th: "เลขผู้เสียภาษี", en: "Tax ID" },
+    national_id: { th: "เลขบัตรประชาชน", en: "National ID" },
+    phone: { th: "เบอร์โทรศัพท์", en: "Phone number" },
+  } satisfies Record<PromptPayIdType, Text>,
   DocKind: {
     receipt: { th: "ใบรับสินค้า", en: "Goods receipt" },
     transfer: { th: "ใบส่งสินค้า", en: "Transfer slip" },
@@ -134,7 +154,7 @@ export const LABELS = {
   } satisfies Record<StockNote, Text>,
   RoleDescription: {
     owner: { th: "ทำได้ทุกอย่าง รวมถึงจัดการพนักงาน", en: "Can do everything, including managing staff" },
-    manager: { th: "ทำได้ทุกอย่างยกเว้นจัดการพนักงาน", en: "Can do everything except manage staff" },
+    manager: { th: "ทำได้ทุกอย่างยกเว้นจัดการพนักงานและเลือกบัญชีรับเงิน", en: "Can do everything except manage staff and choose the bank account" },
     sales: { th: "รับออเดอร์ แจ้งค่าส่ง ตรวจสลิป และจัดส่ง ดูสินค้าได้แต่แก้ไม่ได้", en: "Handles orders, delivery fees, slips and shipping. Can see products but not edit them" },
     warehouse: { th: "จัดเตรียมและส่งสินค้า จัดการสต็อกและใบส่งของ มองไม่เห็นเงินและสลิป", en: "Prepares and ships goods, manages stock and transfer slips. Does not see money or payment slips" },
     branch_manager: { th: "ดูแลสาขาที่ได้รับมอบหมาย จัดส่งและรับสินค้าเข้าสาขา มองไม่เห็นเงินและสลิป", en: "Runs one branch, ships and receives goods there. Does not see money or payment slips" },

@@ -32,7 +32,7 @@ from .models import (
 MAX_QTY_PER_LINE = 99
 MAX_LINES = 40
 # The customer can only pay (again) from these moments on, so the time to pay starts over.
-RESTARTS_THE_CLOCK = (OrderEventKind.FEE_QUOTED, OrderEventKind.PAYMENT_REJECTED)
+RESTARTS_THE_CLOCK = (OrderEventKind.FEE_QUOTED, OrderEventKind.PAYMENT_REJECTED, OrderEventKind.PAYMENT_SHORT)
 
 
 def log(order: Order, kind: str, detail: str = "", actor: str = "customer", **data) -> None:
@@ -189,7 +189,7 @@ def quote_fee(order: Order, fee_satang: int, actor: str) -> Order:
         raise ApiError(409, msg.FEE_LOCKED)
     if order.shipping_waived:
         raise ApiError(409, msg.FEE_WAIVED)
-    if order.payments.filter(status=PaymentStatus.SLIP_SUBMITTED).exists():
+    if order.payments.filter(status__in=[PaymentStatus.SLIP_SUBMITTED, PaymentStatus.SHORT]).exists():
         raise ApiError(409, msg.CHECK_SLIP_FIRST)
     order.payments.filter(status=PaymentStatus.PENDING).update(status=PaymentStatus.EXPIRED)
     order.shipping_fee_satang = fee_satang
@@ -231,7 +231,7 @@ def staff_set_status(order: Order, to: str, actor: str, tracking_ref: str = "", 
 
 
 def find_by_token(number: str, token: str) -> Order:
-    order = Order.objects.select_related("shipping_method").prefetch_related("items", "events", "payments__refund").filter(number=number).first()
+    order = Order.objects.select_related("shipping_method").prefetch_related("items", "events", "payments__refunds", "payments__slips", "payments__receiving_account").filter(number=number).first()
     # Constant-ish response: same 404 for unknown number and wrong token.
     if order is None or not secrets.compare_digest(order.public_token, token):
         raise ApiError(404, msg.ORDER_NOT_FOUND)

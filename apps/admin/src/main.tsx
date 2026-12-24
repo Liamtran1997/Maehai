@@ -25,6 +25,7 @@ import { Login } from "./pages/Login";
 import { OrderDetail } from "./pages/OrderDetail";
 import { NewOrder } from "./pages/NewOrder";
 import { Orders } from "./pages/Orders";
+import { PaymentAccounts } from "./pages/PaymentAccounts";
 import { Products } from "./pages/Products";
 
 // The icon path depends on the base (/admin/ in Docker), so the link is added here rather than in index.html.
@@ -71,6 +72,7 @@ const router = createBrowserRouter(createRoutesFromElements(
       <Route path="campaigns" element={<RequirePermission perm={Perm.CAMPAIGNS_EDIT}><Campaigns /></RequirePermission>} />
       <Route path="campaigns/new" element={<RequirePermission perm={Perm.CAMPAIGNS_EDIT}><CampaignEditor /></RequirePermission>} />
       <Route path="campaigns/:id" element={<RequirePermission perm={Perm.CAMPAIGNS_EDIT}><CampaignEditor /></RequirePermission>} />
+      <Route path="payments" element={<RequirePermission perm={Perm.PAYMENTS_ACCOUNTS}><PaymentAccounts /></RequirePermission>} />
       <Route path="staff" element={<RequirePermission perm={Perm.STAFF_MANAGE}><Staff /></RequirePermission>} />
       <Route path="account" element={<Account />} />
     </Route>
