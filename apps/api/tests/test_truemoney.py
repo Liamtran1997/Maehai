@@ -402,11 +402,11 @@ def test_test_payments_are_never_sales(client, place, staff_client, seeded, sett
     app(client, pay(client, o).json())
     for mode in ("sandbox", "live"):
         settings.PAYMENTS_MODE = mode
-        s = staff_client.get("/api/admin/reports/summary").json()
-        assert s["current"] == {"revenue_satang": 0, "paid_orders": 0, "avg_order_satang": 0} and s["top_products"] == []
+        s = staff_client.get("/api/admin/reports/overview").json()
+        assert not any(s["current"].values()) and s["products"]["best"] == s["by_payment"] == []
     settings.PAYMENTS_MODE = "sandbox"
     staff_client.post(f"/api/admin/orders/{o['number']}/status", {"status": "cancelled"}, content_type=JSON)
-    due = lambda: staff_client.get("/api/admin/reports/summary").json()["cancelled_paid"]["waiting_orders"]
+    due = lambda: staff_client.get("/api/admin/reports/overview").json()["refunds_due"]["orders"]
     assert due() == 1
     settings.PAYMENTS_MODE = "live"
     assert due() == 0

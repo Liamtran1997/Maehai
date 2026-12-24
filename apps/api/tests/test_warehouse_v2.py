@@ -479,4 +479,4 @@ def test_the_dashboard_counts_slips_waiting_to_be_received(warehouse):
     stock_in(warehouse, CENTRAL, PEPPER, 10)
     post(warehouse, "/api/admin/inventory/documents/transfers",
          {"to_branch": CHANGSANIT, "vehicle": "x", "lines": [{"sku": PEPPER, "quantity": 1}]})
-    assert warehouse.get("/api/admin/reports/summary").json()["todo"]["slips_to_receive"] == 1
+    assert warehouse.get("/api/admin/reports/todo").json()["slips_to_receive"] == 1

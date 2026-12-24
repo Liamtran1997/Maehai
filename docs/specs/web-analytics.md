@@ -20,7 +20,7 @@ Khác với **báo cáo ภาพรวม** hiện có (doanh thu, đơn đã t
 | Lượt bấm hero chiến dịch | Đã đếm ở máy chủ qua `/api/shop/campaign/<id>/go`, không dùng cookie | Giữ nguyên; hiện thêm trong trang mới |
 | Bán tại quầy (kho → "ปิดยอดหน้าร้าน") | Nhân viên nhập số đã bán tại quầy theo ngày, chi nhánh | Hiện cạnh số online để thấy xu hướng chung (mục 9.2) |
 | Chính sách bảo mật mục 6 | Ghi "chỉ dùng cookie cần thiết", dữ liệu lưu trên máy (giỏ hàng) | Tư vấn pháp lý **yêu cầu hỏi đồng ý** trước khi đo hành vi. Thêm banner đồng ý (mục 7); câu chữ mục 6 phải cập nhật qua pháp lý |
-| Quyền `reports.view` | Owner, manager xem doanh thu | Trang mới dùng chung quyền này |
+| Quyền `reports.view` | Owner, manager xem báo cáo toàn tiệm | Trang mới dùng chung quyền này |
 | Lighthouse (phòng thí nghiệm) | LCP mobile 2,9–3,8 s trên máy phát triển, giả lập mạng chậm | Spec này đo tốc độ **trên máy khách thật** (khách đã đồng ý) |
 
 ---
@@ -66,6 +66,8 @@ Khác với **báo cáo ภาพรวม** hiện có (doanh thu, đơn đã t
 | Đơn, doanh thu, AOV | Như báo cáo ภาพรวม (chỉ đơn đã thanh toán, không bị huỷ) | `Payment` |
 | Tỉ lệ thanh toán xong | Đơn đã xác nhận thanh toán / đơn đã tạo | `Order` + `Payment` |
 | Đơn hủy vì quá hạn | Đơn bị scheduler hủy do không thanh toán / đơn tạo | `Order` |
+
+Khách mới và khách quay lại đã được tính trong `reports/overview.py` cho màn ภาพรวม ([dashboard.md](dashboard.md)); trang này dùng lại, không viết cách tính thứ hai.
 
 Số điện thoại chỉ dùng để **đếm** ở máy chủ. Báo cáo không hiện số điện thoại, chỉ hiện con số tổng.
 

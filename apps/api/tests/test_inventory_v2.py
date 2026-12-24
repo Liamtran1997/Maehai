@@ -156,10 +156,10 @@ def test_receiving_stock_that_is_still_low_is_not_an_alert(stocked, alerts, sett
 
 def test_dashboard_low_stock_count_uses_each_levels_line(stocked, settings):
     settings.LOW_STOCK_THRESHOLD = 5
-    base = stocked.get("/api/admin/reports/summary").json()["todo"]["low_stock"]
+    base = stocked.get("/api/admin/reports/todo").json()["low_stock"]
     assert base == 3
     put_levels(stocked, low_stock_threshold=1)            # pepper@srinarong has 5 > 1: no longer low
-    assert stocked.get("/api/admin/reports/summary").json()["todo"]["low_stock"] == 2
+    assert stocked.get("/api/admin/reports/todo").json()["low_stock"] == 2
 
 
 # ---------- opening stock from CSV ----------

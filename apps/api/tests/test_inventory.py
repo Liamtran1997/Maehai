@@ -286,6 +286,6 @@ def test_low_stock_alert_fires_once_on_crossing(place, stocked, settings):
 
 def test_dashboard_counts_low_stock(stocked):
     # pepper@srinarong 5 > 5? no: threshold is 5 so 5 counts as low; naem 5 too; changsanit naem 5
-    assert stocked.get("/api/admin/reports/summary").json()["todo"]["low_stock"] == 3
+    assert stocked.get("/api/admin/reports/todo").json()["low_stock"] == 3
     stock_in(stocked, "srinarong", PEPPER, 10)
-    assert stocked.get("/api/admin/reports/summary").json()["todo"]["low_stock"] == 2
+    assert stocked.get("/api/admin/reports/todo").json()["low_stock"] == 2

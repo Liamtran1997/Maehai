@@ -38,7 +38,9 @@ def refund(c, n, amount, **over):
 
 
 def cancelled_paid(c):
-    return c.get("/api/admin/reports/summary").json()["cancelled_paid"]
+    r = c.get("/api/admin/reports/overview").json()
+    return {"orders": r["current"]["cancelled_paid_orders"], "amount_satang": r["current"]["cancelled_paid_satang"],
+            "waiting_orders": r["refunds_due"]["orders"], "waiting_satang": r["refunds_due"]["amount_satang"]}
 
 
 def test_a_recorded_refund_clears_the_debt(staff_client, client, owed):

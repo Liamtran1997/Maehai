@@ -232,15 +232,15 @@ def test_10_a_hidden_product_stays_in_sight_until_it_is_gone(shelf):
 def test_11_cancelled_orders_are_not_revenue(staff_client, place):
     paid_order(place, staff_client)
     n, _ = paid_order(place, staff_client, items=[{"sku": PEPPER, "quantity": 2}])
-    before = staff_client.get("/api/admin/reports/summary").json()
-    assert before["current"]["paid_orders"] == 2 and before["cancelled_paid"] == {"orders": 0, "amount_satang": 0, "waiting_orders": 0, "waiting_satang": 0}
+    before = staff_client.get("/api/admin/reports/overview").json()
+    assert before["current"]["paid_orders"] == 2 and before["current"]["cancelled_paid_orders"] == 0 and before["refunds_due"] == {"orders": 0, "amount_satang": 0}
     assert post(staff_client, f"/api/admin/orders/{n}/status", {"status": "cancelled"}).status_code == 200
-    after = staff_client.get("/api/admin/reports/summary").json()
+    after = staff_client.get("/api/admin/reports/overview").json()
     gone = before["current"]["revenue_satang"] - after["current"]["revenue_satang"]
-    assert gone > 0 and after["current"]["paid_orders"] == 1 and after["daily"][-1]["revenue_satang"] == after["current"]["revenue_satang"]
-    assert after["cancelled_paid"] == {"orders": 1, "amount_satang": gone, "waiting_orders": 1, "waiting_satang": gone}
-    assert {t["name"]: t["quantity"] for t in after["top_products"]}["หมูยอพริกไทยดำ"] == 1
-    assert sum(s["revenue_satang"] for s in after["by_shipping"]) == after["current"]["revenue_satang"]
+    assert gone > 0 and after["current"]["paid_orders"] == 1 and after["chart"]["current"][-1]["revenue_satang"] == after["current"]["revenue_satang"]
+    assert (after["current"]["cancelled_paid_orders"], after["current"]["cancelled_paid_satang"]) == (1, gone) and after["refunds_due"] == {"orders": 1, "amount_satang": gone}
+    assert {t["name"]: t["current"]["quantity"] for t in after["products"]["best"]}["หมูยอพริกไทยดำ"] == 1
+    assert sum(s["current"]["revenue_satang"] for s in after["by_shipping"]) == after["current"]["revenue_satang"]
 
 
 # ---------- 12: who sees which orders ----------

@@ -1,12 +1,7 @@
-"""Sales numbers for the back-office dashboard.
-
-Everything is counted on a cash basis: a sale belongs to the day its payment was CONFIRMED,
-in Asia/Bangkok time. Cancelled or unpaid orders never count as sales.
-"""
+"""What staff have to do now, and how promotions and coupons did. The sales figures are in overview.py."""
 from datetime import date, datetime, timedelta
 
-from django.db.models import Count, F, Sum
-from django.db.models.functions import TruncDate
+from django.db.models import Count, Sum
 from django.utils import timezone
 
 from maehai.catalog.models import ProductVariant, Promotion
@@ -17,8 +12,7 @@ from maehai.inventory.services import low_stock_count
 from maehai.orders.models import MONEY_IN_STATUSES, Order, OrderItem, OrderStatus
 from maehai.payments.accounts import changed_lately
 from maehai.payments.gateways import is_sandbox
-from maehai.payments.models import Payment, PaymentStatus
-from maehai.payments.services import awaiting_refund, awaiting_review
+from maehai.payments.services import awaiting_review
 
 
 def _window(days: int, end: date | None = None) -> tuple[datetime, datetime, date]:
@@ -26,60 +20,6 @@ def _window(days: int, end: date | None = None) -> tuple[datetime, datetime, dat
     last = end or timezone.localdate()
     first = last - timedelta(days=days - 1)
     return (*day_range(first, last), first)
-
-
-def _received(start: datetime, end: datetime):
-    """Payments confirmed in the window, whatever happened to the order afterwards."""
-    return Payment.objects.filter(is_test=False, status=PaymentStatus.CONFIRMED, confirmed_at__gte=start, confirmed_at__lt=end)
-
-
-def _paid(start: datetime, end: datetime):
-    """What counts as sales. An order cancelled after payment leaves the day it was paid on, even if that day is over."""
-    return _received(start, end).exclude(order__status=OrderStatus.CANCELLED)
-
-
-def _cancelled_paid(start: datetime, end: datetime) -> dict:
-    """Money that came in for orders cancelled later. It is on the bank statement and has to be sent back by hand."""
-    gone = _received(start, end).filter(order__status=OrderStatus.CANCELLED).aggregate(n=Count("id"), s=Sum("amount_satang"))
-    waiting = awaiting_refund().aggregate(n=Count("order_id", distinct=True), s=Sum("due_satang"))       # not only this window: old debts must not drop out of sight
-    return {"orders": gone["n"], "amount_satang": gone["s"] or 0, "waiting_orders": waiting["n"], "waiting_satang": waiting["s"] or 0}
-
-
-def _period(start: datetime, end: datetime) -> dict:
-    paid = _paid(start, end)
-    revenue = paid.aggregate(s=Sum("amount_satang"))["s"] or 0
-    n = paid.count()
-    return {"revenue_satang": revenue, "paid_orders": n, "avg_order_satang": revenue // n if n else 0}
-
-
-def summary(days: int = 7) -> dict:
-    start, end, first = _window(days)
-    prev_start, prev_end = start - timedelta(days=days), start
-    cur, prev = _period(start, end), _period(prev_start, prev_end)
-
-    paid = _paid(start, end)
-    per_day = {r["d"]: r["s"] for r in paid.annotate(d=TruncDate("confirmed_at")).values("d").annotate(s=Sum("amount_satang"))}
-    daily = [{"date": (first + timedelta(days=i)).isoformat(), "revenue_satang": per_day.get(first + timedelta(days=i), 0)}
-             for i in range(days)]
-
-    order_ids = paid.values("order_id")
-    top = (OrderItem.objects.filter(order_id__in=order_ids).values("product_name")
-           .annotate(quantity=Sum("quantity")).order_by("-quantity", "product_name")[:5])
-    by_ship = (Payment.objects.filter(pk__in=paid.values("pk")).values(name=_ship_name())
-               .annotate(revenue_satang=Sum("amount_satang")).order_by("-revenue_satang"))
-
-    return {
-        "days": days, "current": cur, "previous": prev, "cancelled_paid": _cancelled_paid(start, end),
-        "orders_created": Order.objects.filter(created_at__gte=start, created_at__lt=end).exclude(status=OrderStatus.CANCELLED).count(),
-        "daily": daily,
-        "top_products": [{"name": r["product_name"], "quantity": r["quantity"]} for r in top],
-        "by_shipping": [{"name": r["name"], "revenue_satang": r["revenue_satang"]} for r in by_ship],
-        "todo": todo(),
-    }
-
-
-def _ship_name():
-    return F("order__shipping_method__name")
 
 
 def todo(branch_ids: set[int] | None = None) -> dict:

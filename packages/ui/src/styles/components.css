@@ -75,11 +75,11 @@
 .mh-tile__label { font: 600 14px/1.4 var(--font-sans); color: var(--ink-muted); }
 .mh-tile__value { font: 500 32px/1.3 var(--font-display); font-variant-numeric: tabular-nums; }
 .mh-delta { font: 600 13px/1.4 var(--font-sans); }
-.mh-delta--up { color: var(--success); }
-.mh-delta--down { color: var(--danger); }
-.mh-spark { width: 100%; height: 40px; }
-.mh-spark polyline { fill: none; stroke: var(--leaf); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.mh-spark circle { fill: var(--leaf); }
+.mh-delta { white-space: nowrap; }
+.mh-delta--good { color: var(--success); }
+.mh-delta--bad { color: var(--danger); }
+.mh-delta--neutral { color: var(--ink-muted); }
+.mh-tile__was { font: 400 13px/1.6 var(--font-sans); color: var(--ink-muted); }
 
 /* DataTable */
 .mh-tablewrap { overflow-x: auto; background: var(--surface-200); border: 1px solid var(--line); border-radius: var(--radius-lg); }

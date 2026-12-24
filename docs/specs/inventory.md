@@ -386,6 +386,7 @@ Quyền của ผู้จัดการสาขา, chỉ trong chi nhánh c�
 - Xác nhận nhận phiếu chuyển; tạo phiếu hoàn chủ động (D26).
 - Ghi hỏng, "เบิกใช้", "หมดหน้าร้าน", đặt hạn mức online và ngưỡng của chi nhánh.
 - Xem và xử lý đơn online **nhận tại chi nhánh mình**: chuẩn bị, giao cho khách.
+- Xem doanh thu của chi nhánh mình trên ภาพรวม (từ 24/12/2026, [dashboard.md](dashboard.md)).
 - **Không**: sửa giá, khuyến mãi, mã giảm giá, xác nhận thanh toán, xem doanh thu toàn tiệm, thao tác chi nhánh khác.
 
 ### 16.2 Gán kho cho nhân viên

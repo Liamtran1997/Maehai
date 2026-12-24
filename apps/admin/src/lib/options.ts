@@ -1,4 +1,4 @@
-import { DocKind, DocStatus, OrderChannel, PromptPayIdType, RefundMethod, SourceKind, WasteKind, type LabelledEnum } from "@maehai/api-client";
+import { DocKind, DocStatus, OrderChannel, PromptPayIdType, RefundMethod, ReportCompare, ReportPeriod, SourceKind, WasteKind, type LabelledEnum } from "@maehai/api-client";
 import { label, t } from "../i18n";
 
 /** Choices that appear in more than one place, or that mirror an enum of the API. Shown with <Options>. */
@@ -32,3 +32,7 @@ export const SOURCE_KINDS = choices("SourceKind", SourceKind);
 export const CHANNELS = choices("OrderChannel", OrderChannel);
 
 export const REFUND_METHODS = choices("RefundMethod", RefundMethod);
+
+export const REPORT_PERIODS = choices("ReportPeriod", ReportPeriod);
+
+export const REPORT_COMPARES = choices("ReportCompare", ReportCompare);

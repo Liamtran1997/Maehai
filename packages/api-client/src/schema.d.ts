@@ -2059,15 +2059,18 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/admin/reports/summary": {
+    "/api/admin/reports/overview": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Summary */
-        get: operations["maehai_reports_api_summary"];
+        /**
+         * Overview
+         * @description Sales figures of the branches this person may see, or of one of them, next to those of other days.
+         */
+        get: operations["maehai_reports_api_overview"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4618,13 +4621,231 @@ export interface components {
             /** Branch */
             branch: string;
         };
-        /** SummaryQuery */
-        SummaryQuery: {
+        /** OverviewQuery */
+        OverviewQuery: {
+            /** @default last_7_days */
+            period: "today" | "yesterday" | "last_7_days" | "last_30_days" | "this_month" | "last_month" | "custom";
+            /** Date From */
+            date_from?: string | null;
+            /** Date To */
+            date_to?: string | null;
+            /** @default previous_period */
+            compare: "previous_period" | "previous_month" | "previous_year" | "custom" | "none";
+            /** Compare From */
+            compare_from?: string | null;
+            /** Compare To */
+            compare_to?: string | null;
+            /** Branch */
+            branch?: string | null;
+        };
+        /**
+         * ReportCompare
+         * @description What the overview compares those days with.
+         * @enum {string}
+         */
+        ReportCompare: "previous_period" | "previous_month" | "previous_year" | "custom" | "none";
+        /**
+         * ReportPeriod
+         * @description The days the overview looks at. Turned into dates by reports/windows.py.
+         * @enum {string}
+         */
+        ReportPeriod: "today" | "yesterday" | "last_7_days" | "last_30_days" | "this_month" | "last_month" | "custom";
+        /** BranchChoice */
+        BranchChoice: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Is Central */
+            is_central: boolean;
+        };
+        /** BranchSales */
+        BranchSales: {
+            /** Code */
+            code: string | null;
+            /** Name */
+            name: string | null;
+            /** Is Central */
+            is_central: boolean;
+            current: components["schemas"]["BranchShare"];
+            previous: components["schemas"]["BranchShare"] | null;
+        };
+        /** BranchShare */
+        BranchShare: {
+            /** Revenue Satang */
+            revenue_satang: number;
+            /** Orders */
+            orders: number;
+            /** Pickup Satang */
+            pickup_satang: number;
+        };
+        /** ChartOut */
+        ChartOut: {
+            unit: components["schemas"]["ChartUnit"];
+            /** Current */
+            current: components["schemas"]["PointOut"][];
+            /** Previous */
+            previous: components["schemas"]["PointOut"][] | null;
+        };
+        /**
+         * ChartUnit
+         * @description What one point of the sales chart covers.
+         * @enum {string}
+         */
+        ChartUnit: "hour" | "day" | "week";
+        /** Figures */
+        Figures: {
+            /** Revenue Satang */
+            revenue_satang: number;
+            /** Goods Satang */
+            goods_satang: number;
+            /** Shipping Satang */
+            shipping_satang: number;
+            /** Paid Orders */
+            paid_orders: number;
+            /** Avg Order Satang */
+            avg_order_satang: number;
+            /** New Customers */
+            new_customers: number;
+            /** Returning Customers */
+            returning_customers: number;
+            /** Discount Satang */
+            discount_satang: number;
+            /** Promotion Discount Satang */
+            promotion_discount_satang: number;
+            /** Coupon Discount Satang */
+            coupon_discount_satang: number;
+            /** Free Shipping Orders */
+            free_shipping_orders: number;
+            /** Orders Created */
+            orders_created: number;
+            /** Cancelled Unpaid Orders */
+            cancelled_unpaid_orders: number;
+            /** Cancelled Paid Orders */
+            cancelled_paid_orders: number;
+            /** Cancelled Paid Satang */
+            cancelled_paid_satang: number;
+            /** Waste Satang */
+            waste_satang: number;
+            /** Waste Units Without Value */
+            waste_units_without_value: number;
+            /** Counter Units */
+            counter_units: number;
+        };
+        /** OverviewOut */
+        OverviewOut: {
+            period: components["schemas"]["WindowOut"];
+            compared_with: components["schemas"]["WindowOut"] | null;
+            /** Compare Has Data */
+            compare_has_data: boolean;
+            /** Overlaps */
+            overlaps: boolean;
+            /** First Sale At */
+            first_sale_at: string | null;
+            /** All Branches */
+            all_branches: boolean;
+            /** Branches */
+            branches: components["schemas"]["BranchChoice"][];
+            current: components["schemas"]["Figures"];
+            previous: components["schemas"]["Figures"] | null;
+            chart: components["schemas"]["ChartOut"];
+            /** By Branch */
+            by_branch: components["schemas"]["BranchSales"][];
+            products: components["schemas"]["ProductsOut"];
+            /** By Channel */
+            by_channel: components["schemas"]["SplitOut"][];
+            /** By Shipping */
+            by_shipping: components["schemas"]["SplitOut"][];
+            /** By Payment */
+            by_payment: components["schemas"]["SplitOut"][];
+            refunds_due: components["schemas"]["RefundsDue"];
+        };
+        /** PointOut */
+        PointOut: {
             /**
-             * Days
-             * @default 7
+             * First
+             * Format: date
              */
+            first: string;
+            /**
+             * Last
+             * Format: date
+             */
+            last: string;
+            /** Hour */
+            hour: number | null;
+            /** Revenue Satang */
+            revenue_satang: number;
+        };
+        /** ProductSales */
+        ProductSales: {
+            /** Id */
+            id: number;
+            /** Name */
+            name: string;
+            current: components["schemas"]["Sold"];
+            previous: components["schemas"]["Sold"] | null;
+        };
+        /** ProductsOut */
+        ProductsOut: {
+            /** Best */
+            best: components["schemas"]["ProductSales"][];
+            /** Up */
+            up: components["schemas"]["ProductSales"][];
+            /** Down */
+            down: components["schemas"]["ProductSales"][];
+        };
+        /** RefundsDue */
+        RefundsDue: {
+            /** Orders */
+            orders: number;
+            /** Amount Satang */
+            amount_satang: number;
+        };
+        /** Share */
+        Share: {
+            /** Revenue Satang */
+            revenue_satang: number;
+            /** Orders */
+            orders: number;
+            /**
+             * Fee Satang
+             * @default 0
+             */
+            fee_satang: number;
+        };
+        /** Sold */
+        Sold: {
+            /** Quantity */
+            quantity: number;
+            /** Goods Satang */
+            goods_satang: number;
+        };
+        /** SplitOut */
+        SplitOut: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string | null;
+            current: components["schemas"]["Share"];
+            previous: components["schemas"]["Share"] | null;
+        };
+        /** WindowOut */
+        WindowOut: {
+            /**
+             * First
+             * Format: date
+             */
+            first: string;
+            /**
+             * Last
+             * Format: date
+             */
+            last: string;
+            /** Days */
             days: number;
+            /** Until */
+            until: string | null;
         };
         /** AccountChange */
         AccountChange: {
@@ -4637,57 +4858,6 @@ export interface components {
             at: string;
             /** By */
             by: string;
-        };
-        /** CancelledPaid */
-        CancelledPaid: {
-            /** Orders */
-            orders: number;
-            /** Amount Satang */
-            amount_satang: number;
-            /** Waiting Orders */
-            waiting_orders: number;
-            /** Waiting Satang */
-            waiting_satang: number;
-        };
-        /** DayOut */
-        DayOut: {
-            /** Date */
-            date: string;
-            /** Revenue Satang */
-            revenue_satang: number;
-        };
-        /** Period */
-        Period: {
-            /** Revenue Satang */
-            revenue_satang: number;
-            /** Paid Orders */
-            paid_orders: number;
-            /** Avg Order Satang */
-            avg_order_satang: number;
-        };
-        /** ShipRevenue */
-        ShipRevenue: {
-            /** Name */
-            name: string;
-            /** Revenue Satang */
-            revenue_satang: number;
-        };
-        /** SummaryOut */
-        SummaryOut: {
-            /** Days */
-            days: number;
-            current: components["schemas"]["Period"];
-            previous: components["schemas"]["Period"];
-            cancelled_paid: components["schemas"]["CancelledPaid"];
-            /** Orders Created */
-            orders_created: number;
-            /** Daily */
-            daily: components["schemas"]["DayOut"][];
-            /** Top Products */
-            top_products: components["schemas"]["TopProduct"][];
-            /** By Shipping */
-            by_shipping: components["schemas"]["ShipRevenue"][];
-            todo: components["schemas"]["Todo"];
         };
         /** Todo */
         Todo: {
@@ -4716,12 +4886,13 @@ export interface components {
             test_mode: boolean;
             account_change?: components["schemas"]["AccountChange"] | null;
         };
-        /** TopProduct */
-        TopProduct: {
-            /** Name */
-            name: string;
-            /** Quantity */
-            quantity: number;
+        /** CampaignsQuery */
+        CampaignsQuery: {
+            /**
+             * Days
+             * @default 7
+             */
+            days: number;
         };
         /** CampaignsOut */
         CampaignsOut: {
@@ -7827,10 +7998,16 @@ export interface operations {
             };
         };
     };
-    maehai_reports_api_summary: {
+    maehai_reports_api_overview: {
         parameters: {
             query?: {
-                days?: number;
+                period?: "today" | "yesterday" | "last_7_days" | "last_30_days" | "this_month" | "last_month" | "custom";
+                date_from?: string | null;
+                date_to?: string | null;
+                compare?: "previous_period" | "previous_month" | "previous_year" | "custom" | "none";
+                compare_from?: string | null;
+                compare_to?: string | null;
+                branch?: string | null;
             };
             header?: never;
             path?: never;
@@ -7844,7 +8021,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["SummaryOut"];
+                    "application/json": components["schemas"]["OverviewOut"];
                 };
             };
         };

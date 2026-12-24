@@ -1,37 +1,138 @@
-from datetime import datetime
+from datetime import date, datetime
 
+from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from ninja import Query, Router, Schema
 from pydantic import Field
 
 from maehai.core.auth import requires
-from maehai.core.enums import Perm
+from maehai.core.enums import ChartUnit, Perm, ReportCompare, ReportPeriod
+from maehai.core.i18n import localized
 from maehai.core.permissions import visible_branch_ids
 from maehai.core.schemas import DiscountOut
+from maehai.inventory.access import check_branch
+from maehai.inventory.models import Branch
 
-from . import services
+from . import overview as sales
+from . import services, windows
 
 router = Router(tags=["admin-reports"])
 
 
-class Period(Schema):
-    revenue_satang: int
+class WindowOut(Schema):
+    first: date
+    last: date
+    days: int
+    until: datetime | None        # not over yet: counted up to this moment
+
+
+class Figures(Schema):
+    revenue_satang: int           # goods and delivery
+    goods_satang: int
+    shipping_satang: int
     paid_orders: int
     avg_order_satang: int
+    new_customers: int
+    returning_customers: int
+    discount_satang: int          # promotions and coupons together
+    promotion_discount_satang: int
+    coupon_discount_satang: int
+    free_shipping_orders: int
+    orders_created: int
+    cancelled_unpaid_orders: int
+    cancelled_paid_orders: int
+    cancelled_paid_satang: int
+    waste_satang: int
+    waste_units_without_value: int
+    counter_units: int
 
 
-class DayOut(Schema):
-    date: str
+class PointOut(Schema):
+    first: date
+    last: date
+    hour: int | None
     revenue_satang: int
 
 
-class TopProduct(Schema):
-    name: str
+class ChartOut(Schema):
+    unit: ChartUnit
+    current: list[PointOut]
+    previous: list[PointOut] | None
+
+
+class Share(Schema):
+    revenue_satang: int
+    orders: int
+    fee_satang: int = 0           # what the payment service kept
+
+
+class SplitOut(Schema):
+    key: str
+    name: str | None              # None: the key is an enum value
+    current: Share
+    previous: Share | None
+
+
+class BranchShare(Schema):
+    revenue_satang: int
+    orders: int
+    pickup_satang: int            # of the revenue, what customers collected at the branch
+
+
+class BranchSales(Schema):
+    code: str | None              # None: orders without a branch
+    name: str | None
+    is_central: bool
+    current: BranchShare
+    previous: BranchShare | None
+
+
+class Sold(Schema):
     quantity: int
+    goods_satang: int             # before coupons
 
 
-class ShipRevenue(Schema):
+class ProductSales(Schema):
+    id: int
     name: str
-    revenue_satang: int
+    current: Sold
+    previous: Sold | None
+
+
+class ProductsOut(Schema):
+    best: list[ProductSales]
+    up: list[ProductSales]
+    down: list[ProductSales]
+
+
+class RefundsDue(Schema):
+    orders: int
+    amount_satang: int
+
+
+class BranchChoice(Schema):
+    code: str
+    name: str
+    is_central: bool
+
+
+class OverviewOut(Schema):
+    period: WindowOut
+    compared_with: WindowOut | None
+    compare_has_data: bool
+    overlaps: bool
+    first_sale_at: datetime | None
+    all_branches: bool            # False: this person only ever sees `branches`
+    branches: list[BranchChoice]
+    current: Figures
+    previous: Figures | None
+    chart: ChartOut
+    by_branch: list[BranchSales]
+    products: ProductsOut
+    by_channel: list[SplitOut]
+    by_shipping: list[SplitOut]
+    by_payment: list[SplitOut]
+    refunds_due: RefundsDue
 
 
 class AccountChange(Schema):
@@ -51,32 +152,31 @@ class Todo(Schema):
     account_change: AccountChange | None = None   # for a day after the bank account was replaced
 
 
-class CancelledPaid(Schema):
-    orders: int
-    amount_satang: int
-    waiting_orders: int       # still owed to the customer, of any age
-    waiting_satang: int
+class OverviewQuery(Schema):
+    period: ReportPeriod = ReportPeriod.LAST_7_DAYS
+    date_from: date | None = None
+    date_to: date | None = None
+    compare: ReportCompare = ReportCompare.PREVIOUS_PERIOD
+    compare_from: date | None = None
+    compare_to: date | None = None
+    branch: str | None = None
 
 
-class SummaryOut(Schema):
-    days: int
-    current: Period
-    previous: Period
-    cancelled_paid: CancelledPaid
-    orders_created: int
-    daily: list[DayOut]
-    top_products: list[TopProduct]
-    by_shipping: list[ShipRevenue]
-    todo: Todo
-
-
-class SummaryQuery(Schema):
-    days: int = Field(default=7, ge=1, le=90)
-
-
-@router.get("/summary", response=SummaryOut, auth=requires(Perm.REPORTS_VIEW))
-def summary(request, params: Query[SummaryQuery]):
-    return services.summary(params.days)
+@router.get("/overview", response=OverviewOut, auth=requires(Perm.REPORTS_BRANCH))
+def overview(request, params: Query[OverviewQuery]):
+    """Sales figures of the branches this person may see, or of one of them, next to those of other days."""
+    now = timezone.now()
+    visible = visible_branch_ids(request.user)
+    branches = visible
+    if params.branch:
+        branch = get_object_or_404(Branch, code=params.branch)        # a closed branch still has a past
+        check_branch(request, branch)
+        branches = {branch.id}
+    w = windows.current(params.period, params.date_from, params.date_to, now=now)
+    before = windows.compared(w, params.compare, params.compare_from, params.compare_to, now=now)
+    choices = Branch.objects.all() if visible is None else Branch.objects.filter(pk__in=visible)
+    return {**sales.overview(w, before, branches), "all_branches": visible is None,
+            "branches": [{"code": b.code, "name": localized(b, "name"), "is_central": b.kind == Branch.Kind.CENTRAL} for b in choices]}
 
 
 @router.get("/todo", response=Todo, auth=requires(None))
@@ -115,6 +215,10 @@ class CouponReportOut(Schema):
     free_shipping_orders: int
 
 
+class CampaignsQuery(Schema):
+    days: int = Field(default=7, ge=1, le=90)
+
+
 class CampaignsOut(Schema):
     days: int
     promotions: list[PromotionReportOut]
@@ -122,5 +226,5 @@ class CampaignsOut(Schema):
 
 
 @router.get("/campaigns", response=CampaignsOut, auth=requires(Perm.REPORTS_VIEW))
-def campaigns(request, params: Query[SummaryQuery]):
+def campaigns(request, params: Query[CampaignsQuery]):
     return services.campaign_report(params.days)

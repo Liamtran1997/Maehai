@@ -17,7 +17,8 @@ Mọi nhân viên đăng nhập được đều làm được mọi thứ: sửa
 
 | Quyền | Cho phép |
 |---|---|
-| `reports.view` | Xem doanh thu, báo cáo |
+| `reports.view` | Xem báo cáo khuyến mãi và chiến dịch của toàn tiệm |
+| `reports.branch` | Xem số bán hàng của những chi nhánh mình được thấy ([dashboard.md](dashboard.md)) |
 | `orders.view` | Xem đơn, thông tin khách, địa chỉ giao |
 | `orders.create` | Tạo đơn hộ khách đặt qua LINE hoặc điện thoại |
 | `orders.quote` | Báo phí vận chuyển |
@@ -44,6 +45,7 @@ Mọi nhân viên đăng nhập được đều làm được mọi thứ: sửa
 | Quyền | Chủ tiệm | Quản lý | Nhân viên bán hàng | Nhân viên kho | Nhân viên sản phẩm |
 |---|:-:|:-:|:-:|:-:|:-:|
 | reports.view | ✓ | ✓ | | | |
+| reports.branch | ✓ | ✓ | | | |
 | orders.view | ✓ | ✓ | ✓ | ✓ | |
 | orders.create | ✓ | ✓ | ✓ | | |
 | orders.quote | ✓ | ✓ | ✓ | | |
@@ -113,6 +115,7 @@ Nguồn: `inventory.md` mục 16, quyết định D12, D25, D32–D34.
 | Quyền | ผู้จัดการสาขา | Phạm vi |
 |---|:-:|---|
 | reports.view | | |
+| reports.branch | ✓ | Chỉ chi nhánh mình (từ 24/12/2026) |
 | orders.view | ✓ | Chỉ đơn nhận tại chi nhánh mình |
 | orders.create | | |
 | orders.quote | | |

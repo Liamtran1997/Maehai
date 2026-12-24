@@ -1,39 +1,34 @@
+export type Change = {
+  text: string;
+  direction: "up" | "down" | "same";
+  /** Whether the change is welcome. More waste goes up and is bad. */
+  tone: "good" | "bad" | "neutral";
+};
+
+const ARROW = { up: "▲", down: "▼", same: "" };
+
+/** An arrow and an amount: never colour alone. */
+export function Delta({ change }: { change: Change }) {
+  return <span className={`mh-delta mh-delta--${change.tone}`}>{ARROW[change.direction]} {change.text}</span>;
+}
+
 export type StatTileProps = {
   label: string;
   value: string;
-  /** Percent or count change vs. previous period, shown with an arrow. */
-  delta?: { text: string; direction: "up" | "down"; note?: string };
-  /** 2 to 30 points; drawn as a sparkline. */
-  series?: number[];
+  change?: Change;
+  /** What it was before, next to the change. */
+  before?: string;
+  /** What the number is made of. */
+  note?: string;
 };
 
-function spark(series: number[]) {
-  const min = Math.min(...series), max = Math.max(...series), span = max - min || 1;
-  return series.map((v, i) => {
-    const x = 2 + (i * 116) / (series.length - 1);
-    const y = 34 - ((v - min) / span) * 28;
-    return [x, y] as const;
-  });
-}
-
-export function StatTile({ label, value, delta, series }: StatTileProps) {
-  const pts = series && series.length > 1 ? spark(series) : null;
-  const last = pts?.[pts.length - 1];
+export function StatTile({ label, value, change, before, note }: StatTileProps) {
   return (
     <div className="mh-tile">
       <span className="mh-tile__label">{label}</span>
       <span className="mh-tile__value">{value}</span>
-      {delta && (
-        <span className={`mh-delta mh-delta--${delta.direction}`}>
-          ▲ {delta.text} {delta.note && <span className="ink-muted" style={{ fontWeight: 400 }}>{delta.note}</span>}
-        </span>
-      )}
-      {pts && last && (
-        <svg className="mh-spark" viewBox="0 0 120 40" preserveAspectRatio="none" aria-hidden="true">
-          <polyline points={pts.map((p) => p.join(",")).join(" ")} />
-          <circle cx={last[0]} cy={last[1]} r="3" />
-        </svg>
-      )}
+      {(change || before) && <span className="mh-tile__was">{change && <Delta change={change} />} {before}</span>}
+      {note && <span className="mh-tile__was">{note}</span>}
     </div>
   );
 }

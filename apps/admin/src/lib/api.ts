@@ -9,7 +9,6 @@ export type OrderSummary = Schemas["OrderSummaryOut"];
 export type Payment = Schemas["PaymentOut"];
 export type AdminProduct = Schemas["AdminProductOut"];
 export type ProductIn = Schemas["ProductIn"];
-export type Summary = Schemas["SummaryOut"];
 export type Category = Schemas["CategoryOut"];
 export type AdminCategory = Schemas["AdminCategoryOut"];
 export type Promotion = Schemas["PromotionOut"];

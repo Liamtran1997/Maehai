@@ -51,6 +51,7 @@ export type Role = (typeof Role)[keyof typeof Role];
 
 export const Perm = {
   REPORTS_VIEW: "reports.view",
+  REPORTS_BRANCH: "reports.branch",
   ORDERS_VIEW: "orders.view",
   ORDERS_CREATE: "orders.create",
   ORDERS_QUOTE: "orders.quote",
@@ -122,6 +123,33 @@ export const AuditAction = {
   STAFF_UPDATE: "staff.update",
 } as const;
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
+
+export const ReportPeriod = {
+  TODAY: "today",
+  YESTERDAY: "yesterday",
+  LAST_7_DAYS: "last_7_days",
+  LAST_30_DAYS: "last_30_days",
+  THIS_MONTH: "this_month",
+  LAST_MONTH: "last_month",
+  CUSTOM: "custom",
+} as const;
+export type ReportPeriod = (typeof ReportPeriod)[keyof typeof ReportPeriod];
+
+export const ReportCompare = {
+  PREVIOUS_PERIOD: "previous_period",
+  PREVIOUS_MONTH: "previous_month",
+  PREVIOUS_YEAR: "previous_year",
+  CUSTOM: "custom",
+  NONE: "none",
+} as const;
+export type ReportCompare = (typeof ReportCompare)[keyof typeof ReportCompare];
+
+export const ChartUnit = {
+  HOUR: "hour",
+  DAY: "day",
+  WEEK: "week",
+} as const;
+export type ChartUnit = (typeof ChartUnit)[keyof typeof ChartUnit];
 
 export const OrderStatus = {
   PENDING_QUOTE: "pending_quote",
@@ -530,5 +558,9 @@ export type MessageCode =
   | "REFUND_TOO_MUCH"
   | "PARTIAL_REFUND_NEEDS_REASON"
   | "BAD_REFUND_DATE"
+  | "REPORT_DATES_MISSING"
+  | "REPORT_DATES_REVERSED"
+  | "REPORT_DATES_FUTURE"
+  | "REPORT_TOO_LONG"
   | "DATE_TOO_SOON"
   | "SHOP_CLOSED_THAT_DAY";

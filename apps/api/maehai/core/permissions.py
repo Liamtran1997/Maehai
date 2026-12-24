@@ -13,7 +13,8 @@ from . import messages as msg
 
 # permission -> what it lets a person do (shown in the staff screen)
 PERMISSIONS: dict[str, str] = {
-    Perm.REPORTS_VIEW: "See sales and reports",
+    Perm.REPORTS_VIEW: "See promotion and campaign reports of the whole shop",
+    Perm.REPORTS_BRANCH: "See the sales figures of the branches they may see",
     Perm.ORDERS_VIEW: "See orders, customer details and delivery addresses",
     Perm.ORDERS_CREATE: "Create orders for customers who ordered on LINE or by phone",
     Perm.ORDERS_QUOTE: "Set the delivery fee",
@@ -66,8 +67,8 @@ ROLES: dict[str, dict] = {
     },
     Role.BRANCH_MANAGER: {
         "label": Role.BRANCH_MANAGER.label,
-        "description": "Runs one branch, ships and receives goods there. Does not see money or payment slips",
-        "permissions": {Perm.ORDERS_VIEW, Perm.ORDERS_FULFIL, Perm.CATALOG_VIEW, Perm.INVENTORY_VIEW, Perm.INVENTORY_ADJUST,
+        "description": "Runs one branch, ships and receives goods there. Sees that branch's sales, but no payment slips",
+        "permissions": {Perm.REPORTS_BRANCH, Perm.ORDERS_VIEW, Perm.ORDERS_FULFIL, Perm.CATALOG_VIEW, Perm.INVENTORY_VIEW, Perm.INVENTORY_ADJUST,
                         Perm.INVENTORY_RECEIVE_TRANSFER},
     },
     Role.CONTENT: {

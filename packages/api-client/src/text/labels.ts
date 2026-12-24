@@ -1,4 +1,4 @@
-import type { AccountStatus, GatewayFailure, PaymentMethod, CampaignStatus, DocKind, DocStatus, MaterialKind, MaterialReason, OrderChannel, OrderStatus, PaymentStatus, Perm, PromptPayIdType, RefundMethod, RefundReason, Role, SourceKind, StockNote, StockReason, WasteKind } from "../enums";
+import type { AccountStatus, GatewayFailure, PaymentMethod, CampaignStatus, DocKind, DocStatus, MaterialKind, MaterialReason, OrderChannel, OrderStatus, PaymentStatus, Perm, PromptPayIdType, RefundMethod, RefundReason, ReportCompare, ReportPeriod, Role, SourceKind, StockNote, StockReason, WasteKind } from "../enums";
 import type { Text } from ".";
 
 /** What people read for each value of the API's enums. A new value does not compile here until it has a name. */
@@ -12,7 +12,8 @@ export const LABELS = {
     content: { th: "พนักงานดูแลสินค้า", en: "Product staff" },
   } satisfies Record<Role, Text>,
   Perm: {
-    "reports.view": { th: "ดูยอดขายและรายงาน", en: "See sales and reports" },
+    "reports.view": { th: "ดูรายงานโปรโมชันและแคมเปญของทั้งร้าน", en: "See promotion and campaign reports of the whole shop" },
+    "reports.branch": { th: "ดูยอดขายของสาขาที่ดูแล", en: "See the sales figures of the branches they may see" },
     "orders.view": { th: "ดูคำสั่งซื้อ ข้อมูลลูกค้า และที่อยู่จัดส่ง", en: "See orders, customer details and delivery addresses" },
     "orders.create": { th: "สร้างออเดอร์แทนลูกค้าที่สั่งทาง LINE หรือโทรศัพท์", en: "Create orders for customers who ordered on LINE or by phone" },
     "orders.quote": { th: "แจ้งค่าจัดส่ง", en: "Set the delivery fee" },
@@ -36,6 +37,22 @@ export const LABELS = {
     "campaigns.edit": { th: "สร้างและแก้ไขแคมเปญที่ยังเป็นร่าง อัปโหลดรูปและภาพเคลื่อนไหว ดูตัวอย่าง", en: "Create and edit draft campaigns, upload pictures and animations, preview" },
     "campaigns.publish": { th: "เผยแพร่แคมเปญ แก้แคมเปญที่กำลังแสดง และจบแคมเปญก่อนกำหนด", en: "Publish campaigns, edit live ones and end them early" },
   } satisfies Record<Perm, Text>,
+  ReportPeriod: {
+    today: { th: "วันนี้", en: "Today" },
+    yesterday: { th: "เมื่อวาน", en: "Yesterday" },
+    last_7_days: { th: "7 วัน", en: "7 days" },
+    last_30_days: { th: "30 วัน", en: "30 days" },
+    this_month: { th: "เดือนนี้", en: "This month" },
+    last_month: { th: "เดือนที่แล้ว", en: "Last month" },
+    custom: { th: "กำหนดเอง", en: "Choose dates" },
+  } satisfies Record<ReportPeriod, Text>,
+  ReportCompare: {
+    previous_period: { th: "ช่วงก่อนหน้า", en: "The days before" },
+    previous_month: { th: "เดือนก่อน", en: "The month before" },
+    previous_year: { th: "ปีก่อน", en: "The year before" },
+    custom: { th: "กำหนดเอง", en: "Choose dates" },
+    none: { th: "ไม่เทียบ", en: "No comparison" },
+  } satisfies Record<ReportCompare, Text>,
   OrderStatus: {
     pending_quote: { th: "รอร้านแจ้งค่าจัดส่ง", en: "Waiting for the shop to confirm the delivery fee" },
     waiting_payment: { th: "รอชำระเงิน", en: "Waiting for payment" },
@@ -169,7 +186,7 @@ export const LABELS = {
     manager: { th: "ทำได้ทุกอย่างยกเว้นจัดการพนักงานและเลือกบัญชีรับเงิน", en: "Can do everything except manage staff and choose the bank account" },
     sales: { th: "รับออเดอร์ แจ้งค่าส่ง ตรวจสลิป และจัดส่ง ดูสินค้าได้แต่แก้ไม่ได้", en: "Handles orders, delivery fees, slips and shipping. Can see products but not edit them" },
     warehouse: { th: "จัดเตรียมและส่งสินค้า จัดการสต็อกและใบส่งของ มองไม่เห็นเงินและสลิป", en: "Prepares and ships goods, manages stock and transfer slips. Does not see money or payment slips" },
-    branch_manager: { th: "ดูแลสาขาที่ได้รับมอบหมาย จัดส่งและรับสินค้าเข้าสาขา มองไม่เห็นเงินและสลิป", en: "Runs one branch, ships and receives goods there. Does not see money or payment slips" },
+    branch_manager: { th: "ดูแลสาขาที่ได้รับมอบหมาย จัดส่งและรับสินค้าเข้าสาขา เห็นยอดขายของสาขาแต่ไม่เห็นสลิป", en: "Runs one branch, ships and receives goods there. Sees that branch's sales, but no payment slips" },
     content: { th: "เพิ่มและแก้ไขสินค้า รูปภาพ หมวดหมู่ แต่แก้ราคาและทำโปรโมชันไม่ได้", en: "Adds and edits products, photos and categories, but cannot change prices or promotions" },
   } satisfies Record<Role, Text>,
 };

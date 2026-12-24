@@ -133,6 +133,8 @@ def test_cancelling_a_paid_order_needs_the_stronger_permission(as_role, staff_cl
 def test_warehouse_can_ship_but_not_cancel_or_quote(as_role, staff_client, place, client):
     from tests.test_payments import charge
 
+    assert [k for k, r in ROLES.items() if "reports.branch" in r["permissions"]] == ["owner", "manager", "branch_manager"]
+    assert [k for k, r in ROLES.items() if "reports.view" in r["permissions"]] == ["owner", "manager"]
     wh = as_role("warehouse")
     o = place(shipping_method="cargo-ubon").json()
     n = o["number"]
@@ -153,6 +155,8 @@ def test_warehouse_sees_the_order_but_never_the_slip(as_role, staff_client, plac
     pid = upload(client, o).json()["id"]
     detail = lambda c: c.get(f"/api/admin/orders/{o['number']}").json()
     assert detail(staff_client)["payment"]["slip_url"]                       # the owner sees it
+    assert [k for k, r in ROLES.items() if "reports.branch" in r["permissions"]] == ["owner", "manager", "branch_manager"]
+    assert [k for k, r in ROLES.items() if "reports.view" in r["permissions"]] == ["owner", "manager"]
     wh = as_role("warehouse")
     d = detail(wh)
     assert d["customer_name"] and d["items"] and d["payment"]["slip_url"] is None
@@ -203,9 +207,11 @@ def test_promotions_and_coupons_are_manager_only_and_audited(as_role, staff_clie
     assert as_role("content").get("/api/admin/coupons").status_code == 403
 
 
-def test_only_reports_viewers_see_revenue_but_everyone_sees_the_todo_counts(as_role):
+def test_only_those_who_run_something_see_revenue_but_everyone_sees_the_todo_counts(as_role):
+    assert [k for k, r in ROLES.items() if "reports.branch" in r["permissions"]] == ["owner", "manager", "branch_manager"]
+    assert [k for k, r in ROLES.items() if "reports.view" in r["permissions"]] == ["owner", "manager"]
     wh = as_role("warehouse")
-    assert wh.get("/api/admin/reports/summary").status_code == 403
+    assert wh.get("/api/admin/reports/overview").status_code == 403
     todo = wh.get("/api/admin/reports/todo")
     assert todo.status_code == 200 and set(todo.json()) >= {"slips_to_check", "to_pack", "low_stock"}
 

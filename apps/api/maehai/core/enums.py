@@ -23,6 +23,7 @@ class Perm(StrEnum):
     """One thing a person may be allowed to do. Described for staff in permissions.PERMISSIONS."""
 
     REPORTS_VIEW = "reports.view"
+    REPORTS_BRANCH = "reports.branch"
     ORDERS_VIEW = "orders.view"
     ORDERS_CREATE = "orders.create"
     ORDERS_QUOTE = "orders.quote"
@@ -112,3 +113,33 @@ class CampaignStatus(StrEnum):
     SCHEDULED = "scheduled"
     LIVE = "live"
     ENDED = "ended"
+
+
+class ReportPeriod(StrEnum):
+    """The days the overview looks at. Turned into dates by reports/windows.py."""
+
+    TODAY = "today"
+    YESTERDAY = "yesterday"
+    LAST_7_DAYS = "last_7_days"
+    LAST_30_DAYS = "last_30_days"
+    THIS_MONTH = "this_month"
+    LAST_MONTH = "last_month"
+    CUSTOM = "custom"
+
+
+class ReportCompare(StrEnum):
+    """What the overview compares those days with."""
+
+    PREVIOUS_PERIOD = "previous_period"
+    PREVIOUS_MONTH = "previous_month"
+    PREVIOUS_YEAR = "previous_year"
+    CUSTOM = "custom"
+    NONE = "none"
+
+
+class ChartUnit(StrEnum):
+    """What one point of the sales chart covers."""
+
+    HOUR = "hour"
+    DAY = "day"
+    WEEK = "week"

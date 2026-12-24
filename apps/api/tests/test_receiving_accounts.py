@@ -290,10 +290,10 @@ def owed(c, o):
 
 
 def waiting(c):
-    s = c.get("/api/admin/reports/summary").json()["cancelled_paid"]
+    s = c.get("/api/admin/reports/overview").json()["refunds_due"]
     listed = c.get("/api/admin/orders", {"refund_due": "true"}).json()["items"]
-    assert len(listed) == s["waiting_orders"]
-    return s["waiting_orders"], s["waiting_satang"]
+    assert len(listed) == s["orders"]
+    return s["orders"], s["amount_satang"]
 
 
 def test_too_little_waits_for_the_rest(client, place, staff_client, seeded):
@@ -343,7 +343,7 @@ def test_too_much_goes_back_and_a_later_cancel_owes_only_the_rest(client, place,
     paid_into(client, o, pid)
     assert confirm(staff_client, pid, received_satang=25500).json()["status"] == "confirmed"
     assert view(client, o)["status"] == "paid" and owed(staff_client, o) == [(5000, "overpaid")] and waiting(staff_client) == (1, 5000)
-    assert staff_client.get("/api/admin/reports/summary").json()["current"]["revenue_satang"] == 20500
+    assert staff_client.get("/api/admin/reports/overview").json()["current"]["revenue_satang"] == 20500
     assert refund(staff_client, o, 5001).status_code == 422
     assert refund(staff_client, o, 5000).status_code == 200 and waiting(staff_client) == (0, 0)
     post(staff_client, f"/api/admin/orders/{o['number']}/status", {"status": "cancelled"})
@@ -360,7 +360,7 @@ def test_p5_money_after_the_order_was_cancelled(client, place, staff_client, see
     assert staff_client.get("/api/admin/reports/todo").json()["slips_to_check"] == 1
     assert confirm(staff_client, pid).json()["status"] == "surplus"
     assert view(client, o)["status"] == "cancelled" and owed(staff_client, o) == [(20500, "surplus")] and waiting(staff_client) == (1, 20500)
-    assert staff_client.get("/api/admin/reports/summary").json()["current"]["revenue_satang"] == 0
+    assert staff_client.get("/api/admin/reports/overview").json()["current"]["revenue_satang"] == 0
     assert refund(staff_client, o, 20500).status_code == 200 and view(client, o)["refund"]["amount_satang"] == 20500
 
 

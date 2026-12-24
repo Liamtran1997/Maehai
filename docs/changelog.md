@@ -4,6 +4,9 @@ Mới nhất ở trên. Mỗi dòng: thay đổi gì, kèm link spec hoặc ghi 
 Các mục trước 23/12/2026 được tóm tắt lại từ git, bắt đầu từ 13/10/2026; cũ hơn thì xem `git log`.
 
 ## 24/12/2026
+- Quản trị, ภาพรวม: chọn kỳ xem (hôm nay, 7 ngày, tháng này, tự chọn…) và so với kỳ khác; thêm khách mới và khách quay lại, giảm giá, số theo chi nhánh, sản phẩm tăng giảm, kênh bán, cách thanh toán, hàng hỏng. Hôm nay giờ chỉ so với hôm qua đến cùng giờ, nên phần trăm khác trước ([spec](specs/dashboard.md)).
+- Nhân viên: ผู้จัดการสาขา xem được doanh thu của chi nhánh mình ([spec](specs/dashboard.md)).
+- Vận hành: cập nhật API và trang quản trị cùng lúc; `GET /api/admin/reports/summary` không còn. Không có migration.
 - Thanh toán: thêm TrueMoney Wallet, tự xác nhận không cần slip. **Khách chưa thấy** cho tới khi nối cổng thanh toán thật và chủ tiệm bật ở trang "การรับเงิน" ([spec](specs/payments.md), mục 14). Khi cập nhật cần chạy migration, và cập nhật API, shop, quản trị, scheduler cùng lúc.
 - Thanh toán: chạy thử trọn luồng bằng ngân hàng và TrueMoney giả với `PAYMENTS_MODE=sandbox`; mọi trang có dải chữ "ทดสอบ" và không tính vào doanh thu. Không bật trên máy chủ đang bán ([spec](specs/payments.md), mục 14).
 - Thanh toán: chủ tiệm đổi tài khoản PromptPay ngay trong trang "การรับเงิน"; khách đang mở QR tự nhận QR mới, slip trả vào tài khoản cũ vẫn được kiểm đúng chỗ, và có nút dừng khẩn cấp ([spec](specs/payments.md), đợt 1). **Khi cập nhật cần chạy migration**, và cập nhật API, shop, quản trị cùng lúc. `PROMPTPAY_ID` chỉ còn dùng để tạo tài khoản đầu tiên.
