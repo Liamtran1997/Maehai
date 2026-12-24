@@ -7,6 +7,7 @@ from django.db.models import Q
 from maehai.core.storage import private_storage
 from maehai.orders.models import Order
 
+from .gateways.base import GatewayFailure
 from .promptpay import PromptPayIdType
 
 
@@ -18,6 +19,18 @@ def slip_path(instance, filename: str) -> str:
     return f"slips/{now:%Y}/{now:%m}/{uuid.uuid4().hex}{Path(filename).suffix.lower()[:5]}"
 
 
+class PaymentMethod(models.TextChoices):
+    PROMPTPAY = "promptpay", "PromptPay"
+    TRUEMONEY = "truemoney", "TrueMoney Wallet"
+
+
+class MethodSwitch(models.Model):
+    """Whether customers are offered a way to pay. No row = the default (services.is_on)."""
+
+    method = models.CharField(max_length=20, choices=PaymentMethod.choices, primary_key=True)
+    enabled = models.BooleanField()
+
+
 class PaymentStatus(models.TextChoices):
     PENDING = "pending", "Waiting for payment"
     SLIP_SUBMITTED = "slip_submitted", "Slip to check"
@@ -25,6 +38,7 @@ class PaymentStatus(models.TextChoices):
     SHORT = "short", "Too little arrived"          # the rest is still to come, or this goes back
     SURPLUS = "surplus", "Arrived but not needed"   # the order was cancelled or already paid: it goes back
     REJECTED = "rejected", "Refused"
+    FAILED = "failed", "Did not go through"         # TrueMoney only: declined, not enough money…
     EXPIRED = "expired", "Expired"
 
 
@@ -68,10 +82,11 @@ class ReceivingAccount(models.Model):
 
 
 class Payment(models.Model):
-    """One PromptPay attempt for an order, into one account. Amount is fixed when the QR is made."""
+    """One attempt to pay an order: a PromptPay QR into one account, or one TrueMoney charge. The amount is fixed when it starts."""
 
     order = models.ForeignKey(Order, on_delete=models.PROTECT, related_name="payments")
-    method = models.CharField(max_length=20, default="promptpay")
+    method = models.CharField(max_length=20, choices=PaymentMethod.choices, default=PaymentMethod.PROMPTPAY)
+    is_test = models.BooleanField(default=False, help_text="Made in the sandbox: no money moved, never counted as sales")
     receiving_account = models.ForeignKey(ReceivingAccount, on_delete=models.PROTECT, null=True, blank=True, related_name="payments")
     amount_satang = models.PositiveIntegerField()
     received_satang = models.PositiveIntegerField(null=True, blank=True, help_text="What really arrived, once staff have looked")
@@ -80,6 +95,13 @@ class Payment(models.Model):
     expires_at = models.DateTimeField()
     slip_submitted_at = models.DateTimeField(null=True, blank=True)
     confirmed_at = models.DateTimeField(null=True, blank=True)
+    # Paid through a service (online.py)
+    provider_ref = models.CharField(max_length=80, blank=True, help_text="The charge at the payment service")
+    provider_final = models.BooleanField(default=False, help_text="The service has given its last word")
+    provider_checked_at = models.DateTimeField(null=True, blank=True)
+    pay_url = models.CharField(max_length=500, blank=True)
+    fee_satang = models.PositiveIntegerField(null=True, blank=True)
+    failure = models.CharField(max_length=20, blank=True, choices=GatewayFailure.choices)
     decided_by = models.CharField(max_length=80, blank=True)
     reject_reason = models.CharField(max_length=200, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -90,6 +112,7 @@ class Payment(models.Model):
             models.CheckConstraint(condition=Q(amount_satang__gt=0), name="payment_amount_positive"),
             # At most one confirmed payment per order: a paid order can never be paid twice.
             models.UniqueConstraint(fields=["order"], condition=Q(status="confirmed"), name="one_confirmed_payment_per_order"),
+            models.UniqueConstraint(fields=["provider_ref"], condition=~Q(provider_ref=""), name="one_payment_per_charge"),
         ]
 
     @property
@@ -131,6 +154,7 @@ class Refund(models.Model):
     class Method(models.TextChoices):
         TRANSFER = "transfer", "Bank transfer"
         CASH = "cash", "Cash"
+        GATEWAY = "gateway", "Through the payment service"
         OTHER = "other", "Other"
 
     payment = models.ForeignKey(Payment, on_delete=models.PROTECT, related_name="refunds")
@@ -145,3 +169,38 @@ class Refund(models.Model):
 
     class Meta:
         constraints = [models.CheckConstraint(condition=Q(amount_satang__gt=0), name="refund_amount_positive")]
+
+
+class ProviderEvent(models.Model):
+    """Every webhook that was really signed by the payment service, as it came. For when somebody disagrees later."""
+
+    event_id = models.CharField(max_length=80, unique=True)
+    charge_id = models.CharField(max_length=80, db_index=True)
+    body = models.TextField()
+    is_test = models.BooleanField(default=False)
+    received_at = models.DateTimeField(auto_now_add=True)
+    handled_at = models.DateTimeField(null=True, blank=True)
+
+
+class SandboxCharge(models.Model):
+    """What the pretend TrueMoney (gateways/fake.py) knows."""
+
+    charge_id = models.CharField(max_length=80, unique=True)
+    key = models.CharField(max_length=80, unique=True)
+    amount_satang = models.PositiveIntegerField()
+    description = models.CharField(max_length=100)
+    return_url = models.CharField(max_length=500)
+    status = models.CharField(max_length=12, default="pending")
+    failure = models.CharField(max_length=20, blank=True)
+    expires_at = models.DateTimeField()
+    webhook_at = models.DateTimeField(null=True, blank=True, help_text="Send the webhook at this moment")
+
+
+class SandboxTransfer(models.Model):
+    """What the pretend bank (sandbox.py) sent."""
+
+    payment = models.ForeignKey(Payment, on_delete=models.CASCADE, null=True, related_name="+")
+    account = models.ForeignKey(ReceivingAccount, on_delete=models.CASCADE, related_name="+")
+    amount_satang = models.PositiveIntegerField()
+    reference = models.CharField(max_length=40, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)

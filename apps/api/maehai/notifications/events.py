@@ -39,6 +39,10 @@ def slip_rejected(order, reason: str) -> None:
     _customer("slip_rejected", texts.customer_slip_rejected(order, reason), order)
 
 
+def paid_online(order) -> None:
+    _staff("paid_online", texts.staff_paid_online(order), order)
+
+
 def payment_short(order, received_satang: int, missing_satang: int) -> None:
     _customer("payment_short", texts.customer_payment_short(order, received_satang, missing_satang), order)
 

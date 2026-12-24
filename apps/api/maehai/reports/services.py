@@ -16,6 +16,7 @@ from maehai.inventory.models import Document
 from maehai.inventory.services import low_stock_count
 from maehai.orders.models import MONEY_IN_STATUSES, Order, OrderItem, OrderStatus
 from maehai.payments.accounts import changed_lately
+from maehai.payments.gateways import is_sandbox
 from maehai.payments.models import Payment, PaymentStatus
 from maehai.payments.services import awaiting_refund, awaiting_review
 
@@ -29,7 +30,7 @@ def _window(days: int, end: date | None = None) -> tuple[datetime, datetime, dat
 
 def _received(start: datetime, end: datetime):
     """Payments confirmed in the window, whatever happened to the order afterwards."""
-    return Payment.objects.filter(status=PaymentStatus.CONFIRMED, confirmed_at__gte=start, confirmed_at__lt=end)
+    return Payment.objects.filter(is_test=False, status=PaymentStatus.CONFIRMED, confirmed_at__gte=start, confirmed_at__lt=end)
 
 
 def _paid(start: datetime, end: datetime):
@@ -97,6 +98,7 @@ def todo(branch_ids: set[int] | None = None) -> dict:
         "to_pack": by_status.get(OrderStatus.PAID, 0),
         "low_stock": low_stock_count(branch_ids),
         "slips_to_receive": arriving.count(),
+        "test_mode": is_sandbox(),
         "account_change": {"account": str(changed), "at": changed.activated_at, "by": changed.activated_by} if (changed := changed_lately()) else None,
     }
 
@@ -113,7 +115,7 @@ def _variant_ids(promo) -> list[int]:
 
 def _units(variant_ids, start, end) -> int:
     return OrderItem.objects.filter(variant_id__in=variant_ids, order__status__in=MONEY_IN_STATUSES,
-                                    order__created_at__gte=start, order__created_at__lt=end).aggregate(q=Sum("quantity"))["q"] or 0
+                                    order__created_at__gte=start, order__created_at__lt=end).exclude(order__payments__is_test=True).aggregate(q=Sum("quantity"))["q"] or 0
 
 
 def campaign_report(days: int = 30) -> dict:
@@ -132,7 +134,7 @@ def campaign_report(days: int = 30) -> dict:
         if p_to <= p_from:
             continue                                   # not running in this window
         items = OrderItem.objects.filter(promotion=promo, order__status__in=MONEY_IN_STATUSES,
-                                         order__created_at__gte=start, order__created_at__lt=end)
+                                         order__created_at__gte=start, order__created_at__lt=end).exclude(order__payments__is_test=True)
         rows = list(items.values_list("unit_price_satang", "list_price_satang", "quantity", "order_id"))
         orders = len({r[3] for r in rows})
         units = sum(r[2] for r in rows)
@@ -157,7 +159,7 @@ def campaign_report(days: int = 30) -> dict:
         if not reds.exists():
             continue
         active = reds.filter(released_at__isnull=True)
-        counted = Order.objects.filter(coupon_redemption__in=active, status__in=MONEY_IN_STATUSES)
+        counted = Order.objects.filter(coupon_redemption__in=active, status__in=MONEY_IN_STATUSES).exclude(payments__is_test=True)
         goods = [(o.subtotal_satang, o.coupon_discount_satang, o.shipping_waived) for o in counted]
         discount = sum(g[1] for g in goods)
         coupons.append({

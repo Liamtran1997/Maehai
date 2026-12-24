@@ -4,6 +4,11 @@ from maehai.core.errors import Message
 
 NOT_PAYABLE = Message("NOT_PAYABLE", "This order cannot be paid yet")
 PROMPTPAY_NOT_SET = Message("PROMPTPAY_NOT_SET", "The shop cannot take PromptPay at the moment")
+METHOD_NOT_OFFERED = Message("METHOD_NOT_OFFERED", "This way to pay is not offered at the moment")
+AMOUNT_NOT_ALLOWED = Message("AMOUNT_NOT_ALLOWED", "TrueMoney takes {min_satang} to {max_satang} satang at a time")
+GATEWAY_DOWN = Message("GATEWAY_DOWN", "TrueMoney does not answer at the moment. Pay with PromptPay, or try again in a minute")
+GATEWAY_DECIDES = Message("GATEWAY_DECIDES", "TrueMoney says by itself whether this was paid. It cannot be confirmed or refused by hand")
+BAD_WEBHOOK = Message("BAD_WEBHOOK", "The signature is not right")
 SLIP_TYPES = Message("SLIP_TYPES", "Only JPG, PNG or WebP images are accepted")
 SLIP_TOO_BIG = Message("SLIP_TOO_BIG", "The file is over {max_mb} MB")
 PAYMENT_CLOSED = Message("PAYMENT_CLOSED", "This payment is already closed")

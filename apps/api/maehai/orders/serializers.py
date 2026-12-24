@@ -5,7 +5,7 @@ from django.utils import timezone
 from maehai.core.i18n import is_english, localized
 from maehai.notifications.texts import line_link_url, order_url
 from maehai.payments.models import PaymentStatus, RefundReason
-from maehai.payments.services import awaiting_refund, main_payment, used_by
+from maehai.payments.services import awaiting_refund, main_payment, methods_for, used_by
 
 from .models import Order, OrderEventKind, OrderStatus
 from .services import held_until
@@ -22,8 +22,11 @@ def payment_out(request, p, *, include_qr: bool, staff: bool = False) -> dict | 
     out = {
         "id": p.id, "status": p.status, "amount_satang": p.amount_satang, "received_satang": p.received_satang, "expires_at": p.expires_at,
         "qr_payload": (p.qr_payload or None) if (include_qr and live) else None, "account": _account_out(p.receiving_account),
-        "slip_url": None, "reject_reason": p.reject_reason,
+        "slip_url": None, "reject_reason": p.reject_reason, "method": p.method, "is_test": p.is_test, "failure": p.failure,
+        "pay_url": (p.pay_url or None) if (include_qr and live) else None,
     }
+    if staff:
+        out |= {"provider_ref": p.provider_ref, "fee_satang": p.fee_satang}
     if staff and (slip := p.last_slip):
         # Slips show bank details: only staff get a link, and it goes through a login-protected endpoint, never /media.
         url = lambda path: request.build_absolute_uri(f"/api/admin/{path}")
@@ -100,6 +103,7 @@ def order_out(request, o: Order, *, staff: bool = False, can_see_slips: bool = T
         "other_payments": [payment_out(request, p, include_qr=False, staff=True) for p in others if can_see_slips and (p.last_slip or p.received_satang)],
         "other_qrs": [{"id": p.id, "account": _account_out(p.receiving_account), "created_at": p.created_at} for p in others
                       if p.status == PaymentStatus.EXPIRED and p.receiving_account_id and p.receiving_account_id != main.receiving_account_id],
+        "pay_methods": methods_for(o) if not staff and o.status == OrderStatus.WAITING_PAYMENT else [],
         "fulfillment_branch": o.fulfillment_branch,
         "line_linked": bool(o.line_user_id),
         "line_link_url": None if o.line_user_id or not settings.LINE_OA_ID else line_link_url(o),

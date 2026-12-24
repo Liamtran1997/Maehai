@@ -1,12 +1,13 @@
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.urls import path
+from django.urls import include, path
 
 from .api import api
 
 urlpatterns = [
     path("django-admin/", admin.site.urls),
+    path("api/sandbox/", include("maehai.payments.sandbox")),      # 404 unless PAYMENTS_MODE=sandbox
     path("api/", api.urls),
 ]
 

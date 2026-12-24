@@ -15,6 +15,7 @@ from maehai.core.models import audit
 from maehai.core.permissions import check, has
 from maehai.inventory import services as stock
 from maehai.inventory.models import Branch
+from maehai.payments import online
 from maehai.payments import services as payment_services
 from maehai.payments.models import Payment, PaymentSlip, PaymentStatus
 from maehai.shipping.schedule import earliest_fulfillment_date
@@ -138,6 +139,8 @@ def set_fee(request, number: str, data: FeeIn):
 def set_status(request, number: str, data: StatusIn):
     order = get_object_or_404(staff_orders(request), number=number)
     if data.status == OrderStatus.CANCELLED:
+        online.sync_order(order)                     # it may have been paid with TrueMoney just now
+        order.refresh_from_db()
         # Cancelling after payment means the shop owes money back, so it needs the stronger permission.
         paid = order.status in (OrderStatus.PAID, OrderStatus.PACKING) or order.payments.filter(status=PaymentStatus.SHORT).exists()
         check(request, Perm.ORDERS_CANCEL_PAID if paid else Perm.ORDERS_CANCEL)
@@ -158,6 +161,12 @@ def confirm_payment(request, payment_id: int, data: ConfirmIn):
         audit(request, Audit.PAYMENT_CONFIRM, p.order.number, amount_satang=p.received_satang, account=str(p.receiving_account or ""),
               status=p.status, reference=data.transaction_ref)
     return payment_out(request, p, include_qr=False, staff=True)
+
+
+@router.post("/payments/{payment_id}/check", response=PaymentOut, auth=requires(Perm.PAYMENTS_REVIEW))
+def check_payment(request, payment_id: int):
+    """TrueMoney: ask the payment service now."""
+    return payment_out(request, online.sync(_payment(request, payment_id), now=True), include_qr=False, staff=True)
 
 
 @router.post("/payments/{payment_id}/reject", response=PaymentOut, auth=requires(Perm.PAYMENTS_REVIEW))

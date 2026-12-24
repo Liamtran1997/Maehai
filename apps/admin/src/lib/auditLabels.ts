@@ -35,6 +35,7 @@ export const AUDIT_LABEL: Record<AuditAction, string> = {
   "payment.account_close": t("ปิดบัญชีรับเงิน"),
   "payment.account_switch": t("เปลี่ยนบัญชีรับเงิน"),
   "payment.confirm": t("ยืนยันการชำระเงิน"),
+  "payment.method_switch": t("เปิด/ปิดวิธีชำระเงิน"),
   "payment.reject": t("ไม่ผ่านสลิป"),
   "price.change": t("แก้ราคา"),
   "product.create": t("เพิ่มสินค้า"),

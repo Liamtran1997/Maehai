@@ -1,4 +1,4 @@
-import { AccountStatus, OrderStatus, PaymentStatus, Perm } from "@maehai/api-client";
+import { AccountStatus, OrderStatus, PaymentMethod, PaymentStatus, Perm } from "@maehai/api-client";
 import { formatTHB } from "@maehai/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
@@ -19,7 +19,8 @@ export function PaymentReview({ order: o, payment: p, onDone }: { order: Order; 
   const [sure, setSure] = useState(false);              // asked "did the money really arrive?"
   const received = bahtToSatang(amount);
   const waiting = o.status === OrderStatus.WAITING_PAYMENT;
-  const open = p.status === PaymentStatus.SLIP_SUBMITTED || (waiting && (p.status === PaymentStatus.PENDING || p.status === PaymentStatus.SHORT));
+  const online = p.method !== PaymentMethod.PROMPTPAY;      // the payment service decides, staff only look
+  const open = !online && (p.status === PaymentStatus.SLIP_SUBMITTED || (waiting && (p.status === PaymentStatus.PENDING || p.status === PaymentStatus.SHORT)));
   const old = p.account && p.account.status !== AccountStatus.ACTIVE;
   const where = p.account ? `${p.account.bank || "PromptPay"} ··${p.account.last4}` : "PromptPay";
 
@@ -34,6 +35,12 @@ export function PaymentReview({ order: o, payment: p, onDone }: { order: Order; 
     onSuccess: () => { setReason(""); onDone(); },
   });
 
+  const check = useMutation({
+    meta: { done: false },
+    mutationFn: async () => unwrap(await api.POST("/api/admin/payments/{payment_id}/check", { params: { path: { payment_id: p.id } } })),
+    onSuccess: (r) => { toast(t("TrueMoney: {0}", label("PaymentStatus", r.status))); onDone(); },
+  });
+
   // What confirming will do, said before it is done.
   const outcome = received === null ? "" : !waiting ? t("คำสั่งซื้อนี้ไม่ต้องใช้เงินแล้ว ระบบจะบันทึกว่าต้องคืน {0}", formatTHB(received))
     : received < p.amount_satang ? t("ยังขาด {0} คำสั่งซื้อจะรอให้ลูกค้าโอนส่วนที่ขาด", formatTHB(p.amount_satang - received))
@@ -44,14 +51,25 @@ export function PaymentReview({ order: o, payment: p, onDone }: { order: Order; 
       <div className="rowline"><span className="ink-muted">{t("ยอด")}</span><span className="num bold">{formatTHB(p.amount_satang)}</span></div>
       {p.received_satang != null && p.received_satang !== p.amount_satang && <div className="rowline"><span className="ink-muted">{t("ได้รับจริง")}</span><span className="num bold">{formatTHB(p.received_satang)}</span></div>}
       <div className="rowline"><span className="ink-muted">{t("สถานะ")}</span><span className="bold">{label("PaymentStatus", p.status)}</span></div>
-      <div className="rowline"><span className="ink-muted">{t("เงินต้องเข้าบัญชี")}</span><span className="bold">{where}</span></div>
+      <div className="rowline"><span className="ink-muted">{t("จ่ายด้วย")}</span><span className="bold">{label("PaymentMethod", p.method)}</span></div>
+      {!online && <div className="rowline"><span className="ink-muted">{t("เงินต้องเข้าบัญชี")}</span><span className="bold">{where}</span></div>}
+      {online && (
+        <>
+          {p.failure && <p className="sm">{label("GatewayFailure", p.failure)}</p>}
+          {p.fee_satang != null && <div className="rowline"><span className="ink-muted">{t("ค่าธรรมเนียม")}</span><span className="num">{formatTHB(p.fee_satang)}</span></div>}
+          {p.provider_ref && <p className="xs ink-muted" style={{ overflowWrap: "anywhere" }}>{t("เลขรายการ")} <span className="mh-code">{p.provider_ref}</span></p>}
+          {waiting && p.status === PaymentStatus.PENDING && can(Perm.PAYMENTS_REVIEW) && (
+            <><p className="sm ink-muted">{t("ลูกค้ากำลังจ่ายใน TrueMoney ระบบยืนยันให้เองเมื่อเงินเข้า")}</p><BusyButton busy={check.isPending} busyText={t("กำลังตรวจ…")} look="secondary" small type="button" onClick={() => check.mutate()}>{t("ถามผลจาก TrueMoney")}</BusyButton></>
+          )}
+        </>
+      )}
       {old && open && <div className="notice notice--warn"><p><b>{t("ไม่ใช่บัญชีปัจจุบัน")}</b> {p.account!.status === AccountStatus.BLOCKED ? t("บัญชีนี้หยุดใช้ฉุกเฉิน เจ้าของร้านเท่านั้นที่ยืนยันได้") : t("ลูกค้าโอนด้วย QR เดิม ตรวจเงินเข้าที่ {0}", where)}</p></div>}
       {p.slip_used_by && <div className="notice notice--warn" role="alert"><p><b>{t("สลิปซ้ำ")}</b> {t("รูปนี้ใช้กับคำสั่งซื้อ {0} ไปแล้ว", p.slip_used_by)}</p></div>}
       {can(Perm.PAYMENTS_REVIEW) && (p.slip_url || p.earlier_slip_urls.length > 0) && (
         <div className="mh-row" style={{ gap: 8 }}>{p.slip_url && <SlipImage url={p.slip_url} />}{p.earlier_slip_urls.map((url) => <div key={url} className="slip-earlier"><SlipImage url={url} /><span className="xs ink-muted">{t("สลิปก่อนหน้า")}</span></div>)}</div>
       )}
       {p.reject_reason && <p className="sm ink-muted">{t("เหตุผลที่ไม่ผ่าน:")} {p.reject_reason}</p>}
-      <ErrorNotice error={confirm.error ?? reject.error} />
+      <ErrorNotice error={confirm.error ?? reject.error ?? check.error} />
       {can(Perm.PAYMENTS_REVIEW) && open && (
         <>
           <p className="xs ink-muted">{t("เปิดแอปธนาคาร {0} ดูว่าเงินเข้าจริง อย่าเชื่อรูปสลิปอย่างเดียว", where)}</p>

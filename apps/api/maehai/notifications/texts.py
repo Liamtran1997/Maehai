@@ -52,6 +52,10 @@ def staff_slip(order, amount_satang: int) -> str:
     return f"ลูกค้าแนบสลิป {order.number}\nยอด {format_thb(amount_satang)}\nตรวจสลิป: {_admin_url(order)}"
 
 
+def staff_paid_online(order) -> str:
+    return f"ได้รับเงินทาง TrueMoney แล้ว {format_thb(order.total_satang)}\nคำสั่งซื้อ {order.number} พร้อมจัดเตรียม\n{_admin_url(order)}"
+
+
 def staff_low_stock(variant, branch, available: int) -> str:
     what = "หมดแล้ว" if available <= 0 else f"เหลือ {available}"
     return f"สต็อกใกล้หมด {branch.name}\n{variant} {what}\nเติมสต็อกที่: {settings.ADMIN_URL}/warehouse?tab=stock"
@@ -59,7 +63,7 @@ def staff_low_stock(variant, branch, available: int) -> str:
 
 def customer_fee_quoted(order) -> str:
     return (f"ร้านแม่ฮายแจ้งค่าจัดส่งแล้ว\nคำสั่งซื้อ {order.number}\nค่าจัดส่ง {format_thb(order.shipping_fee_satang)} "
-            f"· รวมทั้งสิ้น {format_thb(order.total_satang)}\nเปิดลิงก์เพื่อชำระเงินผ่าน PromptPay:\n{order_url(order)}")
+            f"· รวมทั้งสิ้น {format_thb(order.total_satang)}\nเปิดลิงก์เพื่อชำระเงิน:\n{order_url(order)}")
 
 
 def customer_paid(order) -> str:

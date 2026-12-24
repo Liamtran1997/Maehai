@@ -203,9 +203,11 @@ def quote_fee(order: Order, fee_satang: int, actor: str) -> Order:
 
 
 @transaction.atomic
-def staff_set_status(order: Order, to: str, actor: str, tracking_ref: str = "", **why) -> Order:
-    """why: facts for the order's history, such as reason=EndReason.UNPAID."""
+def staff_set_status(order: Order, to: str, actor: str, tracking_ref: str = "", only_unpaid: bool = False, **why) -> Order:
+    """only_unpaid: refuse if money came in since the caller looked. why: facts for the order's history, such as reason=EndReason.UNPAID."""
     order = Order.objects.select_for_update().get(pk=order.pk)
+    if only_unpaid and order.status != OrderStatus.WAITING_PAYMENT:
+        raise ApiError(409, msg.BAD_STATUS_MOVE(from_status=order.status, to_status=to))
     if to == OrderStatus.SHIPPED and order.shipping_method.kind == ShippingMethod.Kind.PICKUP:
         raise ApiError(409, msg.PICKUP_NOT_SHIPPED)
     if to == OrderStatus.CANCELLED:

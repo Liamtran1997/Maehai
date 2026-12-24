@@ -20,6 +20,7 @@ Cập nhật: 12/10/2026. Phần kỹ thuật đã làm xong trên máy phát tr
 - [ ] **Chốt cách chia hàng giữa online và bán tại quầy** (spec kho, Q1): đặt "โควตาออนไลน์ต่อวัน" cho từng món ở từng chi nhánh (cột `online_quota` trong file CSV hoặc nút "โควตา / จุดเตือน"). Để trống thì online bán được tới khi hết tồn. Nhân viên bấm "หมดหน้าร้าน" khi quầy bán hết.
 - [ ] **Chốt thời gian giữ hàng cho đơn chưa thanh toán**: mặc định 60 phút (`ORDER_UNPAID_EXPIRY_MINUTES`), job kiểm tra mỗi 5 phút. Đơn đã gửi slip không bị hủy.
 - [ ] **Tài khoản PromptPay** nhận tiền (nên dùng mã số thuế): thêm ở trang quản trị "การรับเงิน", điền ngân hàng và tên tài khoản, chuyển thử ฿1. Và tiệm có đăng ký VAT hay không.
+- [ ] **TrueMoney** (nếu dùng): hợp đồng với cổng thanh toán, khoá test và khoá thật, rồi bật ở trang "การรับเงิน". `PAYMENTS_MODE` trên máy chủ phải là `live`. Bổ sung TrueMoney vào trang điều khoản và chính sách bảo mật.
 - [ ] **Ngày nghỉ** không giao hàng (biến `NON_WORKING_DATES`).
 - [ ] **Điền các chỗ [ระบุ]** trong trang chính sách, rồi nhờ tư vấn pháp lý kiểm tra (PDPA, thời hạn lưu dữ liệu, hoàn tiền, điều khoản vận chuyển).
 - [ ] Ảnh sản phẩm mới chụp nếu ảnh trên site cũ không đủ đẹp.

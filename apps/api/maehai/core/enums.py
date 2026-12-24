@@ -82,6 +82,7 @@ class Audit(StrEnum):
     PAYMENT_ACCOUNT_CLOSE = "payment.account_close"
     PAYMENT_ACCOUNT_SWITCH = "payment.account_switch"
     PAYMENT_CONFIRM = "payment.confirm"
+    PAYMENT_METHOD_SWITCH = "payment.method_switch"
     PAYMENT_REJECT = "payment.reject"
     PRICE_CHANGE = "price.change"
     PRODUCT_CREATE = "product.create"

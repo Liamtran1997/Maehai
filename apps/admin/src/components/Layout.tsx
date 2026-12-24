@@ -54,6 +54,8 @@ export function Layout() {
   };
   const link = ({ isActive }: { isActive: boolean }) => `nav${isActive ? " nav--on" : ""}`;
   return (
+    <>
+    {todo.data?.test_mode && <p className="test-banner" role="note">{t("ทดสอบระบบ: เงินทุกยอดเป็นของจำลอง ไม่นับเป็นยอดขาย")}</p>}
     <div className={`adm${menuOpen ? " adm--menu-open" : ""}`}>
       <header className="appbar">
         <button type="button" className="menu-btn" aria-expanded={menuOpen} aria-controls="side-menu" aria-label={t("เปิดเมนู")} onClick={() => setMenuOpen((o) => !o)}>
@@ -103,5 +105,6 @@ export function Layout() {
       <Toasts />
       {expired && <SessionExpired />}
     </div>
+    </>
   );
 }

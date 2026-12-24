@@ -132,7 +132,8 @@ def campaign_orders(c: Campaign):
     """Orders placed while the campaign was running, paid and not cancelled."""
     from maehai.orders.models import MONEY_IN_STATUSES, Order
 
-    return Order.objects.filter(status__in=MONEY_IN_STATUSES, created_at__gte=c.starts_at, created_at__lt=effective_end(c))
+    return Order.objects.filter(status__in=MONEY_IN_STATUSES, created_at__gte=c.starts_at, created_at__lt=effective_end(c)) \
+        .exclude(payments__is_test=True)
 
 
 def safe_redirect(url: str, *, english: bool = False) -> str:

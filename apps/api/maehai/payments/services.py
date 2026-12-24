@@ -16,8 +16,17 @@ from maehai.notifications import events as notify
 from maehai.orders import services as order_services
 from maehai.orders.models import Order, OrderEventKind, OrderStatus
 
+from . import gateways
 from . import messages as msg
-from .models import Payment, PaymentSlip, PaymentStatus, ReceivingAccount, Refund
+from .models import (
+    MethodSwitch,
+    Payment,
+    PaymentMethod,
+    PaymentSlip,
+    PaymentStatus,
+    ReceivingAccount,
+    Refund,
+)
 from .promptpay import qr_payload
 
 # What an order is about, most telling first: a slip to look at, then money that arrived, then the newest attempt.
@@ -53,34 +62,75 @@ def _active_account() -> ReceivingAccount:
     raise ApiError(503, msg.PROMPTPAY_NOT_SET)
 
 
-@transaction.atomic
-def start_payment(order: Order) -> Payment:
-    """Get the live QR for an order, or make a new one. Order must be waiting for payment with a known total."""
+def is_on(method: str) -> bool:
+    """Whether the owner offers this way to pay. TrueMoney starts switched off, except in the sandbox."""
+    row = MethodSwitch.objects.filter(pk=method).first()
+    return row.enabled if row else method == PaymentMethod.PROMPTPAY or gateways.is_sandbox()
+
+
+def methods_for(order: Order) -> list[str]:
+    """The ways to pay this order right now."""
+    from . import online
+
+    out = []
+    if is_on(PaymentMethod.PROMPTPAY) and ReceivingAccount.objects.filter(status=ReceivingAccount.Status.ACTIVE).exists():
+        out.append(PaymentMethod.PROMPTPAY.value)
+    if is_on(PaymentMethod.TRUEMONEY) and online.ready_for(order.total_satang):
+        out.append(PaymentMethod.TRUEMONEY.value)
+    return out
+
+
+def payload_for(account: ReceivingAccount, amount_satang: int, payment: Payment | None = None) -> str:
+    """What goes in the QR. In the sandbox a link to the pretend bank, never a number that takes real money."""
+    if gateways.is_sandbox():
+        from .sandbox import qr_url
+        return qr_url(account, amount_satang, payment)
+    return qr_payload(account.promptpay_id, amount_satang)
+
+
+def lock_for_payment(order: Order) -> tuple[Order, Payment | None]:
+    """The order, locked and ready to be paid, with the attempt that is still open. Raises when it cannot be paid."""
     order = Order.objects.select_for_update().get(pk=order.pk)
     if order.status != OrderStatus.WAITING_PAYMENT or order.total_satang is None:
         raise ApiError(409, msg.NOT_PAYABLE)
     if order.needs_terms:
         raise ApiError(409, common.TERMS_REQUIRED)
     current = live_payment(order)
+    if current and current.is_test != gateways.is_sandbox():
+        current = None                                       # left over from before the mode was switched
+    return order, current
+
+
+def new_attempt(order: Order, *, method: str, **fields) -> Payment:
+    """One way to pay is open at a time."""
+    _expire_open(order)
+    return Payment.objects.create(order=order, method=method, amount_satang=order.total_satang, is_test=gateways.is_sandbox(),
+                                  expires_at=timezone.now() + timedelta(minutes=settings.PAYMENT_WINDOW_MINUTES), **fields)
+
+
+@transaction.atomic
+def start_payment(order: Order) -> Payment:
+    """Get the live PromptPay QR for an order, or make a new one. Order must be waiting for payment with a known total."""
+    order, current = lock_for_payment(order)
     if current and current.status != PaymentStatus.PENDING:
         return current                                       # a slip is being checked, or part of the money is here
 
+    if not is_on(PaymentMethod.PROMPTPAY):
+        raise ApiError(409, msg.METHOD_NOT_OFFERED)
     account = _active_account()
     if current and current.receiving_account_id == account.pk and current.amount_satang == order.total_satang:
         return current
-    _expire_open(order)
-    return Payment.objects.create(
-        order=order, receiving_account=account, amount_satang=order.total_satang,
-        qr_payload=qr_payload(account.promptpay_id, order.total_satang),
-        expires_at=timezone.now() + timedelta(minutes=settings.PAYMENT_WINDOW_MINUTES),
-    )
+    payment = new_attempt(order, method=PaymentMethod.PROMPTPAY, receiving_account=account)
+    payment.qr_payload = payload_for(account, order.total_satang, payment)
+    payment.save(update_fields=["qr_payload"])
+    return payment
 
 
 def _expire_open(order: Order, keep: Payment | None = None) -> None:
     order.payments.filter(status=PaymentStatus.PENDING).exclude(pk=keep.pk if keep else None).update(status=PaymentStatus.EXPIRED)
 
 
-def _locked(payment: Payment) -> tuple[Order, Payment]:
+def lock_both(payment: Payment) -> tuple[Order, Payment]:
     """The order first, then the payment: every path takes the two locks in this order."""
     order = Order.objects.select_for_update().get(pk=payment.order_id)
     return order, Payment.objects.select_for_update().get(pk=payment.pk)
@@ -92,8 +142,8 @@ def submit_slip(payment: Payment, file) -> Payment:
     cancelled: the money is real all the same, so the slip is taken and stays with the attempt it belongs to."""
     check_image(file, max_bytes=settings.SLIP_MAX_BYTES, too_big=msg.SLIP_TOO_BIG(max_mb=settings.SLIP_MAX_BYTES // (1024 * 1024)),
                 allowed=STILL, wrong_type=msg.SLIP_TYPES)
-    order, payment = _locked(payment)
-    if payment.status in (PaymentStatus.CONFIRMED, PaymentStatus.SURPLUS):
+    order, payment = lock_both(payment)
+    if payment.method != PaymentMethod.PROMPTPAY or payment.status in (PaymentStatus.CONFIRMED, PaymentStatus.SURPLUS):
         raise ApiError(409, msg.PAYMENT_CLOSED)
     file.seek(0)
     digest = hashlib.sha256(file.read()).hexdigest()
@@ -147,16 +197,19 @@ def _use_slip(payment: Payment, transaction_ref: str) -> None:
 
 
 @transaction.atomic
-def confirm(payment: Payment, actor: str, *, received_satang: int | None = None, transaction_ref: str = "", blocked_ok: bool = False) -> Payment:
-    """Staff found the money in the bank. Idempotent.
+def confirm(payment: Payment, actor: str, *, received_satang: int | None = None, transaction_ref: str = "", blocked_ok: bool = False,
+            by_gateway: bool = False) -> Payment:
+    """Staff found the money in the bank, or the payment service says it was paid (by_gateway). Idempotent.
 
     received_satang: everything that arrived for this attempt so far (None = exactly what was asked).
     The order is paid when that is enough. Too little: the order keeps waiting for the rest. The order was cancelled or paid
     already: the money is recorded and shows as owed back, it is never refused."""
-    order, payment = _locked(payment)
+    order, payment = lock_both(payment)
     if payment.status in (PaymentStatus.CONFIRMED, PaymentStatus.SURPLUS):
         return payment
-    if payment.status in (PaymentStatus.REJECTED, PaymentStatus.EXPIRED) and payment.slip_submitted_at is None:
+    if not by_gateway and payment.method != PaymentMethod.PROMPTPAY:
+        raise ApiError(409, msg.GATEWAY_DECIDES)
+    if not by_gateway and payment.status in (PaymentStatus.REJECTED, PaymentStatus.EXPIRED) and payment.slip_submitted_at is None:
         raise ApiError(409, msg.NO_SLIP)
     account = payment.receiving_account
     if account and account.status == ReceivingAccount.Status.BLOCKED and not blocked_ok:
@@ -182,6 +235,8 @@ def confirm(payment: Payment, actor: str, *, received_satang: int | None = None,
     if payment.status == PaymentStatus.CONFIRMED:
         order_services.change_status(order, OrderStatus.PAID, actor=actor, system=True)
         notify.payment_confirmed(order)
+        if by_gateway:
+            notify.paid_online(order)                        # nobody checked a slip, so nobody knows yet that there is something to pack
     elif payment.status == PaymentStatus.SHORT:
         order_services.log(order, OrderEventKind.PAYMENT_SHORT, actor=actor, amount_satang=payment.received_satang, missing_satang=needed - payment.received_satang)
         notify.payment_short(order, payment.received_satang, needed - payment.received_satang)
@@ -195,12 +250,12 @@ def _qr_for_the_rest(payment: Payment) -> str:
     account = payment.receiving_account
     if account is None or account.status != ReceivingAccount.Status.ACTIVE:
         return ""
-    return qr_payload(account.promptpay_id, payment.amount_satang - payment.received_satang)
+    return payload_for(account, payment.amount_satang - payment.received_satang, payment)
 
 
 @transaction.atomic
 def reject(payment: Payment, actor: str, reason: str) -> Payment:
-    order, payment = _locked(payment)
+    order, payment = lock_both(payment)
     if payment.status != PaymentStatus.SLIP_SUBMITTED:
         raise ApiError(409, msg.NOT_WAITING_FOR_REVIEW)
     # A refused second slip leaves what arrived before as it was.
@@ -213,9 +268,14 @@ def reject(payment: Payment, actor: str, reason: str) -> Payment:
     return payment
 
 
+def _in_this_mode():
+    """Once the shop is live, what was tried out in the sandbox is no work for anybody."""
+    return Payment.objects.all() if gateways.is_sandbox() else Payment.objects.filter(is_test=False)
+
+
 def awaiting_review():
     """Slips a customer sent that nobody has checked yet. The dashboard counts them and the order list filters on them."""
-    return Payment.objects.filter(status=PaymentStatus.SLIP_SUBMITTED)
+    return _in_this_mode().filter(status=PaymentStatus.SLIP_SUBMITTED)
 
 
 def awaiting_refund():
@@ -230,7 +290,7 @@ def awaiting_refund():
         When(status=PaymentStatus.CONFIRMED, then=received - F("amount_satang")),
         default=Value(0), output_field=IntegerField())
     settled = Subquery(Refund.objects.filter(payment=OuterRef("pk")).order_by().values("payment").annotate(s=Sum("owed_satang")).values("s"))
-    return Payment.objects.annotate(due_satang=owed - Coalesce(settled, 0)).filter(due_satang__gt=0)
+    return _in_this_mode().annotate(due_satang=owed - Coalesce(settled, 0)).filter(due_satang__gt=0)
 
 
 @transaction.atomic

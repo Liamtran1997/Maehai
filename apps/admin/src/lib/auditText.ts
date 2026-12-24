@@ -34,6 +34,8 @@ function facts(a: AuditEntry): string[] {
       return d.old ? [t("แทน {0}", d.old)] : [];
     case AuditAction.PAYMENT_CONFIRM:
       return [money(d.amount_satang), d.account, label("PaymentStatus", d.status), d.reference].filter(Boolean);
+    case AuditAction.PAYMENT_METHOD_SWITCH:
+      return [d.enabled ? t("เปิดรับ") : t("ปิดรับ")];
     case AuditAction.PAYMENT_REJECT:
       return d.account ? [d.account] : [];
     case AuditAction.CAMPAIGN_DUPLICATE:

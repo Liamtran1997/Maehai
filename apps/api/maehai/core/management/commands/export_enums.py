@@ -20,7 +20,14 @@ from maehai.inventory.models import (
     WasteKind,
 )
 from maehai.orders.models import OrderChannel, OrderEventKind, OrderStatus
-from maehai.payments.models import PaymentStatus, ReceivingAccount, Refund, RefundReason
+from maehai.payments.gateways.base import GatewayFailure
+from maehai.payments.models import (
+    PaymentMethod,
+    PaymentStatus,
+    ReceivingAccount,
+    Refund,
+    RefundReason,
+)
 from maehai.payments.promptpay import PromptPayIdType
 from maehai.shipping.models import ShippingMethod
 
@@ -28,7 +35,7 @@ ENUMS = {
     "DiscountKind": Coupon.Kind, "PromotionScope": Promotion.Scope, "RunState": RunState, "CampaignStatus": CampaignStatus, "CampaignTheme": Campaign.Theme,
     "Role": Role, "Perm": Perm, "AuditAction": Audit,
     "OrderStatus": OrderStatus, "OrderChannel": OrderChannel, "OrderEventKind": OrderEventKind,
-    "PaymentStatus": PaymentStatus, "RefundMethod": Refund.Method, "RefundReason": RefundReason, "AccountStatus": ReceivingAccount.Status, "PromptPayIdType": PromptPayIdType, "ShippingKind": ShippingMethod.Kind,
+    "PaymentStatus": PaymentStatus, "PaymentMethod": PaymentMethod, "GatewayFailure": GatewayFailure, "RefundMethod": Refund.Method, "RefundReason": RefundReason, "AccountStatus": ReceivingAccount.Status, "PromptPayIdType": PromptPayIdType, "ShippingKind": ShippingMethod.Kind,
     "BranchKind": Branch.Kind, "DocKind": Document.Kind, "DocStatus": Document.Status, "SourceKind": Source.Kind,
     "MaterialKind": Material.Kind, "WasteKind": WasteKind, "StockNote": StockNote, "StockReason": StockMovement.Reason, "MaterialReason": MaterialMovement.Reason,
 }

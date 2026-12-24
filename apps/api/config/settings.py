@@ -101,9 +101,24 @@ ORDER_CUTOFF_HOUR = 13            # orders placed after 13:00 count as the next 
 NO_FULFILLMENT_WEEKDAYS = [6]     # Python weekday(): Monday=0 ... Sunday=6
 NON_WORKING_DATES = [d for d in os.environ.get("NON_WORKING_DATES", "").split(",") if d]  # YYYY-MM-DD, Thai public holidays
 PAYMENT_WINDOW_MINUTES = 15       # PromptPay QR lifetime
+# "live": real PromptPay numbers, and TrueMoney through TRUEMONEY_GATEWAY. "sandbox": pretend banks on this server (payments/sandbox.py).
+PAYMENTS_MODE = os.environ.get("PAYMENTS_MODE", "live").strip().lower() or "live"
+TRUEMONEY_GATEWAY = os.environ.get("TRUEMONEY_GATEWAY", "")          # dotted path of a class like payments/gateways/base.py Gateway
+TRUEMONEY_SECRET_KEY = os.environ.get("TRUEMONEY_SECRET_KEY", "")
+SANDBOX_GATEWAY_DOWN = os.environ.get("SANDBOX_GATEWAY_DOWN", "0") == "1"   # sandbox only: act as if TrueMoney does not answer
+if PAYMENTS_MODE not in ("live", "sandbox"):
+    from django.core.exceptions import ImproperlyConfigured
+
+    raise ImproperlyConfigured("PAYMENTS_MODE must be 'live' or 'sandbox'")
+if PAYMENTS_MODE == "sandbox" and TRUEMONEY_SECRET_KEY and "_test_" not in TRUEMONEY_SECRET_KEY:
+    from django.core.exceptions import ImproperlyConfigured
+
+    raise ImproperlyConfigured("PAYMENTS_MODE=sandbox with a live TRUEMONEY_SECRET_KEY: customers could believe they had paid. Remove one of them")
 PUBLIC_SHOP_URL = os.environ.get("PUBLIC_SHOP_URL", "http://localhost:3000")
 # Origin that customers' browsers use for uploaded files (e.g. https://maehai.example.com). Empty = this request's host.
 PUBLIC_MEDIA_ORIGIN = os.environ.get("PUBLIC_MEDIA_ORIGIN", "").rstrip("/")
+# Where browsers reach this API. Only the sandbox pages are linked with it.
+PUBLIC_API_URL = (os.environ.get("PUBLIC_API_URL") or PUBLIC_MEDIA_ORIGIN or "http://localhost:8000").rstrip("/")
 
 # Slip verification: dotted path of a class with verify(payment) -> SlipResult. ManualReview = staff check by hand.
 SLIP_VERIFIER = os.environ.get("SLIP_VERIFIER", "maehai.payments.providers.ManualReview")

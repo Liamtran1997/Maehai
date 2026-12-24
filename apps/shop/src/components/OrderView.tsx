@@ -1,5 +1,5 @@
 "use client";
-import { AccountStatus, OrderEventKind, OrderStatus, PaymentStatus, label, orderEventText } from "@maehai/api-client";
+import { AccountStatus, OrderEventKind, OrderStatus, PaymentMethod, PaymentStatus, label, orderEventText } from "@maehai/api-client";
 import { ORDER_PILL, StatusPill, formatClock, formatDate, formatDateTime, formatTHB } from "@maehai/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { to } from "../i18n";
@@ -70,7 +70,7 @@ export function OrderView({ number, token }: { number: string; token: string }) 
       {order.status === OrderStatus.CANCELLED && (order.refund
         ? <div className="notice notice--ok"><p>{t.refunded(formatTHB(order.refund.amount_satang), formatDate(order.refund.paid_on, lang))}</p></div>
         : <div className="notice notice--warn"><p>{t.cancelled}</p></div>)}
-      {order.status !== OrderStatus.WAITING_PAYMENT && <LateSlip order={order} onChange={load} />}
+      {order.status === OrderStatus.CANCELLED && <LateSlip order={order} onChange={load} />}
       {order.status !== OrderStatus.DONE && order.status !== OrderStatus.CANCELLED && (order.line_linked ? (
         <div className="notice notice--ok"><p>{t.lineOn}</p></div>
       ) : order.line_link_url && (
@@ -109,6 +109,7 @@ export function OrderView({ number, token }: { number: string; token: string }) 
         </ol>
       </div>
       <div className="panel"><p className="sm ink-muted">{t.questions}</p></div>
+      {order.status !== OrderStatus.WAITING_PAYMENT && order.status !== OrderStatus.CANCELLED && <LateSlip order={order} onChange={load} />}
       </aside>
     </section>
   );
@@ -157,16 +158,27 @@ function PayPanel({ order, onChange }: { order: Order; onChange: () => void | Pr
   // The shop can refuse a slip or change the total while this page is open.
   useEffect(() => { if (order.payment) setPayment(order.payment); }, [order.payment?.id, order.payment?.status, order.payment?.qr_payload]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const charge = useCallback(async () => {
+  const offered = order.pay_methods;
+  // The way to pay on screen. TrueMoney is only started by its button: looking at it must not end the QR.
+  const [method, setMethod] = useState<string>(order.payment?.method === PaymentMethod.TRUEMONEY && order.payment.status !== PaymentStatus.EXPIRED ? PaymentMethod.TRUEMONEY
+    : offered.includes(PaymentMethod.PROMPTPAY) || !offered.includes(PaymentMethod.TRUEMONEY) ? PaymentMethod.PROMPTPAY : PaymentMethod.TRUEMONEY);
+
+  const charge = useCallback(async (by: PaymentMethod = PaymentMethod.PROMPTPAY) => {
     setBusy(true); setError(null);
-    const res = await api.POST("/api/payments/{number}/charge", { params: { path: { number: order.number }, query: { token: order.token } } }).catch(() => null);
+    const res = await api.POST("/api/payments/{number}/charge", { params: { path: { number: order.number }, query: { token: order.token, method: by } } }).catch(() => null);
     setBusy(false);
-    if (res?.data) setPayment(res.data); else setError(res ? errorText(res.error) : u.netError);
+    if (res?.data) { setPayment(res.data); return res.data; }
+    setError(res ? errorText(res.error) : u.netError);
+    if (res) void onChange();                          // it may turn out to be paid already
+    return null;
   }, [order.number, order.token]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => { if (!payment || (payment.status === PaymentStatus.PENDING && !payment.qr_payload)) void charge(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (method === PaymentMethod.PROMPTPAY && offered.length > 0 && (!payment || (payment.status === PaymentStatus.PENDING && !payment.qr_payload))) void charge();
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const expired = payment?.status === PaymentStatus.EXPIRED || (payment?.status === PaymentStatus.PENDING && left === 0);
+  const failedOnline = payment?.method === PaymentMethod.TRUEMONEY && payment.status === PaymentStatus.FAILED;
+  const expired = failedOnline || payment?.status === PaymentStatus.EXPIRED || (payment?.status === PaymentStatus.PENDING && left === 0);
   const needsNew = expired || payment?.status === PaymentStatus.REJECTED;
   const short = payment?.status === PaymentStatus.SHORT;
   const missing = short ? payment.amount_satang - (payment.received_satang ?? 0) : 0;
@@ -180,12 +192,69 @@ function PayPanel({ order, onChange }: { order: Order; onChange: () => void | Pr
 
   const mm = left === null ? "" : `${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`;
 
+  // Back from TrueMoney, or still there: keep asking, because the message from TrueMoney can get lost.
+  const inApp = payment?.method === PaymentMethod.TRUEMONEY && payment.status === PaymentStatus.PENDING;
+  useEffect(() => {
+    if (!inApp) return;
+    const ask = async () => {
+      const res = await api.POST("/api/payments/{number}/check", { params: { path: { number: order.number }, query: { token: order.token } } }).catch(() => null);
+      if (res?.data && res.data.status !== PaymentStatus.PENDING) { setPayment(res.data); void onChange(); }
+    };
+    void ask();
+    const id = setInterval(ask, 5000);
+    return () => clearInterval(id);
+  }, [inApp, order.number, order.token, onChange]);
+
+  // Started in another tab: this one has no QR any more, so it shows the same thing.
+  useEffect(() => { if (inApp) setMethod(PaymentMethod.TRUEMONEY); }, [inApp]);
+
+  function choose(by: PaymentMethod) {
+    setMethod(by); setError(null);
+    if (by === PaymentMethod.PROMPTPAY && payment?.method !== PaymentMethod.PROMPTPAY) void charge(by);
+  }
+  async function openTrueMoney() {
+    const p = inApp && payment.pay_url ? payment : await charge(PaymentMethod.TRUEMONEY);
+    if (p?.pay_url) window.location.href = p.pay_url;
+  }
+
   if (payment?.status === PaymentStatus.SLIP_SUBMITTED) {
     return <div className="notice notice--info" role="status"><p>{t.received}</p></div>;
   }
 
+  const chooser = offered.length > 1 && !short && !over && (
+    <fieldset className="pay-methods">
+      <legend className="mh-label">{t.chooseMethod}</legend>
+      <div className="kinds">
+        {[PaymentMethod.PROMPTPAY, PaymentMethod.TRUEMONEY].filter((m) => offered.includes(m)).map((m) => (
+          <label key={m} className={`kind${m === method ? " kind--on" : ""}`}><input type="radio" name="pay-method" value={m} checked={m === method} disabled={busy} onChange={() => choose(m)} /><span>{label("PaymentMethod", m, lang)}</span></label>
+        ))}
+      </div>
+    </fieldset>
+  );
+
+  if (method === PaymentMethod.TRUEMONEY && !short) {
+    return (
+      <div className="mh-pay" style={{ maxWidth: "none" }}>
+        {chooser}
+        {over ? <div className="notice notice--warn" role="status"><p>{t.heldOverOnline}</p></div> : (
+          <>
+            {payment?.status === PaymentStatus.FAILED && <div className="notice notice--warn" role="status"><p>{label("GatewayFailure", payment.failure || "other", lang)} {t.tryAgain}</p></div>}
+            <div><p className="sm ink-muted">{t.amount}</p><p className="mh-pay__amount">{formatTHB(order.total_satang ?? 0)}</p></div>
+            {inApp && <div className="notice notice--info" role="status"><p>{t.waitingTrueMoney}</p></div>}
+            {error && <div className="notice notice--warn" role="alert"><p>{error}</p></div>}
+            <button className="mh-btn mh-btn--primary" type="button" disabled={busy || !(inApp || offered.includes(PaymentMethod.TRUEMONEY))} onClick={() => void openTrueMoney()}>{busy ? t.opening : inApp ? t.backToTrueMoney : t.openTrueMoney}</button>
+            <p className="sm ink-muted">{t.trueMoneyHelp}</p>
+            {order.held_until && <div className="notice notice--info"><p>{t.heldOnline(formatClock(order.held_until, lang))}</p></div>}
+          </>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="mh-pay" style={{ maxWidth: "none" }}>
+      {chooser}
+      {offered.length === 0 && !short && !over && !payment?.qr_payload && <div className="notice notice--warn" role="status"><p>{t.noMethods}</p></div>}
       {moved && !over && <div className="notice notice--warn" role="status"><p>{t.moved}</p></div>}
       {short && <div className="notice notice--warn" role="status"><p>{t.short(formatTHB(payment.received_satang ?? 0), formatTHB(missing))}{!payment.qr_payload && ` ${t.shortNoQr}`}</p></div>}
       <div className="mh-pay__bar"><span>{t.title}</span>{mm && !expired && <span className="num" style={{ color: "var(--warning)" }}>{t.left(mm)}</span>}</div>
@@ -195,7 +264,7 @@ function PayPanel({ order, onChange }: { order: Order; onChange: () => void | Pr
       ) : payment?.qr_payload && !needsNew ? (
         <PayQr payload={payment.qr_payload} amount={formatTHB(due)} number={order.number} holder={payment.account?.account_name ?? ""}
           until={short ? order.held_until : payment.expires_at} />
-      ) : short ? null : !needsNew ? (
+      ) : short || offered.length === 0 ? null : !needsNew ? (
         <div className="mh-pay__qr" style={{ width: 240, maxWidth: "100%", marginInline: "auto" }}>{t.making}</div>
       ) : expired && (
         <div className="mh-pay__qr" style={{ width: 240, maxWidth: "100%", marginInline: "auto" }}>{t.expired}</div>
@@ -203,7 +272,7 @@ function PayPanel({ order, onChange }: { order: Order; onChange: () => void | Pr
       <div><p className="sm ink-muted">{t.amount}</p><p className="mh-pay__amount">{formatTHB(due)}</p>
         {payment?.account?.account_name && !needsNew && !over && !noQr && <p className="sm">{t.holder} <b>{payment.account.account_name}</b></p>}</div>
       {!over && !noQr && (needsNew ? (
-        <button className="mh-btn mh-btn--primary" type="button" onClick={charge} disabled={busy}>{t.newQr}</button>
+        <button className="mh-btn mh-btn--primary" type="button" onClick={() => void charge()} disabled={busy}>{t.newQr}</button>
       ) : (
         <>
           <p className="sm ink-muted">{t.scan}</p>
@@ -218,7 +287,7 @@ function PayPanel({ order, onChange }: { order: Order; onChange: () => void | Pr
 
       {error && <div className="notice notice--warn" role="alert"><p>{error}</p></div>}
       <hr className="hr" />
-      <SlipForm order={order} current={payment} onSent={async (p) => { setPayment(p); await onChange(); }} />
+      <SlipForm order={order} current={payment?.method === PaymentMethod.PROMPTPAY ? payment : null} onSent={async (p) => { setPayment(p); await onChange(); }} />
     </div>
   );
 }
@@ -281,7 +350,7 @@ function LateSlip({ order, onChange }: { order: Order; onChange: () => void | Pr
   if (p?.status === PaymentStatus.SLIP_SUBMITTED) return <div className="notice notice--info" role="status"><p>{t.lateReceived}</p></div>;
   if (p?.status === PaymentStatus.SURPLUS && !order.refund) return <div className="notice notice--info" role="status"><p>{t.lateConfirmed(formatTHB(p.received_satang ?? p.amount_satang))}</p></div>;
   const cancelled = order.status === OrderStatus.CANCELLED;
-  const paidThis = p && (p.status === PaymentStatus.EXPIRED || p.status === PaymentStatus.REJECTED);
+  const paidThis = p && p.method === PaymentMethod.PROMPTPAY && (p.status === PaymentStatus.EXPIRED || p.status === PaymentStatus.REJECTED);
   if (!(cancelled && paidThis) && order.other_qrs.length === 0) return null;
   return (
     <details className="panel late-slip">

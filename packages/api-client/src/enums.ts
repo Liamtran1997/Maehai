@@ -109,6 +109,7 @@ export const AuditAction = {
   PAYMENT_ACCOUNT_CLOSE: "payment.account_close",
   PAYMENT_ACCOUNT_SWITCH: "payment.account_switch",
   PAYMENT_CONFIRM: "payment.confirm",
+  PAYMENT_METHOD_SWITCH: "payment.method_switch",
   PAYMENT_REJECT: "payment.reject",
   PRICE_CHANGE: "price.change",
   PRODUCT_CREATE: "product.create",
@@ -161,13 +162,29 @@ export const PaymentStatus = {
   SHORT: "short",
   SURPLUS: "surplus",
   REJECTED: "rejected",
+  FAILED: "failed",
   EXPIRED: "expired",
 } as const;
 export type PaymentStatus = (typeof PaymentStatus)[keyof typeof PaymentStatus];
 
+export const PaymentMethod = {
+  PROMPTPAY: "promptpay",
+  TRUEMONEY: "truemoney",
+} as const;
+export type PaymentMethod = (typeof PaymentMethod)[keyof typeof PaymentMethod];
+
+export const GatewayFailure = {
+  DECLINED: "declined",
+  NO_FUNDS: "no_funds",
+  UNAVAILABLE: "unavailable",
+  OTHER: "other",
+} as const;
+export type GatewayFailure = (typeof GatewayFailure)[keyof typeof GatewayFailure];
+
 export const RefundMethod = {
   TRANSFER: "transfer",
   CASH: "cash",
+  GATEWAY: "gateway",
   OTHER: "other",
 } as const;
 export type RefundMethod = (typeof RefundMethod)[keyof typeof RefundMethod];
@@ -488,6 +505,11 @@ export type MessageCode =
   | "CHECK_SLIP_FIRST"
   | "NOT_PAYABLE"
   | "PROMPTPAY_NOT_SET"
+  | "METHOD_NOT_OFFERED"
+  | "AMOUNT_NOT_ALLOWED"
+  | "GATEWAY_DOWN"
+  | "GATEWAY_DECIDES"
+  | "BAD_WEBHOOK"
   | "SLIP_TYPES"
   | "SLIP_TOO_BIG"
   | "PAYMENT_CLOSED"

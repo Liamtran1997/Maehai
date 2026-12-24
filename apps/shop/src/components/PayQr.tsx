@@ -88,6 +88,7 @@ export function PayQr({ payload, amount, number, holder, until }: {
           : <div role="img" aria-label={t.qrLabel(amount)}><QRCodeSVG value={payload} size={240} marginSize={MARGIN} /></div>}
         <QRCodeCanvas ref={ref} value={payload} size={SIZE} marginSize={MARGIN} style={{ display: "none" }} />
       </div>
+      {payload.startsWith("http") && <a className="mh-btn mh-btn--accent btn-link" href={payload}>{t.openTestBank}</a>}
       {src && <button type="button" className="mh-btn mh-btn--primary" onClick={() => void save()}>{t.saveQr}</button>}
     </>
   );

@@ -34,7 +34,7 @@ Reuse these before writing a new literal or helper. `apps/api/tests/test_convent
 - No `*_label` fields. Send the enum value.
 - Thai is allowed only in `notifications/texts.py` (LINE messages go straight to people) and in seed data.
 - `core/enums.py`: `Role`, `Perm`, `Audit`, `RunState`, `CampaignStatus`. An enum that belongs to one model stays beside it (`OrderStatus`, `OrderEventKind`, `Document.Kind`).
-- Helpers: `core/money.py` (`format_thb`), `core/dates.py` (whole days in Thailand), `core/numbering.py` (order and slip numbers), `core/images.py` (uploads), `core/periods.py` (discount limits and dates), `core/auth.py` (`actor_of`), `payments/promptpay.py` (PromptPay numbers and QR), `payments/services.py` (`awaiting_refund`: the only place that says what is owed back), `inventory/quantity.py`.
+- Helpers: `core/money.py` (`format_thb`), `core/dates.py` (whole days in Thailand), `core/numbering.py` (order and slip numbers), `core/images.py` (uploads), `core/periods.py` (discount limits and dates), `core/auth.py` (`actor_of`), `payments/promptpay.py` (PromptPay numbers and QR), `payments/services.py` (`awaiting_refund`: the only place that says what is owed back), `payments/online.py` (`sync`: the only way a TrueMoney payment is settled), `inventory/quantity.py`.
 
 **Front ends**
 - Enums and message codes come from the API: import them from `@maehai/api-client`. After changing one, run `pnpm gen:api`; TypeScript then reports every code or value without wording.

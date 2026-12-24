@@ -8,6 +8,7 @@ import { pageMeta } from "../../i18n/meta";
 import { CartProvider } from "../../lib/cart";
 import { ShopFooter } from "../../components/ShopFooter";
 import { TabBar } from "../../components/TabBar";
+import { TestBanner } from "../../components/TestBanner";
 import { Analytics } from "../../components/Analytics";
 
 type Props = { children: ReactNode; params: Promise<{ lang: string }> };
@@ -37,7 +38,7 @@ export default async function RootLayout({ children, params }: Props) {
   if (!isLang(lang)) notFound();
   return (
     <html lang={lang} style={fontVars}>
-      <body><LangProvider lang={lang}><CartProvider><Analytics />{children}<ShopFooter lang={lang} /><TabBar /></CartProvider></LangProvider></body>
+      <body><LangProvider lang={lang}><CartProvider><TestBanner /><Analytics />{children}<ShopFooter lang={lang} /><TabBar /></CartProvider></LangProvider></body>
     </html>
   );
 }

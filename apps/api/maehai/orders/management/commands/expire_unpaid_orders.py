@@ -9,6 +9,7 @@ from maehai.core.errors import ApiError
 from maehai.orders import services
 from maehai.orders.models import Order, OrderEvent, OrderStatus
 from maehai.orders.services import RESTARTS_THE_CLOCK
+from maehai.payments import online
 from maehai.payments.models import PaymentStatus
 
 
@@ -34,8 +35,9 @@ class Command(BaseCommand):
                      .exclude(payments__status=PaymentStatus.SLIP_SUBMITTED).exclude(Exists(restarted)))
         cancelled = 0
         for o in stale:
+            online.sync_order(o)          # paid with TrueMoney a moment ago, and the message is still on its way?
             try:
-                services.staff_set_status(o, OrderStatus.CANCELLED, actor="system", reason="unpaid", minutes=minutes)
+                services.staff_set_status(o, OrderStatus.CANCELLED, actor="system", only_unpaid=True, reason="unpaid", minutes=minutes)
                 cancelled += 1
             except ApiError:
                 pass          # paid, or a slip arrived, since the list was made: leave it, and go on with the others

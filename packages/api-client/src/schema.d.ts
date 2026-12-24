@@ -933,6 +933,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/payments/mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Mode
+         * @description Every page says so when no real money moves.
+         */
+        get: operations["maehai_payments_api_mode"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payments/webhooks/truemoney": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Truemoney Webhook
+         * @description Called by the payment service. No rate limit, which could lock out the service itself: a wrong signature stops it before anything is stored.
+         */
+        post: operations["maehai_payments_api_truemoney_webhook"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/payments/{number}/charge": {
         parameters: {
             query?: never;
@@ -944,9 +984,30 @@ export interface paths {
         put?: never;
         /**
          * Charge
-         * @description Get (or create) the PromptPay QR for this order.
+         * @description Get (or start) the way to pay this order: a PromptPay QR, or the page of TrueMoney. Choosing another way closes the first,
+         *     but not before asking whether it was already paid.
          */
         post: operations["maehai_payments_api_charge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/payments/{number}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check
+         * @description The customer is back from TrueMoney, or waiting: ask how it stands. Asked at most every few seconds, however often this is called.
+         */
+        post: operations["maehai_payments_api_check"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1114,6 +1175,43 @@ export interface paths {
         put?: never;
         /** Close */
         post: operations["maehai_payments_admin_api_close"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/payment-methods": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Methods */
+        get: operations["maehai_payments_admin_api_list_methods"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/payment-methods/{method}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Switch Method
+         * @description Customers who already have a QR or a TrueMoney page open can still finish.
+         */
+        put: operations["maehai_payments_admin_api_switch_method"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1861,6 +1959,26 @@ export interface paths {
         put?: never;
         /** Confirm Payment */
         post: operations["maehai_orders_admin_api_confirm_payment"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/payments/{payment_id}/check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Payment
+         * @description TrueMoney: ask the payment service now.
+         */
+        post: operations["maehai_orders_admin_api_check_payment"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3281,6 +3399,11 @@ export interface components {
              */
             other_qrs: components["schemas"]["QrOut"][];
             /**
+             * Pay Methods
+             * @default []
+             */
+            pay_methods: string[];
+            /**
              * Other Payments
              * @default []
              */
@@ -3296,7 +3419,31 @@ export interface components {
             amount_satang: number;
             /** Received Satang */
             received_satang?: number | null;
+            /**
+             * Method
+             * @default promptpay
+             */
+            method: string;
+            /**
+             * Is Test
+             * @default false
+             */
+            is_test: boolean;
+            /** Pay Url */
+            pay_url?: string | null;
+            /**
+             * Failure
+             * @default
+             */
+            failure: string;
             account?: components["schemas"]["AccountLabelOut"] | null;
+            /**
+             * Provider Ref
+             * @default
+             */
+            provider_ref: string;
+            /** Fee Satang */
+            fee_satang?: number | null;
             /** Slip Used By */
             slip_used_by?: string | null;
             /**
@@ -3476,6 +3623,16 @@ export interface components {
             /** Phone */
             phone: string;
         };
+        /** ModeOut */
+        ModeOut: {
+            /** Test Mode */
+            test_mode: boolean;
+        };
+        /**
+         * PaymentMethod
+         * @enum {string}
+         */
+        PaymentMethod: "promptpay" | "truemoney";
         /** AccountOut */
         AccountOut: {
             /** Id */
@@ -3543,6 +3700,29 @@ export interface components {
         ReasonIn: {
             /** Reason */
             reason: string;
+        };
+        /** MethodOut */
+        MethodOut: {
+            /** Method */
+            method: string;
+            /** Enabled */
+            enabled: boolean;
+            /** Ready */
+            ready: boolean;
+        };
+        /** MethodsOut */
+        MethodsOut: {
+            /** Test Mode */
+            test_mode: boolean;
+            /** Statement Url */
+            statement_url: string | null;
+            /** Methods */
+            methods: components["schemas"]["MethodOut"][];
+        };
+        /** MethodIn */
+        MethodIn: {
+            /** Enabled */
+            enabled: boolean;
         };
         /** StockBranchOut */
         StockBranchOut: {
@@ -4391,7 +4571,7 @@ export interface components {
              * Method
              * @enum {string}
              */
-            method: "transfer" | "cash" | "other";
+            method: "transfer" | "cash" | "gateway" | "other";
             /**
              * Reference
              * @default
@@ -4529,6 +4709,11 @@ export interface components {
              * @default 0
              */
             slips_to_receive: number;
+            /**
+             * Test Mode
+             * @default false
+             */
+            test_mode: boolean;
             account_change?: components["schemas"]["AccountChange"] | null;
         };
         /** TopProduct */
@@ -6076,7 +6261,74 @@ export interface operations {
             };
         };
     };
+    maehai_payments_api_mode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModeOut"];
+                };
+            };
+        };
+    };
+    maehai_payments_api_truemoney_webhook: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
     maehai_payments_api_charge: {
+        parameters: {
+            query: {
+                token: string;
+                method?: "promptpay" | "truemoney";
+            };
+            header?: never;
+            path: {
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"];
+                };
+            };
+        };
+    };
+    maehai_payments_api_check: {
         parameters: {
             query: {
                 token: string;
@@ -6095,7 +6347,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaymentOut"];
+                    "application/json": components["schemas"]["PaymentOut"] | null;
                 };
             };
         };
@@ -6340,6 +6592,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccountOut"];
+                };
+            };
+        };
+    };
+    maehai_payments_admin_api_list_methods: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MethodsOut"];
+                };
+            };
+        };
+    };
+    maehai_payments_admin_api_switch_method: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                method: "promptpay" | "truemoney";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MethodIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MethodsOut"];
                 };
             };
         };
@@ -7403,6 +7701,28 @@ export interface operations {
                 "application/json": components["schemas"]["ConfirmIn"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"];
+                };
+            };
+        };
+    };
+    maehai_orders_admin_api_check_payment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {

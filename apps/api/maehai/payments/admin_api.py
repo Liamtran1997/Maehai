@@ -1,6 +1,7 @@
 """Where the money goes, for the owner only (Perm.PAYMENTS_ACCOUNTS)."""
 from datetime import datetime
 
+from django.conf import settings
 from django.shortcuts import get_object_or_404
 from ninja import Field, Router, Schema
 
@@ -10,10 +11,10 @@ from maehai.core.enums import Audit, Perm
 from maehai.core.errors import ApiError
 from maehai.core.models import audit
 
-from . import accounts
+from . import accounts, gateways, services
 from . import messages as msg
-from .models import ReceivingAccount
-from .promptpay import PromptPayIdType, qr_payload
+from .models import MethodSwitch, PaymentMethod, ReceivingAccount
+from .promptpay import PromptPayIdType
 
 router = Router(tags=["admin-payments"])
 
@@ -97,7 +98,7 @@ def describe(request, account_id: int, data: DescribeIn):
 def test_qr(request, account_id: int):
     """One baht into this account, to see the name in a bank app before customers do."""
     a = _get(account_id)
-    return {"amount_satang": accounts.TEST_SATANG, "qr_payload": qr_payload(a.promptpay_id, accounts.TEST_SATANG)}
+    return {"amount_satang": accounts.TEST_SATANG, "qr_payload": services.payload_for(a, accounts.TEST_SATANG)}
 
 
 @router.post("/payment-accounts/{account_id}/name-checked", response=AccountOut, auth=requires(Perm.PAYMENTS_ACCOUNTS))
@@ -134,3 +135,39 @@ def close(request, account_id: int):
     a = accounts.close(_get(account_id))
     audit(request, Audit.PAYMENT_ACCOUNT_CLOSE, str(a))
     return _out(_get(account_id))
+
+
+class MethodOut(Schema):
+    method: str
+    enabled: bool
+    ready: bool          # False: nothing behind it yet (no account, no payment service), so customers do not see it even when enabled
+
+
+class MethodsOut(Schema):
+    test_mode: bool
+    statement_url: str | None        # sandbox: what the pretend bank received
+    methods: list[MethodOut]
+
+
+class MethodIn(Schema):
+    enabled: bool
+
+
+def _methods() -> dict:
+    ready = {PaymentMethod.PROMPTPAY: ReceivingAccount.objects.filter(status=ReceivingAccount.Status.ACTIVE).exists(),
+             PaymentMethod.TRUEMONEY: gateways.truemoney() is not None}
+    return {"test_mode": gateways.is_sandbox(), "statement_url": f"{settings.PUBLIC_API_URL}/api/sandbox/statement" if gateways.is_sandbox() else None,
+            "methods": [{"method": m.value, "enabled": services.is_on(m), "ready": ready[m]} for m in PaymentMethod]}
+
+
+@router.get("/payment-methods", response=MethodsOut, auth=requires(Perm.PAYMENTS_ACCOUNTS))
+def list_methods(request):
+    return _methods()
+
+
+@router.put("/payment-methods/{method}", response=MethodsOut, auth=requires(Perm.PAYMENTS_ACCOUNTS))
+def switch_method(request, method: PaymentMethod, data: MethodIn):
+    """Customers who already have a QR or a TrueMoney page open can still finish."""
+    MethodSwitch.objects.update_or_create(method=method, defaults={"enabled": data.enabled})
+    audit(request, Audit.PAYMENT_METHOD_SWITCH, method.value, enabled=data.enabled)
+    return _methods()

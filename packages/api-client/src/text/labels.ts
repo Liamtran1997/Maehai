@@ -1,4 +1,4 @@
-import type { AccountStatus, CampaignStatus, DocKind, DocStatus, MaterialKind, MaterialReason, OrderChannel, OrderStatus, PaymentStatus, Perm, PromptPayIdType, RefundMethod, RefundReason, Role, SourceKind, StockNote, StockReason, WasteKind } from "../enums";
+import type { AccountStatus, GatewayFailure, PaymentMethod, CampaignStatus, DocKind, DocStatus, MaterialKind, MaterialReason, OrderChannel, OrderStatus, PaymentStatus, Perm, PromptPayIdType, RefundMethod, RefundReason, Role, SourceKind, StockNote, StockReason, WasteKind } from "../enums";
 import type { Text } from ".";
 
 /** What people read for each value of the API's enums. A new value does not compile here until it has a name. */
@@ -57,11 +57,23 @@ export const LABELS = {
     short: { th: "ได้รับเงินไม่ครบ", en: "Too little arrived" },
     surplus: { th: "เงินเกินมา ต้องคืน", en: "Not needed, to be sent back" },
     rejected: { th: "ไม่ผ่าน", en: "Refused" },
+    failed: { th: "ชำระไม่สำเร็จ", en: "Did not go through" },
     expired: { th: "หมดอายุ", en: "Expired" },
   } satisfies Record<PaymentStatus, Text>,
+  PaymentMethod: {
+    promptpay: { th: "PromptPay", en: "PromptPay" },
+    truemoney: { th: "TrueMoney Wallet", en: "TrueMoney Wallet" },
+  } satisfies Record<PaymentMethod, Text>,
+  GatewayFailure: {
+    declined: { th: "ยกเลิกการชำระในแอป TrueMoney", en: "The payment was declined in the TrueMoney app" },
+    no_funds: { th: "ยอดเงินใน TrueMoney ไม่พอ", en: "There is not enough money in the TrueMoney wallet" },
+    unavailable: { th: "ติดต่อ TrueMoney ไม่ได้", en: "TrueMoney could not be reached" },
+    other: { th: "TrueMoney แจ้งว่าชำระไม่สำเร็จ", en: "TrueMoney says the payment did not go through" },
+  } satisfies Record<GatewayFailure, Text>,
   RefundMethod: {
     transfer: { th: "โอนเงิน", en: "Bank transfer" },
     cash: { th: "เงินสด", en: "Cash" },
+    gateway: { th: "คืนผ่าน TrueMoney", en: "Through TrueMoney" },
     other: { th: "อื่นๆ", en: "Other" },
   } satisfies Record<RefundMethod, Text>,
   RefundReason: {

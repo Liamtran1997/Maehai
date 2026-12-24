@@ -23,6 +23,7 @@ Mã giảm giá: [coupons.md](coupons.md). Tồn và giữ hàng: [inventory.md]
 
 ## 4. Trả tiền
 
+- Có hai cách khi chủ tiệm bật cả hai: PromptPay (gửi slip) và TrueMoney (không cần slip). Xem [payments.md](payments.md), mục 14.
 - QR là ảnh thật, nên giữ tay để lưu được. Nút "บันทึกรูป QR" lưu ảnh có số tiền và số đơn. Trên iPhone, nút mở bảng chia sẻ để lưu vào album; máy khác thì tải xuống.
 - Trình duyệt chặn đọc canvas thì hiện QR dạng SVG và ẩn nút lưu, để không bao giờ đưa ra ảnh QR hỏng.
 - Trang ghi rõ giờ giữ hàng (`held_until` của API, cùng cách tính với `expire_unpaid_orders`). QR hết hạn, hoặc slip bị từ chối, thì có nút tạo QR mới.

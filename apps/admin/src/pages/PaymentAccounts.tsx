@@ -1,4 +1,4 @@
-import { AccountStatus, PromptPayIdType, type Schemas } from "@maehai/api-client";
+import { AccountStatus, PaymentMethod, PromptPayIdType, type Schemas } from "@maehai/api-client";
 import { formatTHB } from "@maehai/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { QRCodeSVG } from "qrcode.react";
@@ -34,6 +34,8 @@ export function PaymentAccounts() {
         <div className="actions"><button type="button" className="mh-btn mh-btn--primary mh-btn--sm" onClick={() => setAdding(true)}>{t("เพิ่มบัญชี")}</button></div>
       </div>
       <ErrorNotice error={list.error} />
+      <Methods />
+      <h2 style={{ font: "600 18px/1.6 var(--font-sans)", margin: 0 }}>{t("บัญชีพร้อมเพย์")}</h2>
       {list.data && !active && <div className="notice notice--warn" role="alert"><p><b>{t("ตอนนี้ลูกค้าจ่ายเงินไม่ได้")}</b> {t("ยังไม่มีบัญชีที่เปิดใช้")}</p></div>}
       <ul className="accounts">
         {list.data?.map((a) => (
@@ -56,6 +58,33 @@ export function PaymentAccounts() {
       {adding && <AddAccount onClose={() => setAdding(false)} onAdded={(a) => { setAdding(false); setOpenId(a.id); }} />}
       {open && <ManageAccount key={`${open.id}-${open.status}`} account={open} replaces={active && active.id !== open.id ? active : undefined} onClose={() => setOpenId(null)} />}
     </>
+  );
+}
+
+/** Which ways to pay customers are offered. */
+function Methods() {
+  const reload = useRefresh();
+  const q = useQuery({ queryKey: [KEY.paymentMethods], queryFn: async () => unwrap(await api.GET("/api/admin/payment-methods")) });
+  const set = useMutation({
+    mutationFn: async (v: { method: PaymentMethod; enabled: boolean }) => unwrap(await api.PUT("/api/admin/payment-methods/{method}", { params: { path: { method: v.method } }, body: { enabled: v.enabled } })),
+    onSuccess: () => reload(KEY.paymentMethods),
+  });
+  const on = q.data?.methods.some((m) => m.enabled && m.ready);
+  return (
+    <section className="apanel">
+      <h2>{t("วิธีชำระเงินที่ลูกค้าเลือกได้")}</h2>
+      <ErrorNotice error={q.error ?? set.error} />
+      {q.data && !on && <div className="notice notice--warn" role="alert"><p><b>{t("ตอนนี้ลูกค้าจ่ายเงินไม่ได้")}</b> {t("เปิดอย่างน้อยหนึ่งวิธี")}</p></div>}
+      <div>
+        {q.data?.methods.map((m) => (
+          <label key={m.method} className="method-row">
+            <input type="checkbox" checked={m.enabled} disabled={set.isPending} onChange={(e) => set.mutate({ method: m.method as PaymentMethod, enabled: e.target.checked })} style={{ width: 22, height: 22, accentColor: "var(--leaf)", flex: "none" }} />
+            <span><b>{label("PaymentMethod", m.method)}</b><br /><span className="sm ink-muted">{m.method === PaymentMethod.PROMPTPAY ? t("เข้าบัญชีร้านโดยตรง พนักงานตรวจสลิป") : t("ยืนยันอัตโนมัติ มีค่าธรรมเนียม")}{!m.ready && <> · <b>{m.method === PaymentMethod.PROMPTPAY ? t("ยังไม่มีบัญชีที่เปิดใช้") : t("ยังไม่ได้เชื่อมต่อผู้ให้บริการ ลูกค้าจึงยังไม่เห็น")}</b></>}</span></span>
+          </label>
+        ))}
+      </div>
+      {q.data?.statement_url && <a className="sm bold" href={q.data.statement_url} target="_blank" rel="noreferrer">{t("ดูรายการเงินเข้าของธนาคารจำลอง")}</a>}
+    </section>
   );
 }
 
@@ -118,6 +147,7 @@ function ManageAccount({ account: a, replaces, onClose }: { account: Account; re
           <section className="apanel">
             <h2>{t("1. ทดสอบ QR")} {a.name_checked_at && "✓"}</h2>
             <p className="sm">{t("สแกนด้วยแอปธนาคาร โอน {0} แล้วตรวจ 2 อย่าง: แอปแสดงชื่อ “{1}” และเงินเข้าบัญชี {2}", formatTHB(qr.data?.amount_satang ?? 100, { hideZeroSatang: true }), a.account_name || "?", a.bank || "?")}</p>
+            {qr.data?.qr_payload.startsWith("http") && <a className="mh-btn mh-btn--secondary mh-btn--sm btn-link" href={qr.data.qr_payload} target="_blank" rel="noreferrer">{t("เปิดธนาคารจำลอง")}</a>}
             {qr.data && <div style={{ alignSelf: "center", padding: 12, background: "#fff" }}><QRCodeSVG value={qr.data.qr_payload} size={200} marginSize={2} role="img" aria-label={t("QR ทดสอบ")} /></div>}
             <ErrorNotice error={qr.error ?? checked.error} />
             {!a.name_checked_at && <BusyButton busy={checked.isPending} type="button" look="secondary" onClick={() => checked.mutate()}>{t("ชื่อถูกต้อง เงินเข้าแล้ว")}</BusyButton>}

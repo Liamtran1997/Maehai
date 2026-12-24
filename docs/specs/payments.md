@@ -1,6 +1,6 @@
 # Spec: Thanh toán PromptPay và TrueMoney Wallet
 
-Trạng thái: đã duyệt phương án C. **Đợt 1 đã làm** (24/12/2026, mục 13 ghi các chi tiết đã chốt khi làm); **đợt 2 đến 4 chưa làm**. Cập nhật: 24/12/2026
+Trạng thái: đã duyệt phương án C. **Đợt 1 và 2 đã làm** (24/12/2026; chi tiết đã chốt ở mục 13 và 14); **đợt 3 và 4 chưa làm**, đợt 3 cần khoá của cổng thanh toán. Cập nhật: 24/12/2026
 
 Liên quan: [checkout.md](checkout.md) (trang trả tiền), [back-office.md](back-office.md) (kiểm slip), [day-close.md](day-close.md) phần B (hoàn tiền).
 
@@ -174,7 +174,7 @@ Trang điều khoản và chính sách bảo mật phải thêm TrueMoney và c�
 | Đợt | Nội dung | Cỡ | Cần thông tin thật |
 |---|---|---|---|
 | **1 (đã làm)** | Quản lý tài khoản PromptPay, đổi an toàn, slip gắn đúng tài khoản, chống slip trùng, trả thiếu, thừa, muộn (sửa P1–P8) | Lớn | Không |
-| **2** | Khuôn chung cho các cách trả, TrueMoney, bộ giả lập | Lớn | Không |
+| **2 (đã làm)** | Khuôn chung cho các cách trả, TrueMoney, bộ giả lập | Lớn | Không |
 | **3** | Nối cổng thật, chạy thử với khoá test rồi khoá thật | Vừa | Có |
 | 4 (tuỳ chọn) | Kiểm slip tự động, đối soát theo ngày và theo tài khoản | Vừa | Có |
 
@@ -234,6 +234,38 @@ Trang điều khoản và chính sách bảo mật phải thêm TrueMoney và c�
 - `PROMPTPAY_ID` trong `.env` chỉ dùng **một lần**, khi migration tạo tài khoản đầu tiên. Sai định dạng thì không tạo. Sau đó đổi trong trang "การรับเงิน".
 - Tiền vào tài khoản đã dừng khẩn cấp: chỉ chủ tiệm xác nhận được.
 - Khách đã trả đủ rồi trả thêm lần nữa bằng **cùng** một QR: khách không tự gửi slip được, phải nhắn tiệm.
+
+## 14. Chi tiết đã chốt khi làm đợt 2
+
+**Ai quyết định đã trả hay chưa.** Với TrueMoney chỉ có câu trả lời của cổng khi mình hỏi trực tiếp. Webhook, khách quay lại trang và việc chạy mỗi phút (`sync_payments`) đều chỉ là lý do để hỏi; cả ba đi qua `sync()` trong `payments/online.py`. Nhân viên không xác nhận tay được, chỉ bấm được "ถามผลจาก TrueMoney".
+
+- Không hỏi được cổng nghĩa là **chưa biết**, không phải chưa trả. Đơn giữ nguyên, lần sau hỏi lại.
+- Mỗi giao dịch hỏi tối đa 1 lần mỗi 5 giây. Giao dịch dưới 2 giờ được hỏi mỗi phút, cũ hơn thì mỗi 30 phút, quá 8 ngày thì thôi.
+- Trước khi huỷ đơn (nhân viên hoặc tự động) và trước khi đổi sang PromptPay, hệ thống hỏi cổng trước.
+- Cổng không trả lời lúc bắt đầu: ẩn TrueMoney 1 phút, khách vẫn trả được bằng PromptPay.
+
+**Khách.** Chỉ xem mục TrueMoney thì QR PromptPay vẫn còn hiệu lực. Bấm nút mở TrueMoney mới đóng QR. Đơn ngoài khoảng ฿20 đến ฿50.000 không có TrueMoney.
+
+**Chủ tiệm.** Trang "การรับเงิน" bật tắt từng cách trả. TrueMoney mặc định tắt. Tắt rồi thì khách đang trả dở vẫn trả xong được.
+
+**Hoàn tiền TrueMoney:** làm trên trang của cổng, rồi ghi lại trong hệ thống với cách "คืนผ่าน TrueMoney". Hoàn tự động chưa làm.
+
+**Giả lập**
+
+| Biến | Nghĩa |
+|---|---|
+| `PAYMENTS_MODE` | `live` (mặc định) hoặc `sandbox` |
+| `PUBLIC_API_URL` | Địa chỉ API mà trình duyệt mở được; trang giả lập dùng. Trống thì lấy `PUBLIC_MEDIA_ORIGIN` |
+| `SANDBOX_GATEWAY_DOWN=1` | Giả làm TrueMoney không trả lời |
+| `TRUEMONEY_GATEWAY`, `TRUEMONEY_SECRET_KEY` | Đợt 3. Đặt khoá thật cùng `sandbox` thì máy chủ không khởi động |
+
+- Trang ngân hàng giả sửa được số tiền để thử trả thiếu hoặc thừa, tạo slip để tải về hoặc gửi luôn. Muốn thử "trả vào tài khoản cũ": mở trang ngân hàng, đổi tài khoản ở trang quản trị, rồi mới bấm gửi.
+- Trang TrueMoney giả chọn kết quả và cách tin báo tới: bình thường, hai lần, chậm một phút, không bao giờ tới, bị giả mạo. "Chậm một phút" cần `scheduler` đang chạy.
+- "รายการเงินเข้า" (link ở trang การรับเงิน) thay cho app ngân hàng của tiệm.
+- Khoản thử không vào doanh thu, báo cáo khuyến mãi, mã giảm giá hay chiến dịch. Về `live` thì slip và khoản chờ hoàn của lúc thử không còn hiện.
+- **Đơn thử vẫn giữ và trừ tồn thật**, và vẫn gửi LINE nếu đã cấu hình. Vì vậy chạy giả lập trên máy hoặc database riêng, không chạy trên máy chủ đang bán.
+
+**Nối cổng thật (đợt 3):** viết một lớp theo `payments/gateways/base.py` rồi đặt vào `TRUEMONEY_GATEWAY`. Lớp đó phải qua bộ test `TestGatewayContract`. Chữ ký webhook đã theo cách của Omise. Địa chỉ webhook: `/api/payments/webhooks/truemoney`.
 
 ## Nguồn
 

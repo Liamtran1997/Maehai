@@ -381,3 +381,10 @@ a { color: var(--leaf); }
 .accounts__on { border: 2px solid var(--leaf); }
 .pay-review { display: flex; flex-direction: column; gap: 14px; }
 .slip-earlier { display: grid; gap: 4px; justify-items: center; opacity: .75; }
+
+/* ---------- Test mode: pretend banks (payments spec, part 14) ---------- */
+.test-banner { margin: 0; padding: 8px 16px; background: var(--danger); color: var(--surface-200); text-align: center; font: 600 14px/1.5 var(--font-sans); }
+.pay-methods { margin: 0; padding: 0; border: 0; text-align: left; min-width: 0; }
+.pay-methods .kinds { margin-top: 8px; }
+.method-row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 0; border-top: 1px solid var(--line); }
+.method-row:first-of-type { border-top: 0; }

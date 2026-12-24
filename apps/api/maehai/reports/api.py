@@ -47,6 +47,7 @@ class Todo(Schema):
     to_pack: int
     low_stock: int = 0
     slips_to_receive: int = 0
+    test_mode: bool = False
     account_change: AccountChange | None = None   # for a day after the bank account was replaced
 
 

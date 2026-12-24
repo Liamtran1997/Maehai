@@ -4,6 +4,8 @@ Mới nhất ở trên. Mỗi dòng: thay đổi gì, kèm link spec hoặc ghi 
 Các mục trước 23/12/2026 được tóm tắt lại từ git, bắt đầu từ 13/10/2026; cũ hơn thì xem `git log`.
 
 ## 24/12/2026
+- Thanh toán: thêm TrueMoney Wallet, tự xác nhận không cần slip. **Khách chưa thấy** cho tới khi nối cổng thanh toán thật và chủ tiệm bật ở trang "การรับเงิน" ([spec](specs/payments.md), mục 14). Khi cập nhật cần chạy migration, và cập nhật API, shop, quản trị, scheduler cùng lúc.
+- Thanh toán: chạy thử trọn luồng bằng ngân hàng và TrueMoney giả với `PAYMENTS_MODE=sandbox`; mọi trang có dải chữ "ทดสอบ" và không tính vào doanh thu. Không bật trên máy chủ đang bán ([spec](specs/payments.md), mục 14).
 - Thanh toán: chủ tiệm đổi tài khoản PromptPay ngay trong trang "การรับเงิน"; khách đang mở QR tự nhận QR mới, slip trả vào tài khoản cũ vẫn được kiểm đúng chỗ, và có nút dừng khẩn cấp ([spec](specs/payments.md), đợt 1). **Khi cập nhật cần chạy migration**, và cập nhật API, shop, quản trị cùng lúc. `PROMPTPAY_ID` chỉ còn dùng để tạo tài khoản đầu tiên.
 - Thanh toán: một slip hoặc một mã giao dịch không trả được cho hai đơn; ghi được tiền trả thiếu, trả thừa, trả hai lần và trả sau khi huỷ, phần phải hoàn tự vào danh sách chờ hoàn. Slip cũ không còn bị ghi đè; xác nhận tiền có trong nhật ký ([spec](specs/payments.md), mục 13).
 - Đơn hàng: không huỷ được đơn khi khách đã gửi slip mà chưa ai kiểm; phải xác nhận hoặc trả slip lại trước. Trước đây huỷ thẳng thì không ai được nhắc hoàn tiền ([spec](specs/back-office.md), mục 3).

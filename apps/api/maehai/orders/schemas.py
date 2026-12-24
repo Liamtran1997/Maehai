@@ -89,8 +89,14 @@ class PaymentOut(Schema):
     status: str
     amount_satang: int
     received_satang: int | None = None
+    method: str = "promptpay"
+    is_test: bool = False
+    pay_url: str | None = None             # TrueMoney: where the customer agrees
+    failure: str = ""                      # TrueMoney: GatewayFailure
     account: AccountLabelOut | None = None
     # staff only
+    provider_ref: str = ""
+    fee_satang: int | None = None
     slip_used_by: str | None = None        # this very slip already paid for that order
     earlier_slip_urls: list[str] = []
     expires_at: datetime
@@ -123,7 +129,7 @@ class RefundIn(Schema):
     payment_id: int | None = None          # which one, when an order has several
     amount_satang: int = Field(gt=0)
     paid_on: date
-    method: Literal["transfer", "cash", "other"]
+    method: Literal["transfer", "cash", "gateway", "other"]
     reference: str = Field(default="", max_length=100)
     note: str = Field(default="", max_length=200)
 
@@ -177,6 +183,7 @@ class OrderOut(Schema):
     refund_due_satang: int | None = None  # money that has to go back, all together
     refunds_due: list[RefundDueOut] = []  # staff only
     other_qrs: list[QrOut] = []
+    pay_methods: list[str] = []           # the ways to pay it now, for the customer
     other_payments: list[PaymentOut] = [] # staff only: more attempts with a slip or money
 
 

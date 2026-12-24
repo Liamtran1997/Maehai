@@ -120,6 +120,11 @@ export const MESSAGES: Record<MessageCode, Text> = {
   // payments and refunds
   NOT_PAYABLE: { th: "คำสั่งซื้อนี้ยังชำระเงินไม่ได้", en: "This order cannot be paid yet" },
   PROMPTPAY_NOT_SET: { th: "ตอนนี้ร้านรับ PromptPay ไม่ได้ชั่วคราว อย่าโอนด้วย QR เดิม ทักร้านทาง LINE @maehai", en: "The shop cannot take PromptPay at the moment. Do not use an earlier QR. Message us on LINE @maehai" },
+  METHOD_NOT_OFFERED: { th: "ตอนนี้ร้านยังไม่เปิดรับชำระด้วยวิธีนี้ เลือกวิธีอื่น", en: "This way to pay is not offered at the moment. Choose another" },
+  AMOUNT_NOT_ALLOWED: { th: "TrueMoney รับชำระครั้งละ {min_satang} ถึง {max_satang}", en: "TrueMoney takes {min_satang} to {max_satang} at a time" },
+  GATEWAY_DOWN: { th: "ตอนนี้ติดต่อ TrueMoney ไม่ได้ จ่ายด้วย PromptPay หรือลองใหม่ในอีกสักครู่", en: "TrueMoney does not answer at the moment. Pay with PromptPay, or try again in a minute" },
+  GATEWAY_DECIDES: { th: "TrueMoney แจ้งผลการชำระเงินเอง ยืนยันหรือปฏิเสธด้วยมือไม่ได้", en: "TrueMoney says by itself whether this was paid. It cannot be confirmed or refused by hand" },
+  BAD_WEBHOOK: { th: "ลายเซ็นไม่ถูกต้อง", en: "The signature is not right" },
   SLIP_TYPES: { th: "รองรับเฉพาะรูป JPG, PNG หรือ WebP", en: "Only JPG, PNG or WebP images are accepted" },
   SLIP_TOO_BIG: { th: "ไฟล์ใหญ่เกิน {max_mb} MB", en: "The file is over {max_mb} MB" },
   PAYMENT_CLOSED: { th: "การชำระเงินนี้ปิดแล้ว", en: "This payment is already closed" },
