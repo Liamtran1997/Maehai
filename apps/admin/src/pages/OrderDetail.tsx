@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { ErrorNotice } from "../components/Notice";
+import { RefundPanel } from "../components/RefundPanel";
 import { api, bahtToSatang, unwrap, type Order } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { CAN_CANCEL, NEXT_STATUS, PILL, PILL_LABEL } from "../lib/status";
@@ -20,6 +21,7 @@ export function OrderDetail() {
   const [tracking, setTracking] = useState("");
   const [rejectReason, setRejectReason] = useState("");
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [copied, setCopied] = useState(false);
   const branches = useQuery({ queryKey: ["branches"], enabled: can("inventory.view"), queryFn: async () => unwrap(await api.GET("/api/admin/inventory/branches")) });
   const moveBranch = useMutation({
     mutationFn: async (branch: string) => unwrap(await api.POST("/api/admin/orders/{number}/branch", { params: { path: { number } }, body: { branch } })),
@@ -102,7 +104,7 @@ export function OrderDetail() {
               {o.events.map((e, i) => (
                 <li key={i} className={i === o.events.length - 1 ? "now" : "done"}>
                   <span className="pt">{i === o.events.length - 1 ? "" : "✓"}</span>
-                  <div><h3>{e.kind === "created" ? t("ลูกค้าสั่งซื้อ") : e.kind === "slip_submitted" ? t("ลูกค้าแนบสลิป {0}", e.detail) : e.detail || e.kind}</h3><p className="xs ink-muted">{new Date(e.created_at).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" })}</p></div>
+                  <div><h3>{e.kind === "created" ? (o.created_by ? t("{0} สร้างออเดอร์แทนลูกค้า", o.created_by) : t("ลูกค้าสั่งซื้อ")) : e.kind === "slip_submitted" ? t("ลูกค้าแนบสลิป {0}", e.detail) : e.detail || e.kind}</h3><p className="xs ink-muted">{new Date(e.created_at).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" })}</p></div>
                 </li>
               ))}
             </ol>
@@ -110,6 +112,15 @@ export function OrderDetail() {
         </div>
 
         <div className="col-stack">
+          {o.customer_url && can("orders.create") && (o.status === "pending_quote" || o.status === "waiting_payment") && (
+            <section className="apanel od-fee">
+              <h2>{t("ลิงก์สำหรับลูกค้า")}</h2>
+              <p className="sm ink-muted">{o.needs_terms ? t("ส่งลิงก์นี้ให้ลูกค้า ลูกค้าต้องกดยอมรับเงื่อนไขก่อนจึงจะเห็น QR ชำระเงิน") : t("ลูกค้าดูสถานะและชำระเงินได้จากลิงก์นี้")}</p>
+              <input className="mh-input" aria-label={t("ลิงก์สำหรับลูกค้า")} readOnly value={o.customer_url} onFocus={(e) => e.target.select()} />
+              <button className="mh-btn mh-btn--secondary mh-btn--sm" type="button" onClick={() => { void navigator.clipboard?.writeText(o.customer_url ?? "").then(() => setCopied(true)); }}>{copied ? t("คัดลอกแล้ว") : t("คัดลอกลิงก์")}</button>
+            </section>
+          )}
+          <RefundPanel key={`${o.number}-${o.refund_due_satang}`} order={o} onSaved={(fresh) => { qc.setQueryData(key, fresh); done(); void qc.invalidateQueries({ queryKey: ["summary"] }); }} />
           <section className="apanel od-pay">
             <h2>{t("การชำระเงิน")}</h2>
             {!p && <p className="ink-muted">{t("ยังไม่มีการชำระเงิน")}</p>}
@@ -149,7 +160,7 @@ export function OrderDetail() {
             {o.tracking_ref && <p className="sm">{t("เลขพัสดุ:")} <span className="mh-code">{o.tracking_ref}</span></p>}
             {mayCancel && (confirmCancel ? (
               <div className="notice notice--warn" role="alert" style={{ flexDirection: "column" }}>
-                <p>{o.status === "paid" || o.status === "packing" ? t("ลูกค้าชำระเงินแล้ว ระบบไม่คืนเงินให้ ต้องโอนคืนเองนอกระบบ ") : ""}{t("ยืนยันยกเลิก")} {o.number}{t("? ย้อนกลับไม่ได้")}</p>
+                <p>{o.status === "paid" || o.status === "packing" ? t("ลูกค้าชำระเงินแล้ว ระบบไม่คืนเงินให้ ต้องโอนคืนเองนอกระบบ แล้วบันทึกการคืนเงินในหน้านี้ ") : ""}{t("ยืนยันยกเลิก")} {o.number}{t("? ย้อนกลับไม่ได้")}</p>
                 <div className="mh-row"><button className="mh-btn mh-btn--danger mh-btn--sm" disabled={status.isPending} onClick={() => status.mutate({ to: "cancelled" })}>{t("ยืนยันยกเลิก")}</button><button className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setConfirmCancel(false)}>{t("ไม่ยกเลิก")}</button></div>
               </div>
             ) : <button className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setConfirmCancel(true)}>{t("ยกเลิกคำสั่งซื้อ")}</button>)}
@@ -158,6 +169,7 @@ export function OrderDetail() {
           <section className="apanel od-customer">
             <h2>{t("ลูกค้าและการจัดส่ง")}</h2>
             <dl className="kv">
+              {o.channel !== "online" && <><dt>{t("ช่องทาง")}</dt><dd>{o.channel_label} · {o.created_by}</dd></>}
               <dt>{t("ชื่อ")}</dt><dd>{o.customer_name}</dd>
               <dt>{t("โทร")}</dt><dd className="num">{o.phone}</dd>
               <dt>LINE</dt><dd>{o.line_linked ? t("เชื่อมต่อแล้ว ได้รับแจ้งเตือนอัตโนมัติ") : t("ยังไม่เชื่อมต่อ ต้องแจ้งทางโทรศัพท์")}</dd>

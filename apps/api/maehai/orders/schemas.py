@@ -1,4 +1,5 @@
 from datetime import date, datetime
+from typing import Literal
 
 from ninja import Field, Schema
 
@@ -28,6 +29,19 @@ class OrderIn(Schema):
     accepted_terms: bool = False      # the customer ticked the privacy notice and terms
     traffic_source: str = Field(default="", max_length=40)   # see docs/specs/web-analytics.md; checked again before saving
     visitor_ref: str = Field(default="", max_length=32)
+
+
+class StaffOrderIn(Schema):
+    """An order staff place for a customer who wrote or called. No price fields: the server prices it like any other."""
+    channel: Literal["line", "phone"]
+    items: list[ItemIn]
+    customer_name: str = Field(min_length=1, max_length=120)
+    phone: str
+    shipping_method: str
+    requested_date: date
+    address: AddressIn = AddressIn()
+    note: str = Field(default="", max_length=300)
+    coupon_code: str = Field(default="", max_length=24)
 
 
 class ItemOut(Schema):
@@ -61,6 +75,24 @@ class PaymentOut(Schema):
     qr_payload: str | None = None
     slip_url: str | None = None
     reject_reason: str = ""
+
+
+class RefundOut(Schema):
+    amount_satang: int
+    paid_on: date
+    method: str = ""
+    method_label: str = ""
+    reference: str = ""
+    note: str = ""
+    recorded_by: str = ""
+
+
+class RefundIn(Schema):
+    amount_satang: int = Field(gt=0)
+    paid_on: date
+    method: Literal["transfer", "cash", "other"]
+    reference: str = Field(default="", max_length=100)
+    note: str = Field(default="", max_length=200)
 
 
 class BranchOut(Schema):
@@ -103,6 +135,13 @@ class OrderOut(Schema):
     fulfillment_branch: BranchOut | None = None
     line_linked: bool = False
     line_link_url: str | None = None
+    channel: str = "online"
+    channel_label: str = ""
+    created_by: str = ""                 # staff only
+    customer_url: str | None = None      # staff only: the page to send to the customer
+    needs_terms: bool = False
+    refund: RefundOut | None = None
+    refund_due_satang: int | None = None  # cancelled after paying, and no refund recorded yet
 
 
 class LookupIn(Schema):
@@ -125,6 +164,33 @@ class OrderSummaryOut(Schema):
     requested_date: date
     total_satang: int | None
     created_at: datetime
+    channel: str
+    channel_label: str
+
+
+class OrderOptionVariant(Schema):
+    sku: str
+    label: str
+    price_satang: int
+    available: int | None      # None = not counted
+
+
+class OrderOptionProduct(Schema):
+    name: str
+    variants: list[OrderOptionVariant]
+
+
+class OrderOptionMethod(Schema):
+    code: str
+    name: str
+    kind: str
+    requires_address: bool
+
+
+class OrderOptionsOut(Schema):
+    earliest_date: date
+    methods: list[OrderOptionMethod]
+    products: list[OrderOptionProduct]
 
 
 class FeeIn(Schema):

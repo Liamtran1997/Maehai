@@ -876,6 +876,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/orders/{number}/accept-terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Terms
+         * @description For orders that staff placed: the customer agrees here, then the QR can be made.
+         */
+        post: operations["maehai_orders_api_accept_terms"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/orders/{number}": {
         parameters: {
             query?: never;
@@ -1552,7 +1572,51 @@ export interface paths {
         /** List Orders */
         get: operations["maehai_orders_admin_api_list_orders"];
         put?: never;
+        /**
+         * Create Order
+         * @description Place an order for a customer who wrote on LINE or called. They get the link, agree to the terms there and pay.
+         */
+        post: operations["maehai_orders_admin_api_create_order"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/order-options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Order Options
+         * @description What the "order for a customer" form offers: today's prices and what is left, as in the shop.
+         */
+        get: operations["maehai_orders_admin_api_order_options"];
+        put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/orders/{number}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Refund
+         * @description Write down that the customer got their money back. Nothing is transferred from here.
+         */
+        post: operations["maehai_orders_admin_api_record_refund"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2951,6 +3015,31 @@ export interface components {
             line_linked: boolean;
             /** Line Link Url */
             line_link_url?: string | null;
+            /**
+             * Channel
+             * @default online
+             */
+            channel: string;
+            /**
+             * Channel Label
+             * @default
+             */
+            channel_label: string;
+            /**
+             * Created By
+             * @default
+             */
+            created_by: string;
+            /** Customer Url */
+            customer_url?: string | null;
+            /**
+             * Needs Terms
+             * @default false
+             */
+            needs_terms: boolean;
+            refund?: components["schemas"]["RefundOut"] | null;
+            /** Refund Due Satang */
+            refund_due_satang?: number | null;
         };
         /** PaymentOut */
         PaymentOut: {
@@ -2974,6 +3063,41 @@ export interface components {
              * @default
              */
             reject_reason: string;
+        };
+        /** RefundOut */
+        RefundOut: {
+            /** Amount Satang */
+            amount_satang: number;
+            /**
+             * Paid On
+             * Format: date
+             */
+            paid_on: string;
+            /**
+             * Method
+             * @default
+             */
+            method: string;
+            /**
+             * Method Label
+             * @default
+             */
+            method_label: string;
+            /**
+             * Reference
+             * @default
+             */
+            reference: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Recorded By
+             * @default
+             */
+            recorded_by: string;
         };
         /** ShippingOut */
         ShippingOut: {
@@ -3833,6 +3957,10 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Channel */
+            channel: string;
+            /** Channel Label */
+            channel_label: string;
         };
         /** PagedOrderSummaryOut */
         PagedOrderSummaryOut: {
@@ -3840,6 +3968,116 @@ export interface components {
             items: components["schemas"]["OrderSummaryOut"][];
             /** Count */
             count: number;
+        };
+        /**
+         * StaffOrderIn
+         * @description An order staff place for a customer who wrote or called. No price fields: the server prices it like any other.
+         */
+        StaffOrderIn: {
+            /**
+             * Channel
+             * @enum {string}
+             */
+            channel: "line" | "phone";
+            /** Items */
+            items: components["schemas"]["ItemIn"][];
+            /** Customer Name */
+            customer_name: string;
+            /** Phone */
+            phone: string;
+            /** Shipping Method */
+            shipping_method: string;
+            /**
+             * Requested Date
+             * Format: date
+             */
+            requested_date: string;
+            /**
+             * @default {
+             *       "address_line": "",
+             *       "subdistrict": "",
+             *       "district": "",
+             *       "province": "",
+             *       "postal_code": ""
+             *     }
+             */
+            address: components["schemas"]["AddressIn"];
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /**
+             * Coupon Code
+             * @default
+             */
+            coupon_code: string;
+        };
+        /** OrderOptionMethod */
+        OrderOptionMethod: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Kind */
+            kind: string;
+            /** Requires Address */
+            requires_address: boolean;
+        };
+        /** OrderOptionProduct */
+        OrderOptionProduct: {
+            /** Name */
+            name: string;
+            /** Variants */
+            variants: components["schemas"]["OrderOptionVariant"][];
+        };
+        /** OrderOptionVariant */
+        OrderOptionVariant: {
+            /** Sku */
+            sku: string;
+            /** Label */
+            label: string;
+            /** Price Satang */
+            price_satang: number;
+            /** Available */
+            available: number | null;
+        };
+        /** OrderOptionsOut */
+        OrderOptionsOut: {
+            /**
+             * Earliest Date
+             * Format: date
+             */
+            earliest_date: string;
+            /** Methods */
+            methods: components["schemas"]["OrderOptionMethod"][];
+            /** Products */
+            products: components["schemas"]["OrderOptionProduct"][];
+        };
+        /** RefundIn */
+        RefundIn: {
+            /** Amount Satang */
+            amount_satang: number;
+            /**
+             * Paid On
+             * Format: date
+             */
+            paid_on: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "transfer" | "cash" | "other";
+            /**
+             * Reference
+             * @default
+             */
+            reference: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
         };
         /** FeeIn */
         FeeIn: {
@@ -3880,6 +4118,10 @@ export interface components {
             orders: number;
             /** Amount Satang */
             amount_satang: number;
+            /** Waiting Orders */
+            waiting_orders: number;
+            /** Waiting Satang */
+            waiting_satang: number;
         };
         /** DayOut */
         DayOut: {
@@ -5417,6 +5659,30 @@ export interface operations {
             };
         };
     };
+    maehai_orders_api_accept_terms: {
+        parameters: {
+            query: {
+                token: string;
+            };
+            header?: never;
+            path: {
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+        };
+    };
     maehai_orders_api_get_order: {
         parameters: {
             query: {
@@ -6376,6 +6642,8 @@ export interface operations {
             query?: {
                 status?: string | null;
                 q?: string | null;
+                channel?: string | null;
+                refund_due?: boolean;
                 limit?: number;
                 offset?: number;
             };
@@ -6392,6 +6660,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PagedOrderSummaryOut"];
+                };
+            };
+        };
+    };
+    maehai_orders_admin_api_create_order: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StaffOrderIn"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+        };
+    };
+    maehai_orders_admin_api_order_options: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOptionsOut"];
+                };
+            };
+        };
+    };
+    maehai_orders_admin_api_record_refund: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
                 };
             };
         };

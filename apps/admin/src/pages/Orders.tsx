@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { ErrorNotice } from "../components/Notice";
 import { api, unwrap } from "../lib/api";
+import { useAuth } from "../lib/auth";
 import { PILL, PILL_LABEL, STATUS_TABS } from "../lib/status";
 import { showDate, t } from "../i18n";
 
@@ -13,6 +14,9 @@ export function Orders() {
   const [params, setParams] = useSearchParams();
   const status = params.get("status") ?? "";
   const q = params.get("q") ?? "";
+  const channel = params.get("channel") ?? "";
+  const refundDue = params.get("refund") === "due";
+  const { can } = useAuth();
   const [offset, setOffset] = useState(0);
   const [draft, setDraft] = useState(q);
 
@@ -23,8 +27,8 @@ export function Orders() {
   };
 
   const list = useQuery({
-    queryKey: ["orders", status, q, offset], placeholderData: (prev) => prev,
-    queryFn: async () => unwrap(await api.GET("/api/admin/orders", { params: { query: { status: status || undefined, q: q || undefined, limit: PAGE, offset } } })),
+    queryKey: ["orders", status, q, channel, refundDue, offset], placeholderData: (prev) => prev,
+    queryFn: async () => unwrap(await api.GET("/api/admin/orders", { params: { query: { status: status || undefined, q: q || undefined, channel: channel || undefined, refund_due: refundDue || undefined, limit: PAGE, offset } } })),
   });
   const total = list.data?.count ?? 0;
 
@@ -32,6 +36,7 @@ export function Orders() {
     <>
       <div className="page-head">
         <div><h1>{t("คำสั่งซื้อ")}</h1><p>{t("ค้นและกรองคำสั่งซื้อทั้งหมด เริ่มจากสถานะที่ต้องดำเนินการก่อน")}</p></div>
+        {can("orders.create") && <div className="actions"><Link className="mh-btn mh-btn--primary mh-btn--sm btn-link" to="/orders/new">{t("สร้างออเดอร์แทนลูกค้า")}</Link></div>}
       </div>
       <div className="list-tabs" role="group" aria-label={t("กรองตามสถานะ")}>
         {STATUS_TABS.map((t) => <button key={t.key} type="button" className="tab" aria-pressed={status === t.key} onClick={() => set({ status: t.key })}>{t.label}</button>)}
@@ -43,6 +48,10 @@ export function Orders() {
           <input className="mh-input" id="s" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={t("เลขที่สั่งซื้อ ชื่อ หรือเบอร์โทร")} />
         </div>
         <button className="mh-btn mh-btn--secondary mh-btn--sm" type="submit">{t("ค้นหา")}</button>
+        <select className="mh-select" aria-label={t("ช่องทาง")} style={{ width: "auto" }} value={channel} onChange={(e) => set({ channel: e.target.value })}>
+          <option value="">{t("ทุกช่องทาง")}</option><option value="online">{t("ออนไลน์")}</option><option value="line">LINE</option><option value="phone">{t("โทรศัพท์")}</option>
+        </select>
+        <button type="button" className="mh-chip" aria-pressed={refundDue} onClick={() => set({ refund: refundDue ? "" : "due" })}>{t("รอคืนเงิน")}</button>
       </form>
       <ErrorNotice error={list.error} />
       <div className="mh-tablewrap orders-table">
@@ -51,7 +60,7 @@ export function Orders() {
           <tbody>
             {list.data?.items.map((o) => (
               <tr key={o.number}>
-                <td><Link className="mh-code" to={`/orders/${o.number}`}>{o.number}</Link></td><td className="wrap">{o.customer_name}</td><td className="num">{o.phone}</td>
+                <td><Link className="mh-code" to={`/orders/${o.number}`}>{o.number}</Link>{o.channel !== "online" && <><br /><span className="tag">{o.channel_label}</span></>}</td><td className="wrap">{o.customer_name}</td><td className="num">{o.phone}</td>
                 <td className="wrap">{o.shipping_method.name}</td><td className="wrap">{showDate(o.requested_date)}</td>
                 <td className="r">{o.total_satang === null ? t("รอแจ้งค่าส่ง") : formatTHB(o.total_satang)}</td>
                 <td><StatusPill status={PILL[o.status]} label={PILL_LABEL[PILL[o.status]]} /></td><td className="wrap">{showDate(o.created_at)}</td>
@@ -68,7 +77,7 @@ export function Orders() {
             <Link className="order-card" to={`/orders/${o.number}`}>
               <span className="oc-top"><span className="mh-code">{o.number}</span><StatusPill status={PILL[o.status]} label={PILL_LABEL[PILL[o.status]]} /></span>
               <span className="oc-name">{o.customer_name} · <span className="num">{o.phone}</span></span>
-              <span className="oc-meta">{o.shipping_method.name}</span>
+              <span className="oc-meta">{o.shipping_method.name}{o.channel !== "online" && ` · ${o.channel_label}`}</span>
               <span className="oc-bottom"><span className="ink-muted">{t("นัดรับ")} {showDate(o.requested_date)}</span><span className="bold num">{o.total_satang === null ? t("รอแจ้งค่าส่ง") : formatTHB(o.total_satang)}</span></span>
             </Link>
           </li>

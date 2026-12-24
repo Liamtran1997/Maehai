@@ -157,6 +157,7 @@ DEFAULT_FULFILLMENT_BRANCH = os.environ.get("DEFAULT_FULFILLMENT_BRANCH", "srina
 LOW_STOCK_THRESHOLD = int(os.environ.get("LOW_STOCK_THRESHOLD", "5"))
 # Waste and count differences a branch may post in one day without a manager (list price; docs/specs/loss-prevention.md).
 STOCK_SELF_APPROVE_SATANG = int(os.environ.get("STOCK_SELF_APPROVE_BAHT", "300")) * 100
+STAFF_ORDER_EXPIRY_HOURS = int(os.environ.get("STAFF_ORDER_EXPIRY_HOURS", "24"))  # longer for orders staff place for a customer
 ORDER_UNPAID_EXPIRY_MINUTES = int(os.environ.get("ORDER_UNPAID_EXPIRY_MINUTES", "60"))  # unpaid orders release their stock after this long
 
 # Production hardening. TLS is terminated by the reverse proxy (Caddy), which sets X-Forwarded-Proto.

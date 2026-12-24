@@ -4,7 +4,7 @@ Trạng thái: **đợt 0 đã triển khai** (24/12/2026, [kế hoạch](../pla
 
 Mục tiêu đợt 0: bịt các đường làm hàng biến mất mà không ai duyệt, và sửa doanh thu đang tính sai. Không đổi cách bán hàng hằng ngày.
 
-Nguồn: [báo cáo review](../notes/2026-12-23-review-luong-hang-ban-ton.md), mục 2. Mã `L…`, `S…` trỏ về đó. Các đợt sau (chốt ngày, bảng điều hành, luồng sản phẩm) sẽ bổ sung vào file này hoặc có spec riêng.
+Nguồn: [báo cáo review](../notes/2026-12-23-review-luong-hang-ban-ton.md), mục 2. Mã `L…`, `S…` trỏ về đó. Đợt 1: [day-close.md](day-close.md). Các đợt sau (bảng điều hành, luồng sản phẩm) sẽ có spec riêng.
 
 ## 1. Hiện trạng trước đợt 0
 

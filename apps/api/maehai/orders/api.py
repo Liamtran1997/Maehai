@@ -15,7 +15,7 @@ router = Router(tags=["orders"])
 
 
 def _load(number: str) -> Order:
-    return Order.objects.select_related("shipping_method", "fulfillment_branch").prefetch_related("items", "events", "payments").get(number=number)
+    return Order.objects.select_related("shipping_method", "fulfillment_branch").prefetch_related("items", "events", "payments__refund").get(number=number)
 
 
 @router.post("", response={201: OrderOut})
@@ -62,6 +62,12 @@ def lookup(request, data: LookupIn):
         raise
     ratelimit.forgive("lookup_fail_order", number)
     return {"number": order.number, "token": order.public_token}
+
+
+@router.post("/{number}/accept-terms", response=OrderOut)
+def accept_terms(request, number: str, token: str):
+    """For orders that staff placed: the customer agrees here, then the QR can be made."""
+    return order_out(request, _load(services.accept_terms(order_by_token(request, number, token)).number))
 
 
 # Declared after /lookup so the literal path wins over /{number}.

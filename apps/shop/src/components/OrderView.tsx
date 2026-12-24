@@ -65,8 +65,10 @@ export function OrderView({ number, token }: { number: string; token: string }) 
       {order.status === "pending_quote" && (
         <div className="notice notice--info" role="status"><p>{t.quoting}</p></div>
       )}
-      {order.status === "waiting_payment" && <PayPanel order={order} onChange={load} />}
-      {order.status === "cancelled" && <div className="notice notice--warn"><p>{t.cancelled}</p></div>}
+      {order.status === "waiting_payment" && (order.needs_terms ? <TermsPanel order={order} onAccepted={setOrder} /> : <PayPanel order={order} onChange={load} />)}
+      {order.status === "cancelled" && (order.refund
+        ? <div className="notice notice--ok"><p>{t.refunded(formatTHB(order.refund.amount_satang), formatDate(order.refund.paid_on, lang))}</p></div>
+        : <div className="notice notice--warn"><p>{t.cancelled}</p></div>)}
       {!["done", "cancelled"].includes(order.status) && (order.line_linked ? (
         <div className="notice notice--ok"><p>{t.lineOn}</p></div>
       ) : order.line_link_url && (
@@ -107,6 +109,34 @@ export function OrderView({ number, token }: { number: string; token: string }) 
       <div className="panel"><p className="sm ink-muted">{t.questions}</p></div>
       </aside>
     </section>
+  );
+}
+
+/** An order the shop placed for the customer: they agree to the terms themselves, and only then see how to pay. */
+function TermsPanel({ order, onAccepted }: { order: Order; onAccepted: (o: Order) => void }) {
+  const lang = useLang();
+  const u = ui(lang);
+  const c = u.checkout;
+  const [agreed, setAgreed] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  async function accept() {
+    setBusy(true); setError(null);
+    const res = await api.POST("/api/orders/{number}/accept-terms", { params: { path: { number: order.number }, query: { token: order.token } } }).catch(() => null);
+    setBusy(false);
+    if (res?.data) onAccepted(res.data); else setError(res ? errorText(res.error) : u.netError);
+  }
+  return (
+    <form className="panel" onSubmit={(e) => { e.preventDefault(); void accept(); }}>
+      <h2 style={{ font: "600 18px/1.6 var(--font-sans)" }}>{u.order.termsTitle}</h2>
+      <p className="sm ink-muted">{u.order.termsBody}</p>
+      <label className="mh-row" style={{ gap: 10, alignItems: "flex-start", flexWrap: "nowrap" }}>
+        <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} required style={{ width: 20, height: 20, marginTop: 2, accentColor: "var(--leaf)", flex: "none" }} />
+        <span className="sm">{c.agree} <a href={to(lang, "/terms")} target="_blank" rel="noreferrer" className="bold">{u.terms}</a> {c.and} <a href={to(lang, "/privacy")} target="_blank" rel="noreferrer" className="bold">{u.privacy}</a> {c.agreeUse}{c.thaiOnly && <span className="ink-muted" style={{ display: "block", marginTop: 4 }}>{c.thaiOnly}</span>}</span>
+      </label>
+      {error && <div className="notice notice--warn" role="alert"><p>{error}</p></div>}
+      <button className="mh-btn mh-btn--primary" type="submit" disabled={busy || !agreed}>{busy ? u.pay.sending : u.order.termsButton}</button>
+    </form>
   );
 }
 

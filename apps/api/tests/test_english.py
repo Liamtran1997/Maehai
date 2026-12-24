@@ -202,7 +202,8 @@ def _texts():
     from maehai.core.permissions import PERMISSIONS, ROLES
     from maehai.inventory import models as inv
     from maehai.inventory import services
-    from maehai.orders.models import OrderStatus
+    from maehai.orders.models import OrderChannel, OrderStatus
+    from maehai.payments.models import Refund
 
     def thai(s):
         return isinstance(s, str) and any("\u0e01" <= c <= "\u0e3e" or "\u0e40" <= c <= "\u0e7f" for c in s)
@@ -221,7 +222,7 @@ def _texts():
                     and isinstance(node.args[0], ast.Constant) and thai(node.args[0].value):      # lists of problems shown to staff
                 yield str(path), node.args[0].value
     yield from (("inventory/services.py", t) for t in (services.OVER_LIMIT, services.USE_A_COUNT))
-    for enum in (OrderStatus, inv.WasteKind, inv.StockMovement.Reason, inv.MaterialMovement.Reason, inv.Source.Kind, inv.Material.Kind,
+    for enum in (OrderStatus, OrderChannel, Refund.Method, inv.WasteKind, inv.StockMovement.Reason, inv.MaterialMovement.Reason, inv.Source.Kind, inv.Material.Kind,
                  inv.Document.Kind, inv.Document.Status):
         yield from ((enum.__qualname__, label) for label in enum.labels)
     yield from (("roles", t) for r in ROLES.values() for t in (r["label"], r["description"]))

@@ -1,4 +1,5 @@
 """Staff-only order management for the back office."""
+from django.db import transaction
 from django.db.models import Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
@@ -6,6 +7,8 @@ from ninja import Router
 from ninja.errors import HttpError
 from ninja.pagination import LimitOffsetPagination, paginate
 
+from maehai.catalog.models import Product
+from maehai.catalog.pricing import prices_for
 from maehai.core.auth import requires
 from maehai.core.i18n import tr
 from maehai.core.models import audit
@@ -14,23 +17,35 @@ from maehai.inventory import services as stock
 from maehai.inventory.models import Branch
 from maehai.payments import services as payment_services
 from maehai.payments.models import Payment
+from maehai.shipping.schedule import earliest_fulfillment_date
 
 from . import services
-from .access import staff_orders
-from .models import Order, OrderStatus
-from .schemas import BranchIn, FeeIn, OrderOut, OrderSummaryOut, PaymentOut, RejectIn, StatusIn
+from .access import staff_methods, staff_orders
+from .models import Order, OrderChannel, OrderStatus
+from .schemas import (
+    BranchIn,
+    FeeIn,
+    OrderOptionsOut,
+    OrderOut,
+    OrderSummaryOut,
+    PaymentOut,
+    RefundIn,
+    RejectIn,
+    StaffOrderIn,
+    StatusIn,
+)
 from .serializers import order_out, payment_out
 
 router = Router(tags=["admin-orders"])
 
 
 def _qs(request):
-    return staff_orders(request).select_related("shipping_method", "fulfillment_branch").prefetch_related("items", "events", "payments")
+    return staff_orders(request).select_related("shipping_method", "fulfillment_branch").prefetch_related("items", "events", "payments__refund")
 
 
 def _fresh(order: Order) -> Order:
     """The order just changed, as it is now. Not limited to the person's branches: they may have moved it to another one."""
-    return Order.objects.select_related("shipping_method", "fulfillment_branch").prefetch_related("items", "events", "payments").get(pk=order.pk)
+    return Order.objects.select_related("shipping_method", "fulfillment_branch").prefetch_related("items", "events", "payments__refund").get(pk=order.pk)
 
 
 def _payment(request, payment_id: int) -> Payment:
@@ -39,10 +54,14 @@ def _payment(request, payment_id: int) -> Payment:
 
 @router.get("/orders", response=list[OrderSummaryOut], auth=requires("orders.view"))
 @paginate(LimitOffsetPagination)
-def list_orders(request, status: str | None = None, q: str | None = None):
+def list_orders(request, status: str | None = None, q: str | None = None, channel: str | None = None, refund_due: bool = False):
     qs = staff_orders(request).select_related("shipping_method")
     if status:
         qs = qs.filter(status=status)
+    if channel:
+        qs = qs.filter(channel=channel)
+    if refund_due:
+        qs = qs.filter(pk__in=payment_services.awaiting_refund().values("order_id"))
     if q:
         qs = qs.filter(Q(number__icontains=q) | Q(customer_name__icontains=q) | Q(phone__icontains=q.replace("-", "")))
     return [{**order_out_summary(o)} for o in qs]
@@ -51,7 +70,49 @@ def list_orders(request, status: str | None = None, q: str | None = None):
 def order_out_summary(o: Order) -> dict:
     return {"number": o.number, "status": o.status, "status_label": tr(OrderStatus(o.status).label),
             "customer_name": o.customer_name, "phone": o.phone, "shipping_method": o.shipping_method,
-            "requested_date": o.requested_date, "total_satang": o.total_satang, "created_at": o.created_at}
+            "requested_date": o.requested_date, "total_satang": o.total_satang, "created_at": o.created_at,
+            "channel": o.channel, "channel_label": tr(OrderChannel(o.channel).label)}
+
+
+@router.get("/order-options", response=OrderOptionsOut, auth=requires("orders.create"))
+def order_options(request):
+    """What the "order for a customer" form offers: today's prices and what is left, as in the shop."""
+    products = list(Product.objects.visible().prefetch_related("variants"))
+    sizes = {p.pk: [v for v in p.variants.all() if v.is_active] for p in products}
+    flat = [v for vs in sizes.values() for v in vs]
+    prices, left = prices_for(flat), stock.available_map(v.id for v in flat)
+    return {
+        "earliest_date": earliest_fulfillment_date(),
+        "methods": [{"code": m.code, "name": m.name, "kind": m.kind, "requires_address": m.requires_address} for m in staff_methods(request)],
+        "products": [{"name": p.name, "variants": [{"sku": v.sku, "label": v.label, "price_satang": prices[v.id].satang, "available": left.get(v.id)}
+                                                   for v in sizes[p.pk]]} for p in products if sizes[p.pk]],
+    }
+
+
+@router.post("/orders", response={201: OrderOut}, auth=requires("orders.create"))
+def create_order(request, data: StaffOrderIn):
+    """Place an order for a customer who wrote on LINE or called. They get the link, agree to the terms there and pay."""
+    if not staff_methods(request).filter(code=data.shipping_method).exists():
+        raise HttpError(403, "สร้างได้เฉพาะออเดอร์ที่สาขาของคุณจัดสินค้า")
+    with transaction.atomic():
+        order = services.create_order(
+            items=[(i.sku, i.quantity) for i in data.items], customer_name=data.customer_name, phone=data.phone,
+            shipping_code=data.shipping_method, requested_date=data.requested_date, address=data.address.dict(), note=data.note,
+            coupon_code=data.coupon_code, channel=data.channel, created_by=request.user.get_username())
+        if not staff_orders(request).filter(pk=order.pk).exists():      # another branch had to fill it: they could not even open it
+            raise HttpError(409, "สาขาของคุณมีสินค้าไม่พอสำหรับคำสั่งซื้อนี้")
+    return 201, order_out(request, _fresh(order), staff=True, can_see_slips=has(request.user, "payments.review"))
+
+
+@router.post("/orders/{number}/refund", response=OrderOut, auth=requires("orders.cancel_paid"))
+def record_refund(request, number: str, data: RefundIn):
+    """Write down that the customer got their money back. Nothing is transferred from here."""
+    order = get_object_or_404(staff_orders(request), number=number)
+    refund = payment_services.record_refund(order, amount_satang=data.amount_satang, paid_on=data.paid_on, method=data.method,
+                                            reference=data.reference, note=data.note, actor=request.user.get_username())
+    audit(request, "order.refund", order.number, " · ".join(filter(None, [
+        f"฿{refund.amount_satang / 100:,.2f}", refund.get_method_display(), refund.reference, refund.note])))
+    return order_out(request, _fresh(order), staff=True, can_see_slips=has(request.user, "payments.review"))
 
 
 @router.get("/orders/{number}", response=OrderOut, auth=requires("orders.view"))

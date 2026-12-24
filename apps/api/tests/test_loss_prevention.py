@@ -233,12 +233,12 @@ def test_11_cancelled_orders_are_not_revenue(staff_client, place):
     paid_order(place, staff_client)
     n, _ = paid_order(place, staff_client, items=[{"sku": PEPPER, "quantity": 2}])
     before = staff_client.get("/api/admin/reports/summary").json()
-    assert before["current"]["paid_orders"] == 2 and before["cancelled_paid"] == {"orders": 0, "amount_satang": 0}
+    assert before["current"]["paid_orders"] == 2 and before["cancelled_paid"] == {"orders": 0, "amount_satang": 0, "waiting_orders": 0, "waiting_satang": 0}
     assert post(staff_client, f"/api/admin/orders/{n}/status", {"status": "cancelled"}).status_code == 200
     after = staff_client.get("/api/admin/reports/summary").json()
     gone = before["current"]["revenue_satang"] - after["current"]["revenue_satang"]
     assert gone > 0 and after["current"]["paid_orders"] == 1 and after["daily"][-1]["revenue_satang"] == after["current"]["revenue_satang"]
-    assert after["cancelled_paid"] == {"orders": 1, "amount_satang": gone}
+    assert after["cancelled_paid"] == {"orders": 1, "amount_satang": gone, "waiting_orders": 1, "waiting_satang": gone}
     assert {t["name"]: t["quantity"] for t in after["top_products"]}["หมูยอพริกไทยดำ"] == 1
     assert sum(s["revenue_satang"] for s in after["by_shipping"]) == after["current"]["revenue_satang"]
 

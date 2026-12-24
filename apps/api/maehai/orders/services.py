@@ -17,7 +17,7 @@ from maehai.notifications import events as notify
 from maehai.shipping.models import ShippingMethod
 from maehai.shipping.schedule import validate_fulfillment_date
 
-from .models import TRANSITIONS, Order, OrderEvent, OrderItem, OrderStatus
+from .models import TRANSITIONS, Order, OrderChannel, OrderEvent, OrderItem, OrderStatus
 
 MAX_QTY_PER_LINE = 99
 MAX_LINES = 40
@@ -49,8 +49,10 @@ _VISITOR = re.compile(r"^[a-f0-9]{16,32}$")
 @transaction.atomic
 def create_order(*, items: list[tuple[str, int]], customer_name: str, phone: str, shipping_code: str,
                  requested_date: date, address: dict, note: str = "", coupon_code: str = "",
-                 accepted_terms: bool = False, traffic_source: str = "", visitor_ref: str = "") -> Order:
-    if not accepted_terms:
+                 accepted_terms: bool = False, traffic_source: str = "", visitor_ref: str = "",
+                 channel: str = OrderChannel.ONLINE, created_by: str = "") -> Order:
+    """created_by: staff placing it for a customer. Same prices, stock and rules; the customer agrees to the terms later."""
+    if not accepted_terms and not created_by:
         raise HttpError(422, "กรุณายอมรับนโยบายความเป็นส่วนตัวและเงื่อนไขการสั่งซื้อก่อน")
     if not items or len(items) > MAX_LINES:
         raise HttpError(422, "ตะกร้าว่างหรือมีรายการมากเกินไป")
@@ -99,7 +101,7 @@ def create_order(*, items: list[tuple[str, int]], customer_name: str, phone: str
         customer_name=customer_name.strip(), phone=phone, shipping_method=method,
         requested_date=requested_date, note=note.strip(), subtotal_satang=subtotal,
         coupon_code=evaluation.coupon.code if evaluation else "", coupon_discount_satang=coupon_off,
-        terms_accepted_at=timezone.now(),
+        terms_accepted_at=timezone.now() if accepted_terms else None, channel=channel, created_by=created_by,
         traffic_source=traffic_source.strip().lower() if _SOURCE.match(traffic_source.strip().lower()) else "",
         visitor_ref=visitor_ref if _VISITOR.match(visitor_ref) else "",
         shipping_fee_satang=None if quoted else 0, shipping_waived=waived,
@@ -120,8 +122,19 @@ def create_order(*, items: list[tuple[str, int]], customer_name: str, phone: str
         coupon_services.redeem(evaluation.coupon, order, phone, coupon_off)
     order.fulfillment_branch = stock.reserve_for_order(order, [(variants[s], q) for s, q in qty.items()], method)
     order.save(update_fields=["fulfillment_branch"])
-    log(order, "created", f"{len(qty)} รายการ ฿{subtotal / 100:,.2f}")
+    log(order, "created", f"{len(qty)} รายการ ฿{subtotal / 100:,.2f}", actor=created_by or "customer")
     notify.order_created(order)
+    return order
+
+
+@transaction.atomic
+def accept_terms(order: Order) -> Order:
+    """The customer agrees on the order page of an order staff placed for them. Doing it twice changes nothing."""
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    if order.needs_terms:
+        order.terms_accepted_at = timezone.now()
+        order.save(update_fields=["terms_accepted_at"])
+        log(order, "terms", "ลูกค้ายอมรับเงื่อนไขแล้ว")
     return order
 
 
@@ -181,7 +194,7 @@ def staff_set_status(order: Order, to: str, actor: str, tracking_ref: str = "") 
 
 
 def find_by_token(number: str, token: str) -> Order:
-    order = Order.objects.select_related("shipping_method").prefetch_related("items", "events", "payments").filter(number=number).first()
+    order = Order.objects.select_related("shipping_method").prefetch_related("items", "events", "payments__refund").filter(number=number).first()
     # Constant-ish response: same 404 for unknown number and wrong token.
     if order is None or not secrets.compare_digest(order.public_token, token):
         raise HttpError(404, "ไม่พบคำสั่งซื้อ")

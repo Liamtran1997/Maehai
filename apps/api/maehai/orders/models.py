@@ -18,6 +18,14 @@ class OrderStatus(models.TextChoices):
     CANCELLED = "cancelled", "ยกเลิก"
 
 
+class OrderChannel(models.TextChoices):
+    """How the order reached the shop. Everything except ONLINE was typed in by staff for the customer."""
+
+    ONLINE = "online", "ออนไลน์"
+    LINE = "line", "LINE"
+    PHONE = "phone", "โทรศัพท์"
+
+
 # Allowed moves. Money states (PENDING_QUOTE, WAITING_PAYMENT -> PAID) are driven by quoting and payment confirmation.
 TRANSITIONS: dict[str, set[str]] = {
     OrderStatus.PENDING_QUOTE: {OrderStatus.WAITING_PAYMENT, OrderStatus.CANCELLED},
@@ -68,6 +76,8 @@ class Order(models.Model):
     shipping_fee_satang = models.PositiveIntegerField(null=True, blank=True, help_text="null = not quoted yet")
     vat_satang = models.PositiveIntegerField(default=0)
     tracking_ref = models.CharField("เลขพัสดุ/ใบฝากส่ง", max_length=60, blank=True)
+    channel = models.CharField(max_length=10, choices=OrderChannel.choices, default=OrderChannel.ONLINE)
+    created_by = models.CharField(max_length=80, blank=True, help_text="Staff member who placed it for the customer. Empty = the customer did")
     traffic_source = models.CharField(max_length=40, blank=True, help_text="Where the visitor came from: a group like facebook or an utm_source, never a URL")
     visitor_ref = models.CharField(max_length=32, blank=True, help_text="Random id from the visitor's browser, only when they agreed to measurement")
 
@@ -89,6 +99,11 @@ class Order(models.Model):
     @property
     def total_satang(self) -> int | None:
         return None if self.shipping_fee_satang is None else self.goods_total_satang + self.shipping_fee_satang
+
+    @property
+    def needs_terms(self) -> bool:
+        """Placed by staff: nobody agrees for the customer, so they must do it on the order page before paying."""
+        return bool(self.created_by) and self.terms_accepted_at is None
 
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)

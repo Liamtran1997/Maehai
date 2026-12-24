@@ -47,3 +47,24 @@ class Payment(models.Model):
             # At most one confirmed payment per order: a paid order can never be paid twice.
             models.UniqueConstraint(fields=["order"], condition=Q(status="confirmed"), name="one_confirmed_payment_per_order"),
         ]
+
+
+class Refund(models.Model):
+    """The shop's own record that it gave the money back for an order cancelled after payment. No money moves from here."""
+
+    class Method(models.TextChoices):
+        TRANSFER = "transfer", "โอนเงิน"
+        CASH = "cash", "เงินสด"
+        OTHER = "other", "อื่นๆ"
+
+    payment = models.OneToOneField(Payment, on_delete=models.PROTECT, related_name="refund")
+    amount_satang = models.PositiveIntegerField()
+    paid_on = models.DateField()
+    method = models.CharField(max_length=10, choices=Method.choices)
+    reference = models.CharField(max_length=100, blank=True, help_text="Bank transaction number")
+    note = models.CharField(max_length=200, blank=True, help_text="Required when less than the full amount went back")
+    recorded_by = models.CharField(max_length=80)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.CheckConstraint(condition=Q(amount_satang__gt=0), name="refund_amount_positive")]

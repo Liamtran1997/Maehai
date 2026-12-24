@@ -11,10 +11,11 @@ from ninja.security import SessionAuth
 PERMISSIONS: dict[str, str] = {
     "reports.view": "ดูยอดขายและรายงาน",
     "orders.view": "ดูคำสั่งซื้อ ข้อมูลลูกค้า และที่อยู่จัดส่ง",
+    "orders.create": "สร้างออเดอร์แทนลูกค้าที่สั่งทาง LINE หรือโทรศัพท์",
     "orders.quote": "แจ้งค่าจัดส่ง",
     "orders.fulfil": "จัดเตรียม ส่ง และปิดคำสั่งซื้อ เปลี่ยนสาขาที่จัดสินค้า",
     "orders.cancel": "ยกเลิกคำสั่งซื้อที่ยังไม่ชำระเงิน",
-    "orders.cancel_paid": "ยกเลิกคำสั่งซื้อที่ชำระเงินแล้ว (ต้องคืนเงินเอง)",
+    "orders.cancel_paid": "ยกเลิกคำสั่งซื้อที่ชำระเงินแล้ว (ต้องคืนเงินเอง) และบันทึกการคืนเงิน",
     "payments.review": "ดูสลิปโอนเงิน ยืนยันหรือปฏิเสธการชำระเงิน",
     "catalog.view": "ดูสินค้า หมวดหมู่ และโปรโมชัน",
     "coupons.view": "ดูรายการโค้ดส่วนลดและประวัติการใช้ (โค้ดคือเงิน จึงแยกจากสิทธิ์ดูสินค้า)",
@@ -49,7 +50,7 @@ ROLES: dict[str, dict] = {
     "sales": {
         "label": "พนักงานขาย",
         "description": "รับออเดอร์ แจ้งค่าส่ง ตรวจสลิป และจัดส่ง ดูสินค้าได้แต่แก้ไม่ได้",
-        "permissions": {"orders.view", "orders.quote", "orders.fulfil", "orders.cancel", "payments.review",
+        "permissions": {"orders.view", "orders.create", "orders.quote", "orders.fulfil", "orders.cancel", "payments.review",
                         "catalog.view", "coupons.view", "inventory.view", "campaigns.edit", "campaigns.publish"},
     },
     "warehouse": {

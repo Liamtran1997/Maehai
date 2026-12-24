@@ -62,9 +62,10 @@ export function Dashboard() {
             <StatTile label={t("สั่งเข้ามาใหม่")} value={String(s.orders_created)} />
           </div>
 
-          {s.cancelled_paid.orders > 0 && (
-            <div className="notice notice--warn" role="note">
-              <p><b>{t("ยกเลิกหลังชำระเงิน:")}</b> {s.cancelled_paid.orders} {t("ออเดอร์##count")} · {formatTHB(s.cancelled_paid.amount_satang)} · {t("ไม่นับเป็นยอดขาย ตรวจว่าโอนเงินคืนลูกค้าแล้ว")}</p>
+          {(s.cancelled_paid.orders > 0 || s.cancelled_paid.waiting_orders > 0) && (
+            <div className={`notice ${s.cancelled_paid.waiting_orders > 0 ? "notice--warn" : "notice--info"}`} role="note">
+              <p><b>{t("ยกเลิกหลังชำระเงิน:")}</b> {s.cancelled_paid.orders} {t("ออเดอร์##count")} · {formatTHB(s.cancelled_paid.amount_satang)} · {t("ไม่นับเป็นยอดขาย")}
+                {s.cancelled_paid.waiting_orders > 0 && <><br /><Link className="bold" to="/orders?refund=due">{t("รอคืนเงิน {0} ออเดอร์ {1}", s.cancelled_paid.waiting_orders, formatTHB(s.cancelled_paid.waiting_satang))}</Link></>}</p>
             </div>
           )}
           <div className="cols cols--2-1 cols--dash">

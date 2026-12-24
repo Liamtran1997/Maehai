@@ -12,7 +12,7 @@ const ACTION_LABEL: Record<string, string> = {
   "price.change": t("แก้ราคา"), "product.create": t("เพิ่มสินค้า"), "promotion.create": t("สร้างโปรโมชัน"), "promotion.update": t("แก้โปรโมชัน"),
   "promotion.end": t("ปิดโปรโมชัน"), "promotion.delete": t("ลบโปรโมชัน"), "coupon.create": t("สร้างโค้ด"), "coupon.update": t("แก้โค้ด"),
   "coupon.end": t("ปิดโค้ด"), "inventory.import": t("นำเข้าสต็อกจากไฟล์"), "inventory.level_settings": t("ตั้งโควตาออนไลน์/จุดเตือนสต็อก"), "inventory.track": t("เปิด/ปิดการนับสต็อก"), "inventory.waste_over_limit": t("ตัดของเสียเกินวงเงิน"),
-  "inventory.substitute_receive": t("รับของแทน"), "coupon.delete": t("ลบโค้ด"), "order.cancel_paid": t("ยกเลิกคำสั่งซื้อที่ชำระแล้ว"),
+  "inventory.substitute_receive": t("รับของแทน"), "coupon.delete": t("ลบโค้ด"), "order.cancel_paid": t("ยกเลิกคำสั่งซื้อที่ชำระแล้ว"), "order.refund": t("บันทึกการคืนเงิน"),
 };
 
 type Form = { id?: number; username: string; display_name: string; role: string; password: string; is_active: boolean; branch_codes: string[] };

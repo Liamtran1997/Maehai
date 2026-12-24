@@ -15,6 +15,7 @@ from maehai.inventory.models import Document
 from maehai.inventory.services import low_stock_count
 from maehai.orders.models import Order, OrderItem, OrderStatus
 from maehai.payments.models import Payment, PaymentStatus
+from maehai.payments.services import awaiting_refund
 
 
 def _window(days: int, end: date | None = None) -> tuple[datetime, datetime, date]:
@@ -39,7 +40,8 @@ def _paid(start: datetime, end: datetime):
 def _cancelled_paid(start: datetime, end: datetime) -> dict:
     """Money that came in for orders cancelled later. It is on the bank statement and has to be sent back by hand."""
     gone = _received(start, end).filter(order__status=OrderStatus.CANCELLED).aggregate(n=Count("id"), s=Sum("amount_satang"))
-    return {"orders": gone["n"], "amount_satang": gone["s"] or 0}
+    waiting = awaiting_refund().aggregate(n=Count("id"), s=Sum("amount_satang"))       # not only this window: old debts must not drop out of sight
+    return {"orders": gone["n"], "amount_satang": gone["s"] or 0, "waiting_orders": waiting["n"], "waiting_satang": waiting["s"] or 0}
 
 
 def _period(start: datetime, end: datetime) -> dict:

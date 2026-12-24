@@ -44,6 +44,8 @@ class Todo(Schema):
 class CancelledPaid(Schema):
     orders: int
     amount_satang: int
+    waiting_orders: int       # still owed to the customer, of any age
+    waiting_satang: int
 
 
 class SummaryOut(Schema):

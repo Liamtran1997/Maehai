@@ -19,6 +19,7 @@ import { Coupons } from "./pages/Coupons";
 import { Dashboard } from "./pages/Dashboard";
 import { Login } from "./pages/Login";
 import { OrderDetail } from "./pages/OrderDetail";
+import { NewOrder } from "./pages/NewOrder";
 import { Orders } from "./pages/Orders";
 import { Products } from "./pages/Products";
 
@@ -44,6 +45,7 @@ createRoot(document.getElementById("root")!).render(
             <Route element={<Layout />}>
               <Route index element={<Dashboard />} />
               <Route path="orders" element={<RequirePermission perm="orders.view"><Orders /></RequirePermission>} />
+              <Route path="orders/new" element={<RequirePermission perm="orders.create"><NewOrder /></RequirePermission>} />
               <Route path="orders/:number" element={<RequirePermission perm="orders.view"><OrderDetail /></RequirePermission>} />
               <Route path="products" element={<RequirePermission perm="catalog.view"><Products /></RequirePermission>} />
               <Route path="inventory" element={<Navigate to="/warehouse?tab=stock" replace />} />

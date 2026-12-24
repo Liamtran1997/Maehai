@@ -19,6 +19,7 @@ Mọi nhân viên đăng nhập được đều làm được mọi thứ: sửa
 |---|---|
 | `reports.view` | Xem doanh thu, báo cáo |
 | `orders.view` | Xem đơn, thông tin khách, địa chỉ giao |
+| `orders.create` | Tạo đơn hộ khách đặt qua LINE hoặc điện thoại |
 | `orders.quote` | Báo phí vận chuyển |
 | `orders.fulfil` | Đóng gói, gửi, hoàn tất đơn; đổi chi nhánh xuất hàng |
 | `orders.cancel` | Hủy đơn **chưa** thanh toán |
@@ -43,6 +44,7 @@ Mọi nhân viên đăng nhập được đều làm được mọi thứ: sửa
 |---|:-:|:-:|:-:|:-:|:-:|
 | reports.view | ✓ | ✓ | | | |
 | orders.view | ✓ | ✓ | ✓ | ✓ | |
+| orders.create | ✓ | ✓ | ✓ | | |
 | orders.quote | ✓ | ✓ | ✓ | | |
 | orders.fulfil | ✓ | ✓ | ✓ | ✓ | |
 | orders.cancel | ✓ | ✓ | ✓ | | |
@@ -86,6 +88,7 @@ Chủ tiệm xem ở tab "ประวัติการใช้งาน": th�
 | Sửa giá, thêm cỡ, tạo sản phẩm | Giá cũ → giá mới từng SKU |
 | Tạo/sửa/đóng/xóa khuyến mãi và mã giảm giá | Tên và mức giảm |
 | Hủy đơn đã thanh toán | Số đơn và trạng thái trước khi hủy |
+| Ghi nhận hoàn tiền | Số đơn, số tiền, cách trả, mã giao dịch |
 | Bật/tắt theo dõi tồn | Món nào |
 | Ghi hỏng vượt hạn mức ngày | Món, số lượng, chi nhánh, lý do |
 | Xác nhận nhận hàng thay | Số phiếu và lý do |
@@ -109,6 +112,7 @@ Nguồn: `inventory.md` mục 16, quyết định D12, D25, D32–D34.
 |---|:-:|---|
 | reports.view | | |
 | orders.view | ✓ | Chỉ đơn nhận tại chi nhánh mình |
+| orders.create | | |
 | orders.quote | | |
 | orders.fulfil | ✓ | Chỉ đơn nhận tại chi nhánh mình: chuẩn bị, giao cho khách |
 | orders.cancel, orders.cancel_paid | | |

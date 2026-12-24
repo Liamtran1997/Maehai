@@ -1,7 +1,11 @@
+from django.conf import settings
+from django.db.models import Q
 from ninja.errors import HttpError
 
 from maehai.core import ratelimit
 from maehai.core.permissions import visible_branch_ids
+from maehai.inventory.models import Branch
+from maehai.shipping.models import ShippingMethod
 
 from . import services
 from .models import Order
@@ -25,3 +29,12 @@ def staff_orders(request):
     branches fill. Anything else does not exist for them (404)."""
     ids = visible_branch_ids(request.user)
     return Order.objects.all() if ids is None else Order.objects.filter(fulfillment_branch_id__in=ids)
+
+
+def staff_methods(request):
+    """Ways of receiving that this person may order for: their branches' pickups, and delivery if they work where it ships from."""
+    methods, ids = ShippingMethod.objects.filter(is_active=True), visible_branch_ids(request.user)
+    if ids is None:
+        return methods
+    ships = Branch.objects.filter(code=settings.DEFAULT_FULFILLMENT_BRANCH, pk__in=ids).exists()
+    return methods.filter(Q(branch_id__in=ids) | Q(branch__isnull=True) if ships else Q(branch_id__in=ids))

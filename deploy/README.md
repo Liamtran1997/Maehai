@@ -8,7 +8,7 @@ Một máy chủ, một tên miền, một lệnh. Toàn bộ hệ thống chạ
 | `shop` | Website bán hàng (Next.js) |
 | `api` | Django API (gunicorn, 3 worker) |
 | `worker` | Gửi tin LINE trong hàng đợi. **Không chạy thì không ai nhận được thông báo** |
-| `scheduler` | Hủy đơn quá hạn chưa thanh toán (kiểm tra mỗi 5 phút, hủy sau 60 phút) để trả hàng về kho |
+| `scheduler` | Hủy đơn quá hạn chưa thanh toán (kiểm tra mỗi 5 phút, hủy sau 60 phút, đơn tạo hộ khách sau 24 giờ) để trả hàng về kho |
 | `migrate` | Chạy migration database, tạo ảnh nhỏ (400px) cho ảnh sản phẩm chưa có, rồi thoát, trước khi `api` khởi động |
 | `db` | PostgreSQL 16 |
 | `redis` | Bộ đếm giới hạn tần suất (rate limit) dùng chung giữa các worker |
@@ -78,7 +78,7 @@ Tài khoản tạo bằng `createsuperuser` là **เจ้าของร้า
 |---|---|
 | เจ้าของร้าน | Mọi thứ, kể cả quản lý nhân viên và xem ประวัติการใช้งาน |
 | ผู้จัดการ | Mọi thứ trừ quản lý nhân viên |
-| พนักงานขาย | Nhận đơn, báo phí ship, kiểm tra slip, giao hàng, hủy đơn chưa trả tiền; xem (không sửa) sản phẩm và mã giảm giá |
+| พนักงานขาย | Nhận đơn, tạo đơn hộ khách, báo phí ship, kiểm tra slip, giao hàng, hủy đơn chưa trả tiền; xem (không sửa) sản phẩm và mã giảm giá |
 | พนักงานคลัง | Đóng gói, giao hàng, quản lý tồn kho. Không thấy tiền, slip, mã giảm giá |
 | พนักงานดูแลสินค้า | Thêm và sửa sản phẩm, ảnh, danh mục. Không sửa giá, không làm khuyến mãi |
 
