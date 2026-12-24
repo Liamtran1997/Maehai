@@ -1,4 +1,4 @@
-"""When can an order be fulfilled? Cut-off at 13:00, no Sundays, no Thai public holidays."""
+"""When can an order be fulfilled? Cut-off at 13:00, no Sundays, no days the shop has marked as closed."""
 from datetime import date, datetime, timedelta
 
 from django.conf import settings
@@ -7,28 +7,30 @@ from django.utils import timezone
 from maehai.core.errors import Message
 
 from . import messages as msg
+from .models import ClosedDay
 
 
-def _working(d: date) -> bool:
-    return d.weekday() not in settings.NO_FULFILLMENT_WEEKDAYS and d.isoformat() not in settings.NON_WORKING_DATES
+def closed_dates(first: date) -> list[date]:
+    """Days from `first` on that the shop has marked as closed. Sundays are not among them."""
+    return list(ClosedDay.objects.filter(day__gte=first).values_list("day", flat=True))
 
 
-def _local(now: datetime | None) -> datetime:
-    return timezone.localtime(now or timezone.now())
+def _next_open(d: date) -> date:
+    closed = set(closed_dates(d))
+    while d.weekday() in settings.NO_FULFILLMENT_WEEKDAYS or d in closed:
+        d += timedelta(days=1)
+    return d
 
 
 def earliest_fulfillment_date(now: datetime | None = None) -> date:
-    now = _local(now)
-    d = now.date() + timedelta(days=1 if now.hour < settings.ORDER_CUTOFF_HOUR else 2)
-    while not _working(d):
-        d += timedelta(days=1)
-    return d
+    now = timezone.localtime(now or timezone.now())
+    return _next_open(now.date() + timedelta(days=1 if now.hour < settings.ORDER_CUTOFF_HOUR else 2))
 
 
 def validate_fulfillment_date(d: date, now: datetime | None = None) -> Message | None:
     """Returns what is wrong with the date, or None if the date is acceptable."""
     if d < earliest_fulfillment_date(now):
         return msg.DATE_TOO_SOON
-    if not _working(d):
+    if _next_open(d) != d:
         return msg.SHOP_CLOSED_THAT_DAY
     return None

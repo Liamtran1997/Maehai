@@ -20,7 +20,7 @@ Một máy chủ, một tên miền, một lệnh. Toàn bộ hệ thống chạ
 | `/` | Website bán hàng |
 | `/admin` | Trang quản trị |
 | `/api/…` | API |
-| `/django-admin/` | Django admin (tạo tài khoản nhân viên, xem hàng đợi LINE) |
+| `/django-admin/` | Xem bản ghi gốc và hàng đợi LINE. **Chỉ chủ tiệm, chỉ xem**; mọi thay đổi làm ở `/admin` |
 | `/media/products/…` | Ảnh sản phẩm (công khai) |
 | `/media/…` còn lại | **Luôn 404**. Ảnh slip chuyển khoản không bao giờ được phục vụ công khai; nhân viên xem slip qua `/api/admin/payments/<id>/slip` (phải đăng nhập) |
 
@@ -72,7 +72,7 @@ dc exec api python manage.py createsuperuser    # tài khoản CHỦ TIỆM đ�
 
 ## Nhân viên và phân quyền
 
-Tài khoản tạo bằng `createsuperuser` là **เจ้าของร้าน** (toàn quyền). Từ đó, chủ tiệm vào `/admin`, mục **พนักงานและสิทธิ์** để thêm nhân viên, chọn vị trí, khóa tài khoản và đặt lại mật khẩu. **Không dùng `createsuperuser` để tạo nhân viên thường**: Django admin (`/django-admin/`) chỉ nên dành cho chủ tiệm.
+Tài khoản tạo bằng `createsuperuser` là **เจ้าของร้าน** (toàn quyền). Từ đó, chủ tiệm vào `/admin`, mục **พนักงานและสิทธิ์** để thêm nhân viên, chọn vị trí, khóa tài khoản và đặt lại mật khẩu. **Không dùng `createsuperuser` để tạo nhân viên thường.**
 
 | Vị trí | Làm được |
 |---|---|
@@ -120,14 +120,19 @@ Nhập xong tồn đầu kỳ bằng CSV trước, hoặc để quản lý làm:
 
 File backup chứa dữ liệu khách hàng và ảnh slip ngân hàng. Chỉ lưu nơi có kiểm soát quyền truy cập, và nên chép thêm ra ngoài máy chủ (một ổ khác hoặc dịch vụ lưu trữ).
 
-Khôi phục:
+Mỗi lần sao lưu có **ba file cùng mốc thời gian**: `db-…` (database), `media-…` (ảnh sản phẩm), `private-…` (ảnh slip). Khôi phục phải đủ cả ba; thiếu `private-…` thì đơn vẫn còn nhưng mở slip sẽ báo lỗi.
+
+Khôi phục (trên máy mới thì chạy `dc up -d db` trước, thay cho dòng đầu):
 
 ```bash
 dc stop api worker scheduler shop
 dc exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' < deploy/backups/db-YYYYMMDD-HHMMSS.dump
 dc run --rm -T --entrypoint sh api -c 'tar -C /data/media -xzf -' < deploy/backups/media-YYYYMMDD-HHMMSS.tar.gz
+dc run --rm -T --entrypoint sh api -c 'tar -C /data/private -xzf -' < deploy/backups/private-YYYYMMDD-HHMMSS.tar.gz
 dc up -d
 ```
+
+Khôi phục xong, mở một đơn cũ ở `/admin` và xem được ảnh slip mới là đủ. Với `STORAGE_BACKEND=s3` thì ảnh nằm ở S3 và `backup.sh` không sao lưu chúng: bật versioning cho bucket.
 
 ## LINE
 

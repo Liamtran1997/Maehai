@@ -31,7 +31,7 @@ const GROUPS = [
     { to: "/warehouse", label: t("คลังสินค้า"), icon: "warehouse", perm: Perm.INVENTORY_VIEW, badge: "stock" },
   ] },
   { title: t("หน้าร้าน"), items: [{ to: "/campaigns", label: t("แคมเปญ"), icon: "campaign", perm: Perm.CAMPAIGNS_EDIT }] },
-  { title: t("ผู้ดูแลระบบ"), items: [{ to: "/payments", label: t("การรับเงิน"), icon: "bank", perm: Perm.PAYMENTS_ACCOUNTS }, { to: "/staff", label: t("พนักงานและสิทธิ์"), icon: "staff", perm: Perm.STAFF_MANAGE }] },
+  { title: t("ผู้ดูแลระบบ"), items: [{ to: "/closed-days", label: t("วันหยุดร้าน"), icon: "calendar", perm: Perm.CLOSED_DAYS }, { to: "/payments", label: t("การรับเงิน"), icon: "bank", perm: Perm.PAYMENTS_ACCOUNTS }, { to: "/staff", label: t("พนักงานและสิทธิ์"), icon: "staff", perm: Perm.STAFF_MANAGE }] },
 ] as const;
 
 export function Layout() {

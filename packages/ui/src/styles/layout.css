@@ -167,6 +167,11 @@ a { color: var(--leaf); }
 .cmp tbody tr { border-top: 1px solid var(--line); }
 .cmp__note { display: block; font-size: 13px; font-weight: 400; color: var(--ink-muted); }
 .cmp__under { display: none; }
+.closed-days { display: flex; flex-direction: column; list-style: none; margin: 0; padding: 0; }
+.closed-days li { display: flex; flex-direction: column; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+.closed-days li:first-child { border-top: 0; padding-top: 0; }
+.closed-days__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.closed-days__note { display: block; font-size: 14px; color: var(--ink-muted); }
 .linkish { padding: 0; border: 0; background: none; color: var(--leaf); font: inherit; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .linkish:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .hbar { display: flex; flex-direction: column; gap: 12px; }

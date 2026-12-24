@@ -43,6 +43,8 @@ export const AUDIT_LABEL: Record<AuditAction, string> = {
   "promotion.delete": t("ลบโปรโมชัน"),
   "promotion.end": t("ปิดโปรโมชัน"),
   "promotion.update": t("แก้โปรโมชัน"),
+  "shop.close_days": t("เพิ่มวันหยุดร้าน"),
+  "shop.open_day": t("ลบวันหยุดร้าน"),
   "staff.create": t("เพิ่มพนักงาน"),
   "staff.reset_password": t("รีเซ็ตรหัสผ่าน"),
   "staff.update": t("แก้ไขพนักงาน"),

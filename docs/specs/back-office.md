@@ -43,3 +43,17 @@ Quyền theo vai trò: [staff-permissions.md](staff-permissions.md). Kho: [inven
 ## 6. Trang tồn trên điện thoại
 
 Ô tìm kiếm ở trên cùng. Phần giải thích gập lại, ba ô số nằm một hàng.
+
+## 7. Ngày nghỉ của tiệm (วันหยุดร้าน)
+
+- Chủ tiệm và quản lý thêm ngày nghỉ, từng ngày hoặc một khoảng tối đa 31 ngày, kèm ghi chú (quyền `shop.closed_days`). Chủ nhật luôn nghỉ, không cần thêm.
+- Có hiệu lực ngay: khách và nhân viên tạo đơn hộ không chọn được ngày đó; trang đặt hàng ghi trước tiệm nghỉ ngày nào. Áp cho cả ba chi nhánh, cả giao hàng lẫn nhận tại tiệm.
+- Đơn đã hẹn vào ngày vừa đóng **không tự đổi**. Danh sách hiện số đơn để gọi cho khách.
+- Mỗi lần thêm và xoá đều ghi nhật ký. Không thêm được ngày đã qua.
+- Biến `NON_WORKING_DATES` chỉ được đọc một lần, lúc chạy migration `shipping.0005`; sau đó sửa biến không có tác dụng.
+
+## 8. `/django-admin/` chỉ để xem
+
+- Chỉ chủ tiệm vào được, và **không sửa, thêm, xoá được gì**. Trước đây sửa giá hay trạng thái thanh toán ở đó sẽ bỏ qua lịch sử giá, nhật ký và các bước kiểm tra tiền.
+- Nhập sai mật khẩu bị đếm chung với trang quản trị: 5 lần sai một tài khoản hoặc 10 lần một địa chỉ thì khoá đến hết khung 15 phút.
+- Đổi mật khẩu và quản lý nhân viên làm ở trang quản trị. Muốn xem thêm bảng nào thì đăng ký bằng `LookOnly` (`core/admin_site.py`); test chặn bảng nào sửa được.

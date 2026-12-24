@@ -1,6 +1,6 @@
 "use client";
 import { asNotice, discountText } from "@maehai/api-client";
-import { formatDate, formatTHB } from "@maehai/ui";
+import { formatDate, formatDayRanges, formatTHB } from "@maehai/ui";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes } from "react";
 import { TrackOnMount } from "../../../components/Analytics";
 import { orderAttribution } from "../../../lib/analytics";
@@ -27,6 +27,7 @@ export default function CheckoutPage() {
   const [form, setForm] = useState<Draft>(BLANK);
   const [restored, setRestored] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [closed, setClosed] = useState<string[]>([]);
   const [stock, setStock] = useState<MethodStock | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -53,6 +54,7 @@ export default function CheckoutPage() {
         const all = m.data, first = s.data.earliest_date;
         setForm((f) => ({ ...f, method: all.some((x) => x.code === f.method) ? f.method : all[0]?.code ?? "", date: f.date >= first ? f.date : first }));
         setEarliest(first);
+        setClosed(s.data.closed_dates);
       } catch {
         setLoadError(true);
       }
@@ -89,6 +91,7 @@ export default function CheckoutPage() {
     if (!form.date) found.date = e.dateMissing;
     else if (earliest && form.date < earliest) found.date = e.dateSoon(formatDate(earliest, lang));
     else if (new Date(`${form.date}T00:00:00Z`).getUTCDay() === 0) found.date = e.dateSunday;
+    else if (closed.includes(form.date)) found.date = e.dateClosed;
     if (!form.name.trim()) found.name = e.name;
     if (!isThaiPhone(form.phone)) found.phone = e.phone;
     if (chosen?.requires_address) {
@@ -203,7 +206,7 @@ export default function CheckoutPage() {
 
           <div className="panel">
             <h2 style={{ font: "600 18px/1.6 var(--font-sans)" }}>{t.receiver}</h2>
-            {field("date", t.date, { type: "date", min: earliest }, t.dateHelp)}
+            {field("date", t.date, { type: "date", min: earliest }, closed.length ? `${t.dateHelp} ${t.closedOn(formatDayRanges(closed, lang))}` : t.dateHelp)}
             {field("name", t.name, { maxLength: 120, autoComplete: "name" })}
             {field("phone", t.phone, { type: "tel", inputMode: "tel", autoComplete: "tel", placeholder: "081-234-5678" })}
             {chosen?.requires_address && (

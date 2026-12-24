@@ -12,7 +12,7 @@ from maehai.orders.schemas import ItemIn
 from maehai.orders.services import MAX_LINES, MAX_QTY_PER_LINE
 
 from .models import ShippingMethod
-from .schedule import earliest_fulfillment_date
+from .schedule import closed_dates, earliest_fulfillment_date
 
 router = Router(tags=["shipping"])
 
@@ -28,6 +28,7 @@ class ShippingMethodOut(Schema):
 
 class ScheduleOut(Schema):
     earliest_date: str
+    closed_dates: list[str]       # later days without delivery, besides Sundays
     cutoff_hour: int
 
 
@@ -69,4 +70,5 @@ def method_stock(request, data: StockIn):
 
 @router.get("/schedule", response=ScheduleOut)
 def schedule(request):
-    return {"earliest_date": earliest_fulfillment_date().isoformat(), "cutoff_hour": settings.ORDER_CUTOFF_HOUR}
+    first = earliest_fulfillment_date()
+    return {"earliest_date": first.isoformat(), "closed_dates": [d.isoformat() for d in closed_dates(first)], "cutoff_hour": settings.ORDER_CUTOFF_HOUR}

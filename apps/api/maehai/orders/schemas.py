@@ -231,6 +231,7 @@ class OrderOptionMethod(Schema):
 
 class OrderOptionsOut(Schema):
     earliest_date: date
+    closed_dates: list[date]
     methods: list[OrderOptionMethod]
     products: list[OrderOptionProduct]
 

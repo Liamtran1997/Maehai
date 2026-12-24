@@ -4,6 +4,9 @@ Mới nhất ở trên. Mỗi dòng: thay đổi gì, kèm link spec hoặc ghi 
 Các mục trước 23/12/2026 được tóm tắt lại từ git, bắt đầu từ 13/10/2026; cũ hơn thì xem `git log`.
 
 ## 24/12/2026
+- Quản trị: trang "วันหยุดร้าน" để chủ tiệm và quản lý tự chọn ngày nghỉ; khách không đặt được vào ngày đó, và hệ thống nhắc đơn nào đã hẹn. Thay cho biến `NON_WORKING_DATES` ([spec](specs/back-office.md)).
+- Vận hành: `/django-admin/` chỉ còn để xem, chỉ chủ tiệm vào được, và đăng nhập sai nhiều lần thì bị khoá ([spec](specs/back-office.md)).
+- Vận hành: hướng dẫn khôi phục bổ sung ảnh slip; làm theo bản cũ sẽ mất slip ([deploy/README.md](../deploy/README.md)).
 - Quản trị, ภาพรวม: chọn kỳ xem (hôm nay, 7 ngày, tháng này, tự chọn…) và so với kỳ khác; thêm khách mới và khách quay lại, giảm giá, số theo chi nhánh, sản phẩm tăng giảm, kênh bán, cách thanh toán, hàng hỏng. Hôm nay giờ chỉ so với hôm qua đến cùng giờ, nên phần trăm khác trước ([spec](specs/dashboard.md)).
 - Nhân viên: ผู้จัดการสาขา xem được doanh thu của chi nhánh mình ([spec](specs/dashboard.md)).
 - Vận hành: cập nhật API và trang quản trị cùng lúc; `GET /api/admin/reports/summary` không còn. Không có migration.

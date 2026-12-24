@@ -3,8 +3,10 @@ from zoneinfo import ZoneInfo
 
 import pytest
 
+from maehai.shipping.models import ClosedDay
 from maehai.shipping.schedule import earliest_fulfillment_date, validate_fulfillment_date
 
+pytestmark = pytest.mark.django_db
 BKK = ZoneInfo("Asia/Bangkok")
 at = lambda y, m, d, h, mi=0: datetime(y, m, d, h, mi, tzinfo=BKK)
 
@@ -20,8 +22,8 @@ def test_earliest_date(now, expected):
     assert earliest_fulfillment_date(now) == expected
 
 
-def test_holidays_are_skipped(settings):
-    settings.NON_WORKING_DATES = ["2026-10-13"]
+def test_closed_days_are_skipped():
+    ClosedDay.objects.create(day=date(2026, 10, 13))
     assert earliest_fulfillment_date(at(2026, 10, 12, 9)) == date(2026, 10, 14)
 
 

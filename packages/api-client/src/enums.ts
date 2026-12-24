@@ -72,6 +72,7 @@ export const Perm = {
   INVENTORY_RECEIVE_RETURN: "inventory.receive_return",
   INVENTORY_APPROVE: "inventory.approve",
   STAFF_MANAGE: "staff.manage",
+  CLOSED_DAYS: "shop.closed_days",
   CAMPAIGNS_EDIT: "campaigns.edit",
   CAMPAIGNS_PUBLISH: "campaigns.publish",
 } as const;
@@ -118,6 +119,8 @@ export const AuditAction = {
   PROMOTION_DELETE: "promotion.delete",
   PROMOTION_END: "promotion.end",
   PROMOTION_UPDATE: "promotion.update",
+  SHOP_CLOSE_DAYS: "shop.close_days",
+  SHOP_OPEN_DAY: "shop.open_day",
   STAFF_CREATE: "staff.create",
   STAFF_RESET_PASSWORD: "staff.reset_password",
   STAFF_UPDATE: "staff.update",
@@ -563,4 +566,7 @@ export type MessageCode =
   | "REPORT_DATES_FUTURE"
   | "REPORT_TOO_LONG"
   | "DATE_TOO_SOON"
-  | "SHOP_CLOSED_THAT_DAY";
+  | "SHOP_CLOSED_THAT_DAY"
+  | "CLOSED_DAYS_REVERSED"
+  | "CLOSED_DAYS_PAST"
+  | "CLOSED_DAYS_TOO_MANY";

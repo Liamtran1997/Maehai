@@ -1,6 +1,6 @@
 import { AuditAction, discountText, money, type Discount } from "@maehai/api-client";
 import type { AuditEntry } from "./api";
-import { label, lang, t, unitText } from "../i18n";
+import { label, lang, showDate, t, unitText } from "../i18n";
 
 type Change = { sku: string; old_satang: number | null; new_satang: number };
 const list = (codes: unknown) => (codes as string[]).join(", ") || "—";
@@ -54,6 +54,9 @@ function facts(a: AuditEntry): string[] {
       return "rows" in d ? [t("{0} แถว เปลี่ยน {1} รายการ", d.rows, d.changed)] : [];
     case AuditAction.INVENTORY_TRACK:
       return "track" in d ? [d.track ? t("เปิดนับสต็อก") : t("ปิดนับสต็อก")] : [];
+    case AuditAction.SHOP_CLOSE_DAYS:
+    case AuditAction.SHOP_OPEN_DAY:
+      return d.first ? [d.first === d.last ? showDate(d.first) : `${showDate(d.first)} – ${showDate(d.last)}`] : [];
     default:
       return [];
   }

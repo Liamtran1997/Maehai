@@ -98,7 +98,10 @@ export const MESSAGES: Record<MessageCode, Text> = {
   COUPON_NOT_FOUND: { th: "ไม่พบโค้ดนี้หรือหมดอายุแล้ว", en: "This code does not exist or has expired" },
   // delivery dates
   DATE_TOO_SOON: { th: "สั่งก่อน 13:00 น. รับของได้วันถัดไป เลือกวันที่ใหม่", en: "Order before 13:00 to receive it the next day. Please choose another date" },
-  SHOP_CLOSED_THAT_DAY: { th: "วันที่เลือกร้านไม่มีรอบจัดส่ง (วันอาทิตย์และวันหยุดนักขัตฤกษ์)", en: "The shop does not deliver on that date (Sundays and public holidays)" },
+  SHOP_CLOSED_THAT_DAY: { th: "วันที่เลือกร้านไม่มีรอบจัดส่ง (วันอาทิตย์และวันหยุดร้าน)", en: "The shop does not deliver on that date (Sundays and days the shop is closed)" },
+  CLOSED_DAYS_REVERSED: { th: "วันสิ้นสุดต้องไม่ก่อนวันเริ่ม", en: "The last closed day must not be before the first" },
+  CLOSED_DAYS_PAST: { th: "เพิ่มวันหยุดได้ตั้งแต่วันนี้เป็นต้นไป", en: "Only today and later days can be closed" },
+  CLOSED_DAYS_TOO_MANY: { th: "เพิ่มได้ครั้งละไม่เกิน {days} วัน", en: "Up to {days} days can be closed at once" },
   // orders
   ORDER_NOT_YOUR_BRANCH: { th: "สร้างได้เฉพาะออเดอร์ที่สาขาของคุณจัดสินค้า", en: "You can only create orders that your own branch fills" },
   YOUR_BRANCH_IS_SHORT: { th: "สาขาของคุณมีสินค้าไม่พอสำหรับคำสั่งซื้อนี้", en: "Your branch does not have enough stock for this order" },

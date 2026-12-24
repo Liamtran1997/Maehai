@@ -21,7 +21,7 @@ Cập nhật: 12/10/2026. Phần kỹ thuật đã làm xong trên máy phát tr
 - [ ] **Chốt thời gian giữ hàng cho đơn chưa thanh toán**: mặc định 60 phút (`ORDER_UNPAID_EXPIRY_MINUTES`), job kiểm tra mỗi 5 phút. Đơn đã gửi slip không bị hủy.
 - [ ] **Tài khoản PromptPay** nhận tiền (nên dùng mã số thuế): thêm ở trang quản trị "การรับเงิน", điền ngân hàng và tên tài khoản, chuyển thử ฿1. Và tiệm có đăng ký VAT hay không.
 - [ ] **TrueMoney** (nếu dùng): hợp đồng với cổng thanh toán, khoá test và khoá thật, rồi bật ở trang "การรับเงิน". `PAYMENTS_MODE` trên máy chủ phải là `live`. Bổ sung TrueMoney vào trang điều khoản và chính sách bảo mật.
-- [ ] **Ngày nghỉ** không giao hàng (biến `NON_WORKING_DATES`).
+- [ ] **Ngày nghỉ** không giao hàng: thêm ở trang quản trị "วันหยุดร้าน".
 - [ ] **Điền các chỗ [ระบุ]** trong trang chính sách, rồi nhờ tư vấn pháp lý kiểm tra (PDPA, thời hạn lưu dữ liệu, hoàn tiền, điều khoản vận chuyển).
 - [ ] Ảnh sản phẩm mới chụp nếu ảnh trên site cũ không đủ đẹp.
 
@@ -30,7 +30,7 @@ Cập nhật: 12/10/2026. Phần kỹ thuật đã làm xong trên máy phát tr
 - [ ] Tên miền, HTTPS, bản ghi DNS.
 - [ ] Bộ khóa riêng cho máy chủ (`deploy/.env`), không dùng khóa của máy phát triển.
 - [ ] Migration trên Postgres của máy chủ, sao lưu trước.
-- [ ] Lịch sao lưu hằng ngày và thử khôi phục.
+- [ ] Lịch sao lưu hằng ngày và thử khôi phục đủ ba file, gồm cả ảnh slip ([deploy/README.md](../deploy/README.md)).
 - [ ] Tiến trình gửi LINE (`worker`) và hủy đơn quá hạn (`scheduler`) đang chạy.
 
 ## Cần LINE và lưu trữ

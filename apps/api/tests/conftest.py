@@ -15,7 +15,6 @@ def _isolate(settings, tmp_path):
     settings.RATE_LIMIT_ENABLED = False   # most tests place many orders from one address; rate limit tests switch it on
     settings.MEDIA_ROOT = tmp_path
     settings.PRIVATE_MEDIA_ROOT = tmp_path / "private"
-    settings.NON_WORKING_DATES = []
 
 
 @pytest.fixture

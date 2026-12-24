@@ -41,3 +41,14 @@ export function formatClock(d: Date | string, lang: "th" | "en") {
 export function formatDateTime(d: Date | string, lang: "th" | "en") {
   return new Date(d).toLocaleString(lang === "th" ? "th-TH" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" });
 }
+
+/** Days as people say them: "31 Dec 2026 – 2 Jan 2027, 13 Apr 2027". `days` are YYYY-MM-DD in order. */
+export function formatDayRanges(days: string[], lang: "th" | "en") {
+  const ranges: [string, string][] = [];
+  for (const d of days) {
+    const last = ranges[ranges.length - 1];
+    if (last && Date.parse(d) - Date.parse(last[1]) === 86_400_000) last[1] = d;
+    else ranges.push([d, d]);
+  }
+  return ranges.map(([a, b]) => (a === b ? formatDate(a, lang) : `${formatDate(a, lang)} – ${formatDate(b, lang)}`)).join(", ");
+}

@@ -1,4 +1,4 @@
-from django.contrib.auth import authenticate, login, logout, update_session_auth_hash
+from django.contrib.auth import login, logout, update_session_auth_hash
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
 from django.middleware.csrf import get_token
@@ -10,6 +10,7 @@ from maehai.core.errors import Message
 from . import messages as msg
 from . import ratelimit
 from .auth import account_auth
+from .logins import staff_user
 from .models import audit
 from .permissions import permissions_of, role_of
 
@@ -61,16 +62,9 @@ def password_errors(user, password: str) -> list[Message]:
 
 @router.post("/login", response={200: MeOut, 401: dict})
 def login_view(request, data: LoginIn):
-    ip, name = ratelimit.client_ip(request), data.username.strip().lower()
-    ratelimit.blocked("login_fail_ip", ip)
-    ratelimit.blocked("login_fail_user", name)
-    user = authenticate(request, username=data.username, password=data.password)
-    # A valid password is not enough: the account must be an active staff member with a role.
-    if user is None or not user.is_staff or role_of(user) is None:
-        ratelimit.failed("login_fail_ip", ip)
-        ratelimit.failed("login_fail_user", name)
+    user = staff_user(request, data.username, data.password)
+    if user is None:
         return 401, msg.WRONG_LOGIN.as_dict()
-    ratelimit.forgive("login_fail_user", name)
     login(request, user)
     return 200, me_out(user)
 

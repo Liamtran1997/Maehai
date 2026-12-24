@@ -33,3 +33,18 @@ class ShippingMethod(models.Model):
 
     def __str__(self) -> str:
         return self.name
+
+
+class ClosedDay(models.Model):
+    """A day on which nothing is handed over or sent, besides Sundays. Chosen in the back office."""
+
+    day = models.DateField(unique=True)
+    note = models.CharField(max_length=100, blank=True, help_text="Why, for the staff")
+    created_by = models.CharField(max_length=150, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["day"]
+
+    def __str__(self) -> str:
+        return self.day.isoformat()

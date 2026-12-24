@@ -18,7 +18,7 @@ from maehai.inventory.models import Branch
 from maehai.payments import online
 from maehai.payments import services as payment_services
 from maehai.payments.models import Payment, PaymentSlip, PaymentStatus
-from maehai.shipping.schedule import earliest_fulfillment_date
+from maehai.shipping.schedule import closed_dates, earliest_fulfillment_date
 
 from . import messages as msg
 from . import services
@@ -86,11 +86,13 @@ def order_out_summary(o: Order) -> dict:
 def order_options(request):
     """What the "order for a customer" form offers: today's prices and what is left, as in the shop."""
     products = list(Product.objects.visible().prefetch_related("variants"))
+    first = earliest_fulfillment_date()
     sizes = {p.pk: [v for v in p.variants.all() if v.is_active] for p in products}
     flat = [v for vs in sizes.values() for v in vs]
     prices, left = prices_for(flat), stock.available_map(v.id for v in flat)
     return {
-        "earliest_date": earliest_fulfillment_date(),
+        "earliest_date": first,
+        "closed_dates": closed_dates(first),
         "methods": [{"code": m.code, "name": m.name, "kind": m.kind, "requires_address": m.requires_address} for m in staff_methods(request)],
         "products": [{"name": p.name, "variants": [{"sku": v.sku, "label": v.label, "price_satang": prices[v.id].satang, "available": left.get(v.id)}
                                                    for v in sizes[p.pk]]} for p in products if sizes[p.pk]],

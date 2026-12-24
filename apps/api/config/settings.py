@@ -30,7 +30,7 @@ DOMAIN_APPS = [
 ]
 
 INSTALLED_APPS = [
-    "django.contrib.admin",
+    "maehai.core.admin_config.OwnerAdminConfig",       # /django-admin/: owners only, read only
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
@@ -99,7 +99,7 @@ CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
 # Ordering rules (Thailand, fresh food)
 ORDER_CUTOFF_HOUR = 13            # orders placed after 13:00 count as the next day
 NO_FULFILLMENT_WEEKDAYS = [6]     # Python weekday(): Monday=0 ... Sunday=6
-NON_WORKING_DATES = [d for d in os.environ.get("NON_WORKING_DATES", "").split(",") if d]  # YYYY-MM-DD, Thai public holidays
+NON_WORKING_DATES = [d for d in os.environ.get("NON_WORKING_DATES", "").split(",") if d]  # YYYY-MM-DD. Read once, by the migration that made shipping.ClosedDay. After that the days are chosen in the back office.
 PAYMENT_WINDOW_MINUTES = 15       # PromptPay QR lifetime
 # "live": real PromptPay numbers, and TrueMoney through TRUEMONEY_GATEWAY. "sandbox": pretend banks on this server (payments/sandbox.py).
 PAYMENTS_MODE = os.environ.get("PAYMENTS_MODE", "live").strip().lower() or "live"

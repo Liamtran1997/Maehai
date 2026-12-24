@@ -842,6 +842,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/closed-days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Closed Days
+         * @description From today on.
+         */
+        get: operations["maehai_shipping_admin_api_list_closed_days"];
+        put?: never;
+        /**
+         * Close Days
+         * @description Close every day from first to last. A day that was closed already gets the new note.
+         */
+        post: operations["maehai_shipping_admin_api_close_days"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/closed-days/{day}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Open Day */
+        delete: operations["maehai_shipping_admin_api_open_day"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/coupons/validate": {
         parameters: {
             query?: never;
@@ -3190,8 +3231,40 @@ export interface components {
         ScheduleOut: {
             /** Earliest Date */
             earliest_date: string;
+            /** Closed Dates */
+            closed_dates: string[];
             /** Cutoff Hour */
             cutoff_hour: number;
+        };
+        /** ClosedDayOut */
+        ClosedDayOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Note */
+            note: string;
+            /** Orders */
+            orders: string[];
+        };
+        /** ClosedDaysIn */
+        ClosedDaysIn: {
+            /**
+             * First
+             * Format: date
+             */
+            first: string;
+            /**
+             * Last
+             * Format: date
+             */
+            last: string;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
         };
         /** ValidateOut */
         ValidateOut: {
@@ -4554,6 +4627,8 @@ export interface components {
              * Format: date
              */
             earliest_date: string;
+            /** Closed Dates */
+            closed_dates: string[];
             /** Methods */
             methods: components["schemas"]["OrderOptionMethod"][];
             /** Products */
@@ -6308,6 +6383,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScheduleOut"];
+                };
+            };
+        };
+    };
+    maehai_shipping_admin_api_list_closed_days: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClosedDayOut"][];
+                };
+            };
+        };
+    };
+    maehai_shipping_admin_api_close_days: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClosedDaysIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClosedDayOut"][];
+                };
+            };
+        };
+    };
+    maehai_shipping_admin_api_open_day: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                day: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClosedDayOut"][];
                 };
             };
         };

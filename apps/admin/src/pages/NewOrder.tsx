@@ -1,5 +1,5 @@
 import { OrderChannel } from "@maehai/api-client";
-import { formatTHB } from "@maehai/ui";
+import { formatDayRanges, formatTHB } from "@maehai/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -8,7 +8,7 @@ import { KEY, ORDER_KEYS, useRefresh } from "../lib/queries";
 import { ErrorNotice } from "../components/Notice";
 import { api, unwrap } from "../lib/api";
 import { useUnsaved } from "../lib/unsaved";
-import { t } from "../i18n";
+import { lang, t } from "../i18n";
 
 type Line = { sku: string; quantity: string };
 
@@ -79,7 +79,9 @@ export function NewOrder() {
             <select className="mh-select" id="om" value={method?.code ?? ""} onChange={(e) => setF({ ...f, method: e.target.value })}>
               {options.data?.methods.map((m) => <option key={m.code} value={m.code}>{m.name}</option>)}
             </select></div>
-          <div className="mh-field"><label className="mh-label" htmlFor="od">{t("นัดรับ")}</label><input className="mh-input" id="od" type="date" min={options.data?.earliest_date} required value={date} onChange={(e) => setF({ ...f, date: e.target.value })} /></div>
+          <div className="mh-field"><label className="mh-label" htmlFor="od">{t("นัดรับ")}</label><input className="mh-input" id="od" type="date" min={options.data?.earliest_date} required value={date} onChange={(e) => setF({ ...f, date: e.target.value })} />
+            {options.data?.closed_dates.includes(date) ? <span className="mh-help" role="alert" style={{ color: "var(--danger)" }}>{t("ร้านหยุดวันนั้น เลือกวันอื่น")}</span>
+              : !!options.data?.closed_dates.length && <span className="mh-help">{t("ร้านหยุด {0}", formatDayRanges(options.data.closed_dates, lang))}</span>}</div>
           {method?.requires_address && (
             <>
               <div className="mh-field"><label className="mh-label" htmlFor="oa">{t("บ้านเลขที่ ซอย ถนน")}</label><input className="mh-input" id="oa" required {...field("address_line")} /></div>
