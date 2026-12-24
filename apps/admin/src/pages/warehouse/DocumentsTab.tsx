@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { DOC_KINDS, DOC_STATUSES } from "../../lib/options";
 import { Options } from "../../components/Options";
 import { KEY } from "../../lib/queries";
@@ -11,11 +11,13 @@ import { showDate, t, label } from "../../i18n";
 
 /** Every slip, newest first. Opening one goes to its own page. */
 export function DocumentsTab() {
+  const [params, setParams] = useSearchParams();
+  const arriving = params.get("arriving") === "1";
   const [kind, setKind] = useState("");
   const [status, setStatus] = useState("");
   const docs = useQuery({
-    queryKey: [KEY.documents, kind, status],
-    queryFn: async () => unwrap(await api.GET("/api/admin/inventory/documents", { params: { query: { kind: kind || undefined, status: status || undefined, limit: 100 } } })),
+    queryKey: [KEY.documents, kind, status, arriving],
+    queryFn: async () => unwrap(await api.GET("/api/admin/inventory/documents", { params: { query: { kind: kind || undefined, status: status || undefined, arriving: arriving || undefined, limit: 100 } } })),
   });
   return (
     <div style={{ display: "grid", gap: 12 }}>
@@ -26,6 +28,7 @@ export function DocumentsTab() {
         <select className="mh-select" aria-label={t("สถานะ")} style={{ width: "auto" }} value={status} onChange={(e) => setStatus(e.target.value)}>
           <Options all={t("ทุกสถานะ")} items={DOC_STATUSES} />
         </select>
+        <button type="button" className="mh-chip" aria-pressed={arriving} onClick={() => setParams(arriving ? { tab: "docs" } : { tab: "docs", arriving: "1" })}>{t("รอรับของ")}</button>
       </div>
       <ErrorNotice error={docs.error} />
       <div className="mh-tablewrap">

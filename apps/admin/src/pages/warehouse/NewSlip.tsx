@@ -7,6 +7,7 @@ import { STOCK_KEYS, useRefresh } from "../../lib/queries";
 import { ErrorNotice } from "../../components/Notice";
 import { api, unwrap } from "../../lib/api";
 import { Created, LineBuilder, itemOptions, toApiLines, useBranches, useMaterials, useSources, useStockItems, type Line } from "./shared";
+import { useUnsaved } from "../../lib/unsaved";
 import { t, label } from "../../i18n";
 
 const KINDS: Record<string, { title: string; back: string }> = {
@@ -14,6 +15,8 @@ const KINDS: Record<string, { title: string; back: string }> = {
   transfer: { title: t("ส่งของไปสาขา"), back: t("ใบส่งสินค้า") },
   return: { title: t("สาขาส่งคืนคลัง"), back: t("ใบคืนสินค้า") },
 };
+
+const typed = (lines: Line[], ...texts: string[]) => lines.some((l) => l.item || l.quantity || l.cost) || texts.some((x) => x.trim() !== "");
 
 /** Creating a slip is its own page: /warehouse/new/receipt, /new/transfer or /new/return. */
 export function NewSlipPage() {
@@ -43,7 +46,8 @@ export function ReceiptTab() {
   const [note, setNote] = useState("");
   const [lines, setLines] = useState<Line[]>([{ item: "", quantity: "", cost: "" }]);
   const [created, setCreated] = useState<string | null>(null);
-  const save = useMutation({
+  useUnsaved(typed(lines, supplierRef, note));
+  const save = useMutation({ meta: { done: false },
     mutationFn: async () => unwrap(await api.POST("/api/admin/inventory/documents/receipts", {
       body: { source_id: Number(sourceId), supplier_ref: supplierRef, note, lines: toApiLines(lines, true) },
     })),
@@ -91,7 +95,8 @@ export function TransferTab() {
   const [note, setNote] = useState("");
   const [lines, setLines] = useState<Line[]>([{ item: "", quantity: "", cost: "" }]);
   const [created, setCreated] = useState<string | null>(null);
-  const save = useMutation({
+  useUnsaved(typed(lines, vehicle, carrier, note));
+  const save = useMutation({ meta: { done: false },
     mutationFn: async () => unwrap(await api.POST("/api/admin/inventory/documents/transfers", {
       body: { to_branch: to || stores[0]?.code || "", vehicle, carrier, note, lines: toApiLines(lines, false) },
     })),
@@ -134,7 +139,8 @@ export function StoreReturnTab() {
   const [note, setNote] = useState("");
   const [lines, setLines] = useState<Line[]>([{ item: "", quantity: "", cost: "" }]);
   const [created, setCreated] = useState<string | null>(null);
-  const save = useMutation({
+  useUnsaved(typed(lines, note));
+  const save = useMutation({ meta: { done: false },
     mutationFn: async () => unwrap(await api.POST("/api/admin/inventory/documents/returns", {
       body: { branch: branch || stores[0]?.code || "", note, lines: toApiLines(lines, false) },
     })),

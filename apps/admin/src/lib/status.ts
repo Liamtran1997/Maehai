@@ -1,15 +1,25 @@
 import { OrderStatus } from "@maehai/api-client";
-import type { PillStatus } from "@maehai/ui";
+import { ORDER_PILL, type PillStatus } from "@maehai/ui";
 import { t } from "../i18n";
 
-/** What the pill says. "Waiting" covers both the fee and the payment, as on the customer's page. */
-export const PILL_LABEL: Record<PillStatus, string> = {
-  waiting: t("รอชำระเงิน"), paid: t("ชำระแล้ว"), packing: t("กำลังจัดเตรียม"), shipped: t("จัดส่งแล้ว"), done: t("สำเร็จ"), cancelled: t("ยกเลิก##status"),
+const PILL_LABEL: Record<PillStatus, string> = {
+  waiting: t("รอชำระเงิน"), review: t("รอตรวจสลิป"), paid: t("ชำระแล้ว"), packing: t("กำลังจัดเตรียม"), shipped: t("จัดส่งแล้ว"), done: t("สำเร็จ"), cancelled: t("ยกเลิก##status"),
 };
+
+/** The pill of an order. Waiting has three meanings for staff: the shop owes a fee, the customer owes money, or a slip needs checking. */
+export function orderPill(o: { status: string; slip_to_check: boolean }): { status: PillStatus; label: string } {
+  if (o.status === OrderStatus.PENDING_QUOTE) return { status: "waiting", label: t("รอแจ้งค่าส่ง") };
+  const status = o.status === OrderStatus.WAITING_PAYMENT && o.slip_to_check ? "review" : ORDER_PILL[o.status] ?? "waiting";
+  return { status, label: PILL_LABEL[status] };
+}
+
+/** Not a status of the order: orders with a slip nobody has checked. */
+export const SLIP_TAB = "slip";
 
 export const STATUS_TABS = [
   { key: "", label: t("ทั้งหมด") },
   { key: OrderStatus.PENDING_QUOTE, label: t("รอแจ้งค่าส่ง") },
+  { key: SLIP_TAB, label: t("สลิปรอตรวจ") },
   { key: OrderStatus.WAITING_PAYMENT, label: t("รอชำระเงิน") },
   { key: OrderStatus.PAID, label: t("ชำระแล้ว") },
   { key: OrderStatus.PACKING, label: t("กำลังจัดเตรียม") },

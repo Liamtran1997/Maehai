@@ -1,7 +1,7 @@
 import { Perm } from "@maehai/api-client";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Fragment, useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { WASTE_KINDS } from "../lib/options";
 import { Drawer } from "../components/Drawer";
 import { Options } from "../components/Options";
@@ -25,12 +25,13 @@ export function Inventory() {
   const canAdjust = can(Perm.INVENTORY_ADJUST);
   const canApprove = can(Perm.INVENTORY_APPROVE);
   const nav = useNavigate();
+  const [params] = useSearchParams();
   const [q, setQ] = useState("");
   const [sku, setSku] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>("adjust");
   const [form, setForm] = useState({ branch: "", kind: "expired", quantity: "", note: "", quota: "", line: "" });
   const [importing, setImporting] = useState(false);
-  const [lowOnly, setLowOnly] = useState(false);
+  const [lowOnly, setLowOnly] = useState(params.get("low") === "1");       // the dashboard links straight to these
   const [menu, setMenu] = useState<string | null>(null);
 
   const branches = useBranches();
@@ -52,7 +53,7 @@ export function Inventory() {
     mutationFn: async (v: { sku: string; track: boolean }) => unwrap(await api.POST("/api/admin/inventory/variants/{sku}/track", { params: { path: { sku: v.sku } }, body: { track: v.track } })),
     onSuccess: refresh,
   });
-  const save = useMutation({
+  const save = useMutation({ meta: { done: false },
     mutationFn: async () => {
       const qty = parseInt(form.quantity, 10);
       if (!Number.isInteger(qty) || qty <= 0) throw new Error(t("กรอกจำนวนเป็นตัวเลขเต็ม"));
@@ -61,7 +62,7 @@ export function Inventory() {
     },
     onSuccess: () => { setForm((f) => ({ ...f, quantity: "", note: "" })); refresh(); },
   });
-  const countOne = useMutation({
+  const countOne = useMutation({ meta: { done: t("เปิดใบนับแล้ว") },
     mutationFn: async (code: string) => unwrap(await api.POST("/api/admin/inventory/counts", { body: { branch: branchCode, skus: [code], material_codes: [], note: "" } })),
     onSuccess: (d) => { reload(...STOCK_KEYS); nav(`/warehouse?tab=counts&open=${d.number}`); },
   });
@@ -73,7 +74,7 @@ export function Inventory() {
   useEffect(() => {
     setForm((f) => ({ ...f, quota: savedQuota === null ? "" : String(savedQuota), line: savedLine === null ? "" : String(savedLine) }));
   }, [sku, branchCode, mode, savedQuota, savedLine]);
-  const saveLimits = useMutation({
+  const saveLimits = useMutation({ meta: { done: false },
     mutationFn: async () => {
       const num = (v: string, label: string) => {
         if (v.trim() === "") return null;
@@ -85,7 +86,7 @@ export function Inventory() {
     },
     onSuccess: refresh,
   });
-  const soldOut = useMutation({
+  const soldOut = useMutation({ meta: { done: false },
     mutationFn: async () => unwrap(await api.POST("/api/admin/inventory/sold-out", { body: { branch: branchCode, sku: sku!, note: "" } })),
     onSuccess: refresh,
   });
@@ -112,12 +113,6 @@ export function Inventory() {
 
   return (
     <>
-      <div className="page-head">
-        <div><h2 style={{ margin: 0, font: "600 18px/1.5 var(--font-sans)" }}>{t("สต็อกในแต่ละสาขา")}</h2></div>
-        {canApprove && <div className="actions"><button className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => { setImporting(true); setSku(null); }}>{t("นำเข้าสต็อกจากไฟล์ CSV")}</button></div>}
-      </div>
-      <p className="sm ink-muted">{t("รับของเข้า โอนไปสาขา และรับคืนทำในหน้า “คลังสินค้า” “ว่าง” คือของที่ขายได้จริง = มีอยู่ − จองไว้ให้คำสั่งซื้อที่ยังไม่ส่ง สินค้าที่ไม่เปิดนับสต็อกจะขายได้ไม่จำกัด เปิดนับหลังกรอกจำนวนจริงเข้าระบบแล้ว ถ้าตั้ง “โควตาออนไลน์” ไว้ ร้านออนไลน์จะขายได้ไม่เกินโควตาต่อวัน ส่วนที่เหลือเก็บไว้ขายหน้าร้าน")}</p>
-      <ErrorNotice error={track.error} />
       <form className="toolbar" role="search" onSubmit={(e) => e.preventDefault()}>
         <div className="searchbox">
           <svg className="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
@@ -125,7 +120,9 @@ export function Inventory() {
           <input className="mh-input" id="iq" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t("ค้นหาชื่อสินค้า")} />
         </div>
         <button type="button" className="mh-chip" aria-pressed={lowOnly} onClick={() => setLowOnly(!lowOnly)}>{t("เฉพาะที่ใกล้หมด")}</button>
+        {canApprove && <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => { setImporting(true); setSku(null); }}>{t("นำเข้าสต็อกจากไฟล์ CSV")}</button>}
       </form>
+      <details className="help"><summary>{t("ตัวเลขในหน้านี้หมายถึงอะไร")}</summary><p>{t("รับของเข้า โอนไปสาขา และรับคืนทำในหน้า “คลังสินค้า” “ว่าง” คือของที่ขายได้จริง = มีอยู่ − จองไว้ให้คำสั่งซื้อที่ยังไม่ส่ง สินค้าที่ไม่เปิดนับสต็อกจะขายได้ไม่จำกัด เปิดนับหลังกรอกจำนวนจริงเข้าระบบแล้ว ถ้าตั้ง “โควตาออนไลน์” ไว้ ร้านออนไลน์จะขายได้ไม่เกินโควตาต่อวัน ส่วนที่เหลือเก็บไว้ขายหน้าร้าน")}</p></details>
       <ErrorNotice error={stock.error ?? track.error} />
 
       {stock.data && stock.data.length > 0 && trackedCount === 0 && (
@@ -133,7 +130,7 @@ export function Inventory() {
       )}
 
       {stock.data && (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 16 }}>
+        <div className="stock-tiles">
           <div className="mh-tile"><span className="mh-tile__label">{t("ใกล้หมด")}</span><span className="mh-tile__value" style={{ color: lowCount ? "var(--band-red)" : undefined }}>{lowCount} {t("รายการ##count")}</span><span className="small muted">{t("ต่ำกว่าจุดเตือนในสาขาใดสาขาหนึ่ง")}</span></div>
           <div className="mh-tile"><span className="mh-tile__label">{t("หมดแล้ว")}</span><span className="mh-tile__value">{outCount} {t("รายการ##count")}</span><span className="small muted">{t("ขายได้เป็นศูนย์ในทุกสาขา")}</span></div>
           <div className="mh-tile"><span className="mh-tile__label">{t("เปิดนับสต็อก")}</span><span className="mh-tile__value">{trackedCount} / {stock.data.length}</span><span className="small muted">{t("สินค้าที่ตัดสต็อกตามจำนวนจริง")}</span></div>
@@ -145,7 +142,7 @@ export function Inventory() {
         <div className="mh-tablewrap stock-table">
           <table className="mh-table">
             <thead>
-              <tr><th>{t("สินค้า")}</th>{branches.data?.map((b) => <th key={b.code} className="r">{b.name}<br /><span className="xs ink-muted" style={{ fontWeight: 400 }}>{t("ว่าง / มีอยู่ (จอง)")}</span></th>)}<th className="r">{t("กำลังส่ง")}</th><th><span style={{ position: "absolute", left: -9999 }}>{t("จัดการ")}</span></th></tr>
+              <tr><th>{t("สินค้า")}</th>{branches.data?.map((b) => <th key={b.code} className="r" style={{ whiteSpace: "normal" }}>{b.name}<br /><span className="xs ink-muted" style={{ fontWeight: 400 }}>{t("ว่าง / มีอยู่ (จอง)")}</span></th>)}<th className="r">{t("กำลังส่ง")}</th><th><span style={{ position: "absolute", left: -9999 }}>{t("จัดการ")}</span></th></tr>
             </thead>
             <tbody>
               {visible.map((r) => (

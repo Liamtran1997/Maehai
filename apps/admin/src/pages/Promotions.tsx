@@ -9,6 +9,7 @@ import { api, bahtToSatang, satangToInput, unwrap, type Promotion, type Promotio
 import { useAuth } from "../lib/auth";
 import { fromLocalInput, showDateTime, toLocalInput } from "../lib/datetime";
 import { RUN_STATE } from "../lib/status";
+import { confirmLeave, useUnsaved } from "../lib/unsaved";
 import { t, lang } from "../i18n";
 
 const SCOPE_LABEL: Record<string, string> = { products: t("สินค้าที่เลือก"), categories: t("ทั้งหมวดหมู่"), all: t("สินค้าทุกชิ้น") };
@@ -42,6 +43,10 @@ export function Promotions() {
   const [pq, setPq] = useState("");
   const refresh = () => reload(KEY.promotions, KEY.products);
 
+  const [savedForm, setSaved] = useState("");
+  useUnsaved(form !== null && JSON.stringify(form) !== savedForm);
+  /** Shows a form, or none. Asks first if the one that is open has unsaved text. */
+  const show = (f: Form | null) => { if (!confirmLeave()) return; save.reset(); setForm(f); setSaved(JSON.stringify(f)); };
   const save = useMutation({
     mutationFn: async (f: Form) => {
       const body = toPayload(f);
@@ -50,7 +55,7 @@ export function Promotions() {
         ? unwrap(await api.PUT("/api/admin/catalog/promotions/{promotion_id}", { params: { path: { promotion_id: f.id } }, body }))
         : unwrap(await api.POST("/api/admin/catalog/promotions", { body }));
     },
-    onSuccess: (p) => { setForm(fromPromo(p)); refresh(); },
+    onSuccess: (p) => { const fresh = fromPromo(p); setForm(fresh); setSaved(JSON.stringify(fresh)); refresh(); },
   });
   const end = useMutation({
     mutationFn: async (id: number) => unwrap(await api.POST("/api/admin/catalog/promotions/{promotion_id}/end", { params: { path: { promotion_id: id } } })),
@@ -65,7 +70,7 @@ export function Promotions() {
     <>
       <div className="page-head">
         <div><h1>{t("โปรโมชัน")}</h1><p>{t("ส่วนลดที่ตั้งจากราคาปกติ ตั้งช่วงเวลาและเงื่อนไขได้ที่นี่")}</p></div>
-        {canManage && <div className="actions"><button className="mh-btn mh-btn--primary mh-btn--sm" onClick={() => { save.reset(); setForm(blank()); }}>{t("สร้างโปรโมชัน")}</button></div>}
+        {canManage && <div className="actions"><button className="mh-btn mh-btn--primary mh-btn--sm" onClick={() => show(blank())}>{t("สร้างโปรโมชัน")}</button></div>}
       </div>
       <p className="sm ink-muted">{t("ส่วนลดไม่ซ้อนกัน ถ้าสินค้าอยู่ในหลายโปรโมชันพร้อมกัน ลูกค้าได้ส่วนลดที่มากที่สุดเพียงอันเดียว ราคาในคำสั่งซื้อจะถูกบันทึกตอนสั่ง ปิดโปรโมชันภายหลังไม่กระทบคำสั่งซื้อเก่า")}</p>
       <ErrorNotice error={promos.error ?? end.error} />
@@ -82,19 +87,19 @@ export function Promotions() {
                   <td className="xs">{showDateTime(p.starts_at)}<br />{t("ถึง")} {showDateTime(p.ends_at)}</td>
                   <td><span className={`mh-status mh-status--${RUN_STATE[p.state].cls}`} data-glyph={RUN_STATE[p.state].glyph}>{RUN_STATE[p.state].label}</span></td>
                   <td className="mh-row" style={{ gap: 8 }}>
-                    {canManage && <button className="mh-btn mh-btn--secondary mh-btn--sm" aria-label={t("แก้ไขโปรโมชัน {0}", p.name)} onClick={() => { save.reset(); setForm(fromPromo(p)); }}>{t("แก้ไข")}</button>}
+                    {canManage && <button className="mh-btn mh-btn--secondary mh-btn--sm" aria-label={t("แก้ไขโปรโมชัน {0}", p.name)} onClick={() => show(fromPromo(p))}>{t("แก้ไข")}</button>}
                     {canManage && (p.state === "running" || p.state === "scheduled") && <button className="mh-btn mh-btn--secondary mh-btn--sm" disabled={end.isPending} onClick={() => end.mutate(p.id)}>{t("ปิดตอนนี้")}</button>}
                   </td>
                 </tr>
               ))}
-              {promos.data?.length === 0 && <tr><td colSpan={6}><EmptyState title={t("ยังไม่มีโปรโมชัน")} hint={t("ตั้งราคาลดให้สินค้าหรือทั้งร้านตามช่วงเวลา ราคาที่ลดจะแสดงบนหน้าร้านให้อัตโนมัติ")}>{canManage && <button type="button" className="mh-btn mh-btn--primary mh-btn--sm" onClick={() => { save.reset(); setForm(blank()); }}>{t("สร้างโปรโมชันแรก")}</button>}</EmptyState></td></tr>}
+              {promos.data?.length === 0 && <tr><td colSpan={6}><EmptyState title={t("ยังไม่มีโปรโมชัน")} hint={t("ตั้งราคาลดให้สินค้าหรือทั้งร้านตามช่วงเวลา ราคาที่ลดจะแสดงบนหน้าร้านให้อัตโนมัติ")}>{canManage && <button type="button" className="mh-btn mh-btn--primary mh-btn--sm" onClick={() => show(blank())}>{t("สร้างโปรโมชันแรก")}</button>}</EmptyState></td></tr>}
             </tbody>
           </table>
         </div>
 
         {form && (
           <form className="apanel" onSubmit={onSubmit}>
-            <div className="apanel-head"><h2>{form.id ? t("แก้ไขโปรโมชัน") : t("สร้างโปรโมชัน")}</h2><button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setForm(null)}>{t("ปิด")}</button></div>
+            <div className="apanel-head"><h2>{form.id ? t("แก้ไขโปรโมชัน") : t("สร้างโปรโมชัน")}</h2><button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => show(null)}>{t("ปิด")}</button></div>
             <div className="mh-field"><label className="mh-label" htmlFor="mn">{t("ชื่อโปรโมชัน")}</label><input className="mh-input" id="mn" maxLength={100} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={t("เช่น ลดรับสงกรานต์")} /><span className="mh-help">{t("ลูกค้าเห็นชื่อนี้บนหน้าสินค้า")}</span></div>
             <div className="mh-field"><label className="mh-label" htmlFor="mne">{t("ชื่อภาษาอังกฤษ (ถ้ามี)")}</label><input className="mh-input" id="mne" lang="en" maxLength={100} value={form.name_en} onChange={(e) => setForm({ ...form, name_en: e.target.value })} /></div>
             <div className="form-grid">
@@ -128,7 +133,6 @@ export function Promotions() {
             <label className="mh-row" style={{ gap: 8 }}><input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} style={{ width: 20, height: 20, accentColor: "var(--leaf)" }} /> {t("เปิดใช้")}</label>
             {saved?.warnings.map((w) => <div key={JSON.stringify(w.params)} className="notice notice--warn"><p>{noticeText(w, lang)}</p></div>)}
             <ErrorNotice error={save.error} />
-            {save.isSuccess && <div className="notice notice--ok" role="status"><p>{t("บันทึกแล้ว")}</p></div>}
             <BusyButton busy={save.isPending}>{t("บันทึก")}</BusyButton>
           </form>
         )}

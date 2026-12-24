@@ -18,12 +18,12 @@ export function ImportPanel({ onDone }: { onDone: () => void }) {
   const [fileName, setFileName] = useState("");
   const [result, setResult] = useState<{ rows: number; changed: number } | null>(null);
 
-  const preview = useMutation({ mutationFn: (csv: string) => previewCsv(csv) });
-  const apply = useMutation({
+  const preview = useMutation({ meta: { done: false }, mutationFn: (csv: string) => previewCsv(csv) });
+  const apply = useMutation({ meta: { done: false },
     mutationFn: async () => unwrap(await api.POST("/api/admin/inventory/import/apply", { body: { csv: text! } })),
     onSuccess: (r) => { setResult(r); onDone(); },
   });
-  const download = useMutation({
+  const download = useMutation({ meta: { done: false },
     mutationFn: async () => {
       const t = unwrap(await api.GET("/api/admin/inventory/import/template"));
       const url = URL.createObjectURL(new Blob([t.csv], { type: "text/csv;charset=utf-8" }));

@@ -1,14 +1,15 @@
 import { Perm } from "@maehai/api-client";
-import { ORDER_PILL, StatTile, StatusPill, formatTHB } from "@maehai/ui";
+import { StatTile, StatusPill, formatTHB } from "@maehai/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { KEY } from "../lib/queries";
 import { ErrorNotice } from "../components/Notice";
+import { TodoList } from "../components/TodoList";
 import { RevenueChart } from "../components/RevenueChart";
 import { api, unwrap } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { PILL_LABEL } from "../lib/status";
+import { orderPill } from "../lib/status";
 import { showDate, t } from "../i18n";
 
 const RANGES = [{ days: 1, label: t("วันนี้") }, { days: 7, label: t("7 วัน") }, { days: 30, label: t("30 วัน") }];
@@ -43,13 +44,7 @@ export function Dashboard() {
       {!showMoney && todoOnly.data && (
         <section className="apanel">
           <h2>{t("ต้องจัดการ")}</h2>
-          <ul className="todo">
-            {can(Perm.PAYMENTS_REVIEW) && <li><span className="n num">{todoOnly.data.slips_to_check}</span><span className="grow">{t("สลิปรอตรวจ")}</span></li>}
-            {can(Perm.ORDERS_QUOTE) && <li><span className="n num">{todoOnly.data.pending_quote}</span><span className="grow">{t("รอร้านแจ้งค่าจัดส่ง")}</span></li>}
-            {can(Perm.ORDERS_FULFIL) && <li><span className="n num">{todoOnly.data.to_pack}</span><span className="grow">{t("ชำระแล้ว รอจัดเตรียม")}</span></li>}
-            {can(Perm.INVENTORY_VIEW) && <li><span className="n num">{todoOnly.data.low_stock}</span><span className="grow">{t("สินค้าใกล้หมด (ตามสาขา)")}</span></li>}
-            {can(Perm.INVENTORY_VIEW) && <li><span className="n num">{todoOnly.data.slips_to_receive}</span><span className="grow">{t("ใบส่ง/คืนสินค้ารอสาขายืนยัน")}</span></li>}
-          </ul>
+          <TodoList todo={todoOnly.data} />
         </section>
       )}
       <ErrorNotice error={q.error} />
@@ -74,14 +69,7 @@ export function Dashboard() {
             <section className="apanel"><h2>{t("ยอดขายรายวัน")}</h2><RevenueChart daily={s.daily} /></section>
             <section className="apanel dash-todo">
               <h2>{t("ต้องจัดการ")}</h2>
-              <ul className="todo">
-                <li><span className="n num">{s.todo.slips_to_check}</span><span className="grow">{t("สลิปรอตรวจ")}</span><Link className="mh-btn mh-btn--secondary mh-btn--sm btn-link" to="/orders?status=waiting_payment">{t("ตรวจ")}</Link></li>
-                <li><span className="n num">{s.todo.pending_quote}</span><span className="grow">{t("รอร้านแจ้งค่าจัดส่ง")}</span><Link className="mh-btn mh-btn--secondary mh-btn--sm btn-link" to="/orders?status=pending_quote">{t("แจ้ง")}</Link></li>
-                <li><span className="n num">{s.todo.to_pack}</span><span className="grow">{t("ชำระแล้ว รอจัดเตรียม")}</span><Link className="mh-btn mh-btn--secondary mh-btn--sm btn-link" to="/orders?status=paid">{t("เปิด")}</Link></li>
-                <li><span className="n num">{s.todo.low_stock}</span><span className="grow">{t("สินค้าใกล้หมด (ตามสาขา)")}</span><Link className="mh-btn mh-btn--secondary mh-btn--sm btn-link" to="/warehouse?tab=stock">{t("ดู")}</Link></li>
-                <li><span className="n num">{s.todo.slips_to_receive}</span><span className="grow">{t("ใบส่ง/คืนสินค้ารอสาขายืนยัน")}</span><Link className="mh-btn mh-btn--secondary mh-btn--sm btn-link" to="/warehouse">{t("ดู")}</Link></li>
-                <li><span className="n num">{s.todo.waiting_payment}</span><span className="grow">{t("รอลูกค้าชำระเงิน")}</span><Link className="mh-btn mh-btn--secondary mh-btn--sm btn-link" to="/orders?status=waiting_payment">{t("ดู")}</Link></li>
-              </ul>
+              <TodoList todo={s.todo} />
             </section>
           </div>
 
@@ -115,7 +103,7 @@ export function Dashboard() {
               {recent.data?.items.map((o) => (
                 <tr key={o.number}>
                   <td><Link className="mh-code" to={`/orders/${o.number}`}>{o.number}</Link></td><td>{o.customer_name}</td><td>{o.shipping_method.name}</td>
-                  <td className="r">{o.total_satang === null ? t("รอแจ้งค่าส่ง") : formatTHB(o.total_satang)}</td><td><StatusPill status={ORDER_PILL[o.status]} label={PILL_LABEL[ORDER_PILL[o.status]]} /></td><td>{showDate(o.created_at)}</td>
+                  <td className="r">{o.total_satang === null ? t("รอแจ้งค่าส่ง") : formatTHB(o.total_satang)}</td><td><StatusPill {...orderPill(o)} /></td><td>{showDate(o.created_at)}</td>
                 </tr>
               ))}
               {recent.data?.items.length === 0 && <tr><td colSpan={6} className="ink-muted">{t("ยังไม่มีคำสั่งซื้อ")}</td></tr>}

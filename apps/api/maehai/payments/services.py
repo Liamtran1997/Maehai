@@ -117,6 +117,11 @@ def reject(payment: Payment, actor: str, reason: str) -> Payment:
     return payment
 
 
+def awaiting_review():
+    """Slips a customer sent that nobody has checked yet. The dashboard counts them and the order list filters on them."""
+    return Payment.objects.filter(status=PaymentStatus.SLIP_SUBMITTED)
+
+
 def awaiting_refund():
     """Payments kept for orders that were cancelled, with no refund recorded yet, however long ago."""
     return Payment.objects.filter(status=PaymentStatus.CONFIRMED, order__status=OrderStatus.CANCELLED, refund__isnull=True)

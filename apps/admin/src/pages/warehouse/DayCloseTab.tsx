@@ -5,6 +5,7 @@ import { KEY, STOCK_KEYS, useRefresh } from "../../lib/queries";
 import { ErrorNotice } from "../../components/Notice";
 import { api, unwrap } from "../../lib/api";
 import { useBranches } from "./shared";
+import { confirmLeave, useUnsaved } from "../../lib/unsaved";
 import { t } from "../../i18n";
 
 export function DayCloseTab() {
@@ -15,7 +16,8 @@ export function DayCloseTab() {
   const [sold, setSold] = useState<Record<string, string>>({});
   const code = branch || branches.data?.[0]?.code || "";
   const rows = (stock.data ?? []).filter((r) => r.track_stock);
-  const save = useMutation({
+  useUnsaved(Object.values(sold).some((v) => v.trim() !== ""));
+  const save = useMutation({ meta: { done: false },
     mutationFn: async () => unwrap(await api.POST("/api/admin/inventory/branches/{code}/day-close", {
       params: { path: { code } },
       body: { branch: code, lines: Object.entries(sold).filter(([, v]) => Number(v) > 0).map(([sku, v]) => ({ sku, sold: Number(v) })) },
@@ -27,7 +29,7 @@ export function DayCloseTab() {
       <h2>{t("ปิดยอดขายหน้าร้านประจำวัน")}</h2>
       <p className="sm ink-muted">{t("กรอกจำนวนที่ขายหน้าร้านของแต่ละรายการวันนี้ ระบบจะตัดออกจากสต็อกของสาขานั้น คำสั่งซื้อออนไลน์ที่จองไว้แล้วจะไม่ถูกตัด")}</p>
       <div className="mh-field"><label className="mh-label" htmlFor="dcb">{t("สาขา")}</label>
-        <select className="mh-select" id="dcb" value={code} onChange={(e) => { setBranch(e.target.value); setSold({}); }}>
+        <select className="mh-select" id="dcb" value={code} onChange={(e) => { if (confirmLeave()) { setBranch(e.target.value); setSold({}); } }}>
           {branches.data?.map((b) => <option key={b.code} value={b.code}>{b.name}</option>)}
         </select>
       </div>

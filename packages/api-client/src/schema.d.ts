@@ -1314,7 +1314,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Documents */
+        /**
+         * List Documents
+         * @description arriving: only what this person's branches still have to count in, as the dashboard counts it.
+         */
         get: operations["maehai_inventory_api_documents_list_documents"];
         put?: never;
         post?: never;
@@ -1589,7 +1592,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Orders */
+        /**
+         * List Orders
+         * @description slip: true = only orders with a slip to check, false = only the others.
+         */
         get: operations["maehai_orders_admin_api_list_orders"];
         put?: never;
         /**
@@ -3978,6 +3984,8 @@ export interface components {
             created_at: string;
             /** Channel */
             channel: string;
+            /** Slip To Check */
+            slip_to_check: boolean;
         };
         /** PagedOrderSummaryOut */
         PagedOrderSummaryOut: {
@@ -6295,6 +6303,7 @@ export interface operations {
                 kind?: string | null;
                 status?: string | null;
                 branch?: string | null;
+                arriving?: boolean;
                 limit?: number;
             };
             header?: never;
@@ -6683,6 +6692,7 @@ export interface operations {
                 q?: string | null;
                 channel?: string | null;
                 refund_due?: boolean;
+                slip?: boolean | null;
                 limit?: number;
                 offset?: number;
             };

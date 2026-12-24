@@ -278,6 +278,8 @@ class Document(models.Model):
         COUNTING = "counting", "Counting"
         PENDING_APPROVAL = "pending_approval", "Waiting for approval"
 
+    ON_THE_WAY = (Status.SENT, Status.SENT_BACK)      # goods somebody still has to count in
+
     number = models.CharField(max_length=20, unique=True, blank=True)
     kind = models.CharField(max_length=10, choices=Kind.choices)
     status = models.CharField(max_length=20, choices=Status.choices)

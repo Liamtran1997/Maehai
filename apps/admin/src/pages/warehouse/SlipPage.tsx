@@ -9,6 +9,7 @@ import { ErrorNotice } from "../../components/Notice";
 import { api, unwrap } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { REFUSE, useBranches, type DocLine, type FullDoc } from "./shared";
+import { useUnsaved } from "../../lib/unsaved";
 import { showDate, unitText, t, label } from "../../i18n";
 
 /** One slip (IN-, TR-, RT-): its lines, the counting a branch or the central warehouse does, and the steps it has passed. */
@@ -170,7 +171,9 @@ function ReceiveSlip({ doc, toName, isSubstitute, onDone, aside }: { doc: FullDo
   const [rows, setRows] = useState(() => doc.lines.map((l) => ({ line_id: l.id, received: String(Number(l.sent)), reason: "", note: "", sent: l.sent, name: l.name, unit: l.unit })));
   const [substitute, setSubstitute] = useState("");
   const shortTotal = rows.reduce((t, r) => t + Math.max(0, Number(r.sent) - Number(r.received)), 0);
-  const confirm = useMutation({
+  const [first] = useState(() => JSON.stringify(rows));
+  useUnsaved(JSON.stringify(rows) !== first || substitute !== "");
+  const confirm = useMutation({ meta: { done: t("รับของแล้ว") },
     mutationFn: async () => unwrap(await api.POST("/api/admin/inventory/documents/{number}/receive", {
       params: { path: { number: doc.number } },
       body: {
@@ -235,7 +238,9 @@ function ReceiveSlip({ doc, toName, isSubstitute, onDone, aside }: { doc: FullDo
 function ReceiveReturnSlip({ doc, needsReason, onDone, aside }: { doc: FullDoc; needsReason: boolean; onDone: () => void; aside: ReactNode }) {
   const [rows, setRows] = useState(() => doc.lines.map((l) => ({ line_id: l.id, restock: String(Number(l.sent)), discard: "0", sent: l.sent, name: l.name, unit: l.unit })));
   const [reason, setReason] = useState("");
-  const confirm = useMutation({
+  const [first] = useState(() => JSON.stringify(rows));
+  useUnsaved(JSON.stringify(rows) !== first || reason !== "");
+  const confirm = useMutation({ meta: { done: t("รับของแล้ว") },
     mutationFn: async () => unwrap(await api.POST("/api/admin/inventory/documents/{number}/receive-return", {
       params: { path: { number: doc.number } },
       body: { lines: rows.map((r) => ({ line_id: r.line_id, restock: r.restock.trim(), discard: r.discard.trim() })), substitute_reason: needsReason ? reason : "" },
@@ -279,7 +284,7 @@ function ReceiveReturnSlip({ doc, needsReason, onDone, aside }: { doc: FullDoc; 
 
 function CancelSlip({ number, onDone }: { number: string; onDone: () => void }) {
   const [reason, setReason] = useState("");
-  const cancel = useMutation({
+  const cancel = useMutation({ meta: { done: t("ยกเลิกใบส่งแล้ว") },
     mutationFn: async () => unwrap(await api.POST("/api/admin/inventory/documents/{number}/cancel", { params: { path: { number } }, body: { reason } })),
     onSuccess: onDone,
   });

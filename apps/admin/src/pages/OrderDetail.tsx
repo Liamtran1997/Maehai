@@ -1,15 +1,16 @@
 import { OrderChannel, OrderEventKind, OrderStatus, PaymentStatus, Perm, ShippingKind, orderEventText } from "@maehai/api-client";
-import { ORDER_PILL, StatusPill, formatTHB } from "@maehai/ui";
+import { StatusPill, formatTHB } from "@maehai/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { BusyButton } from "../components/BusyButton";
 import { KEY, ORDER_KEYS, useRefresh } from "../lib/queries";
 import { ErrorNotice } from "../components/Notice";
+import { SlipImage } from "../components/SlipImage";
 import { RefundPanel } from "../components/RefundPanel";
 import { api, bahtToSatang, satangToInput, unwrap, type Order } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { STILL_HERE, NEXT_STATUS, PILL_LABEL } from "../lib/status";
+import { NEXT_STATUS, STILL_HERE, orderPill } from "../lib/status";
 import { showDateTime } from "../lib/datetime";
 import { showDate, t, label, lang } from "../i18n";
 
@@ -26,32 +27,33 @@ export function OrderDetail() {
   const [tracking, setTracking] = useState("");
   const [rejectReason, setRejectReason] = useState("");
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [sure, setSure] = useState(false);              // asked "did the money really arrive?"
   const [copied, setCopied] = useState(false);
   const branches = useQuery({ queryKey: [KEY.branches], enabled: can(Perm.INVENTORY_VIEW), queryFn: async () => unwrap(await api.GET("/api/admin/inventory/branches")) });
-  const moveBranch = useMutation({
+  const moveBranch = useMutation({ meta: { done: t("ย้ายสาขาแล้ว") },
     mutationFn: async (branch: string) => unwrap(await api.POST("/api/admin/orders/{number}/branch", { params: { path: { number } }, body: { branch } })),
     onSuccess: (o) => { qc.setQueryData(key, o); done(); },
   });
 
-  const fee = useMutation({
+  const fee = useMutation({ meta: { done: t("แจ้งค่าจัดส่งให้ลูกค้าแล้ว") },
     mutationFn: async (satang: number) => unwrap(await api.POST("/api/admin/orders/{number}/fee", { params: { path: { number } }, body: { fee_satang: satang } })),
     onSuccess: (o) => { setFeeText(""); qc.setQueryData(key, o); done(); },
   });
-  const status = useMutation({
+  const status = useMutation({ meta: { done: t("อัปเดตสถานะแล้ว") },
     mutationFn: async (v: { to: string; tracking?: string }) => unwrap(await api.POST("/api/admin/orders/{number}/status", { params: { path: { number } }, body: { status: v.to, tracking_ref: v.tracking ?? "" } })),
     onSuccess: (o) => { setConfirmCancel(false); qc.setQueryData(key, o); done(); },
   });
-  const confirmPay = useMutation({
+  const confirmPay = useMutation({ meta: { done: t("ยืนยันการชำระเงินแล้ว") },
     mutationFn: async (id: number) => unwrap(await api.POST("/api/admin/payments/{payment_id}/confirm", { params: { path: { payment_id: id } } })),
-    onSuccess: () => done(),
+    onSuccess: () => { setSure(false); done(); },
   });
-  const rejectPay = useMutation({
+  const rejectPay = useMutation({ meta: { done: t("ส่งกลับให้ลูกค้าแก้แล้ว") },
     mutationFn: async (id: number) => unwrap(await api.POST("/api/admin/payments/{payment_id}/reject", { params: { path: { payment_id: id } }, body: { reason: rejectReason.trim() } })),
     onSuccess: () => { setRejectReason(""); done(); },
   });
 
   if (q.isLoading) return <p className="ink-muted">{t("กำลังโหลด…")}</p>;
-  if (q.error || !q.data) return <><Link to="/orders">{t("← กลับ")}</Link><ErrorNotice error={q.error ?? new Error(t("ไม่พบคำสั่งซื้อ"))} /></>;
+  if (!q.data) return <><Link to="/orders">{t("← กลับ")}</Link><ErrorNotice error={q.error ?? new Error(t("ไม่พบคำสั่งซื้อ"))} /></>;
   const o: Order = q.data;
   const p = o.payment;
   // Picking up in a shop has no delivery fee to quote, so the form is only for the other ways of receiving.
@@ -63,15 +65,86 @@ export function OrderDetail() {
   const mutationError = fee.error ?? status.error ?? confirmPay.error ?? rejectPay.error ?? moveBranch.error;
   const canMoveBranch = can(Perm.ORDERS_FULFIL) && can(Perm.INVENTORY_VIEW) && o.shipping_method.kind !== ShippingKind.PICKUP && STILL_HERE.has(o.status);
 
+  const reviewing = o.status === OrderStatus.WAITING_PAYMENT && p?.status === PaymentStatus.SLIP_SUBMITTED;
+  const pill = orderPill({ status: o.status, slip_to_check: reviewing });
+  // What this person has to do now comes first; the other panels keep their usual place.
+  const next = quoteOpen && o.status === OrderStatus.PENDING_QUOTE ? "fee" : reviewing && can(Perm.PAYMENTS_REVIEW) ? "pay" : nextSteps.length ? "actions" : null;
+
+  const feePanel = quoteOpen && (
+            <section className="apanel od-fee">
+              <h2>{t("ค่าจัดส่ง")}</h2>
+              {o.status === OrderStatus.WAITING_PAYMENT && o.shipping_fee_satang !== null && <div className="notice notice--ok"><p>{t("แจ้งค่าจัดส่งแล้ว ลูกค้าเห็น QR ชำระเงินในหน้าคำสั่งซื้อ แก้ได้จนกว่าลูกค้าจะแนบสลิป แก้แล้ว QR เดิมจะใช้ไม่ได้")}</p></div>}
+              <form className="form-grid" onSubmit={(e) => { e.preventDefault(); if (feeSatang !== null) fee.mutate(feeSatang); }}>
+                <div className="mh-field"><label className="mh-label" htmlFor="fee">{t("ค่าจัดส่ง (บาท)")}</label>
+                  <input className="mh-input num" id="fee" inputMode="decimal" value={feeText} onChange={(e) => setFeeText(e.target.value)} placeholder={o.shipping_fee_satang === null ? t("เช่น 120") : satangToInput(o.shipping_fee_satang)} aria-invalid={feeText !== "" && feeSatang === null} />
+                  <span className="mh-help">{feeText !== "" && feeSatang === null ? t("กรอกเป็นตัวเลข ทศนิยมไม่เกิน 2 ตำแหน่ง") : t("ขนส่ง: {0}", o.shipping_method.name)}</span></div>
+                <div style={{ alignSelf: "end" }}><BusyButton busy={fee.isPending} disabled={feeSatang === null}>{t("บันทึกค่าจัดส่ง")}</BusyButton></div>
+              </form>
+            </section>
+  );
+  const payPanel = (
+          <section className="apanel od-pay">
+            <h2>{t("การชำระเงิน")}</h2>
+            {!p && <p className="ink-muted">{t("ยังไม่มีการชำระเงิน")}</p>}
+            {p && !can(Perm.PAYMENTS_REVIEW) && <p className="xs ink-muted">{t("ตำแหน่งของคุณไม่เห็นสลิปและไม่ยืนยันการชำระเงิน")}</p>}
+            {p && (
+              <>
+                <div className="rowline"><span className="ink-muted">{t("ยอด")}</span><span className="num bold">{formatTHB(p.amount_satang)}</span></div>
+                <div className="rowline"><span className="ink-muted">{t("สถานะ")}</span><span className="bold">{{ pending: t("รอชำระ"), slip_submitted: t("รอตรวจสลิป"), confirmed: t("ยืนยันแล้ว"), rejected: t("ไม่ผ่าน"), expired: t("QR หมดอายุ") }[p.status] ?? p.status}</span></div>
+                {p.slip_url && <SlipImage url={p.slip_url} />}
+                {p.reject_reason && <p className="sm ink-muted">{t("เหตุผลที่ไม่ผ่าน:")} {p.reject_reason}</p>}
+                {can(Perm.PAYMENTS_REVIEW) && (p.status === PaymentStatus.SLIP_SUBMITTED || p.status === PaymentStatus.PENDING) && o.status === OrderStatus.WAITING_PAYMENT && (
+                  <>
+                    <p className="xs ink-muted">{t("เทียบยอดและบัญชีผู้รับในสลิป กับ")} {formatTHB(p.amount_satang)} {t("ก่อนกดยืนยัน")}</p>
+                    {sure ? (
+                      <div className="notice notice--warn" role="alert" style={{ flexDirection: "column" }}>
+                        <p>{!p.slip_url && <><b>{t("ลูกค้ายังไม่ส่งสลิป")}</b> </>}{t("ได้รับเงิน {0} เข้าบัญชีร้านแล้วใช่ไหม ยืนยันแล้วย้อนกลับไม่ได้", formatTHB(p.amount_satang))}</p>
+                        <div className="mh-row"><BusyButton busy={confirmPay.isPending} small busyText={t("กำลังยืนยัน…")} onClick={() => confirmPay.mutate(p.id)} type="button">{t("ได้รับเงินแล้ว")}</BusyButton><button type="button" autoFocus className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setSure(false)}>{t("กลับ")}</button></div>
+                      </div>
+                    ) : <button type="button" className="mh-btn mh-btn--primary" onClick={() => setSure(true)}>{t("ยืนยันการชำระเงิน")}</button>}
+                    {!sure && p.status === PaymentStatus.SLIP_SUBMITTED && (
+                      <div className="mh-field">
+                        <label className="mh-label" htmlFor="rr">{t("ไม่ผ่าน เพราะ")}</label>
+                        <input className="mh-input" id="rr" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} placeholder={t("เช่น ยอดไม่ตรง")} maxLength={200} />
+                        <button className="mh-btn mh-btn--secondary mh-btn--sm" disabled={!rejectReason.trim() || rejectPay.isPending} onClick={() => rejectPay.mutate(p.id)}>{t("ส่งกลับให้ลูกค้าแก้")}</button>
+                      </div>
+                    )}
+                  </>
+                )}
+              </>
+            )}
+          </section>
+  );
+  const actionsPanel = (
+          <section className="apanel od-actions">
+            <h2>{t("ดำเนินการ")}</h2>
+            {nextSteps.map((n) => (
+              <div key={n.to} className="mh-field">
+                {n.askTracking && (<><label className="mh-label" htmlFor="trk">{t("เลขใบฝากส่ง / เลขพัสดุ (ถ้ามี)")}</label><input className="mh-input" id="trk" value={tracking} onChange={(e) => setTracking(e.target.value)} maxLength={60} /></>)}
+                <button className="mh-btn mh-btn--primary" disabled={status.isPending} onClick={() => status.mutate({ to: n.to, tracking: n.askTracking ? tracking : undefined })}>{n.label}</button>
+              </div>
+            ))}
+            {!nextSteps.length && !mayCancel && <p className="ink-muted">{STILL_HERE.has(o.status) || NEXT_STATUS[o.status]?.length ? t("ไม่มีการดำเนินการที่ตำแหน่งของคุณทำได้ในขั้นตอนนี้") : t("คำสั่งซื้อนี้ปิดแล้ว")}</p>}
+            {o.tracking_ref && <p className="sm">{t("เลขพัสดุ:")} <span className="mh-code">{o.tracking_ref}</span></p>}
+            {mayCancel && (confirmCancel ? (
+              <div className="notice notice--warn" role="alert" style={{ flexDirection: "column" }}>
+                <p>{o.status === OrderStatus.PAID || o.status === OrderStatus.PACKING ? t("ลูกค้าชำระเงินแล้ว ระบบไม่คืนเงินให้ ต้องโอนคืนเองนอกระบบ แล้วบันทึกการคืนเงินในหน้านี้ ") : ""}{t("ยืนยันยกเลิก")} {o.number}{t("? ย้อนกลับไม่ได้")}</p>
+                <div className="mh-row"><button className="mh-btn mh-btn--danger mh-btn--sm" disabled={status.isPending} onClick={() => status.mutate({ to: OrderStatus.CANCELLED })}>{t("ยืนยันยกเลิก")}</button><button className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setConfirmCancel(false)}>{t("ไม่ยกเลิก")}</button></div>
+              </div>
+            ) : <button className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setConfirmCancel(true)}>{t("ยกเลิกคำสั่งซื้อ")}</button>)}
+          </section>
+  );
+
   return (
     <>
       <div className="topbar">
         <Link className="icon-btn" to="/orders" aria-label={t("กลับไปรายการคำสั่งซื้อ")}><svg className="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></Link>
         <h1 style={{ marginRight: 0 }}><span className="mh-code" style={{ fontSize: 22 }}>{o.number}</span></h1>
-        <span style={{ marginRight: "auto" }}><StatusPill status={ORDER_PILL[o.status]} label={PILL_LABEL[ORDER_PILL[o.status]]} /></span>
-        <span className="sm ink-muted">{label("OrderStatus", o.status)}</span>
+        <span style={{ marginRight: "auto" }}><StatusPill {...pill} /></span>
       </div>
       <ErrorNotice error={mutationError} />
+
+      {next && <div className="od-next">{next === "fee" ? feePanel : next === "pay" ? payPanel : actionsPanel}</div>}
 
       <div className="cols cols--2-1 cols--order">
         <div className="col-stack">
@@ -92,18 +165,7 @@ export function OrderDetail() {
             <div className="rowline"><span className="bold">{t("รวมทั้งสิ้น")}</span><span className="mh-price num">{o.total_satang === null ? "—" : formatTHB(o.total_satang)}</span></div>
           </section>
 
-          {quoteOpen && (
-            <section className="apanel od-fee">
-              <h2>{t("ค่าจัดส่ง")}</h2>
-              {o.status === OrderStatus.WAITING_PAYMENT && o.shipping_fee_satang !== null && <div className="notice notice--ok"><p>{t("แจ้งค่าจัดส่งแล้ว ลูกค้าเห็น QR ชำระเงินในหน้าคำสั่งซื้อ แก้ได้จนกว่าลูกค้าจะแนบสลิป แก้แล้ว QR เดิมจะใช้ไม่ได้")}</p></div>}
-              <form className="form-grid" onSubmit={(e) => { e.preventDefault(); if (feeSatang !== null) fee.mutate(feeSatang); }}>
-                <div className="mh-field"><label className="mh-label" htmlFor="fee">{t("ค่าจัดส่ง (บาท)")}</label>
-                  <input className="mh-input num" id="fee" inputMode="decimal" value={feeText} onChange={(e) => setFeeText(e.target.value)} placeholder={o.shipping_fee_satang === null ? t("เช่น 120") : satangToInput(o.shipping_fee_satang)} aria-invalid={feeText !== "" && feeSatang === null} />
-                  <span className="mh-help">{feeText !== "" && feeSatang === null ? t("กรอกเป็นตัวเลข ทศนิยมไม่เกิน 2 ตำแหน่ง") : t("ขนส่ง: {0}", o.shipping_method.name)}</span></div>
-                <div style={{ alignSelf: "end" }}><BusyButton busy={fee.isPending} disabled={feeSatang === null}>{t("บันทึกค่าจัดส่ง")}</BusyButton></div>
-              </form>
-            </section>
-          )}
+          {next !== "fee" && feePanel}
 
           <section className="apanel od-history">
             <h2>{t("ประวัติ")}</h2>
@@ -128,50 +190,8 @@ export function OrderDetail() {
             </section>
           )}
           <RefundPanel key={`${o.number}-${o.refund_due_satang}`} order={o} onSaved={(fresh) => { qc.setQueryData(key, fresh); done(); }} />
-          <section className="apanel od-pay">
-            <h2>{t("การชำระเงิน")}</h2>
-            {!p && <p className="ink-muted">{t("ยังไม่มีการชำระเงิน")}</p>}
-            {p && !can(Perm.PAYMENTS_REVIEW) && <p className="xs ink-muted">{t("ตำแหน่งของคุณไม่เห็นสลิปและไม่ยืนยันการชำระเงิน")}</p>}
-            {p && (
-              <>
-                <div className="rowline"><span className="ink-muted">{t("ยอด")}</span><span className="num bold">{formatTHB(p.amount_satang)}</span></div>
-                <div className="rowline"><span className="ink-muted">{t("สถานะ")}</span><span className="bold">{{ pending: t("รอชำระ"), slip_submitted: t("รอตรวจสลิป"), confirmed: t("ยืนยันแล้ว"), rejected: t("ไม่ผ่าน"), expired: t("QR หมดอายุ") }[p.status] ?? p.status}</span></div>
-                {p.slip_url && <a href={p.slip_url} target="_blank" rel="noreferrer"><img src={p.slip_url} alt={t("สลิปการโอน")} style={{ width: "100%", maxHeight: 360, objectFit: "contain", borderRadius: 12, background: "var(--surface-300)" }} /></a>}
-                {p.reject_reason && <p className="sm ink-muted">{t("เหตุผลที่ไม่ผ่าน:")} {p.reject_reason}</p>}
-                {can(Perm.PAYMENTS_REVIEW) && (p.status === PaymentStatus.SLIP_SUBMITTED || p.status === PaymentStatus.PENDING) && o.status === OrderStatus.WAITING_PAYMENT && (
-                  <>
-                    <p className="xs ink-muted">{t("เทียบยอดและบัญชีผู้รับในสลิป กับ")} {formatTHB(p.amount_satang)} {t("ก่อนกดยืนยัน")}</p>
-                    <BusyButton busy={confirmPay.isPending} busyText={t("กำลังยืนยัน…")} onClick={() => confirmPay.mutate(p.id)} type="button">{t("ยืนยันการชำระเงิน")}</BusyButton>
-                    {p.status === PaymentStatus.SLIP_SUBMITTED && (
-                      <div className="mh-field">
-                        <label className="mh-label" htmlFor="rr">{t("ไม่ผ่าน เพราะ")}</label>
-                        <input className="mh-input" id="rr" value={rejectReason} onChange={(e) => setRejectReason(e.target.value)} placeholder={t("เช่น ยอดไม่ตรง")} maxLength={200} />
-                        <button className="mh-btn mh-btn--secondary mh-btn--sm" disabled={!rejectReason.trim() || rejectPay.isPending} onClick={() => rejectPay.mutate(p.id)}>{t("ส่งกลับให้ลูกค้าแก้")}</button>
-                      </div>
-                    )}
-                  </>
-                )}
-              </>
-            )}
-          </section>
-
-          <section className="apanel od-actions">
-            <h2>{t("ดำเนินการ")}</h2>
-            {nextSteps.map((n) => (
-              <div key={n.to} className="mh-field">
-                {n.askTracking && (<><label className="mh-label" htmlFor="trk">{t("เลขใบฝากส่ง / เลขพัสดุ (ถ้ามี)")}</label><input className="mh-input" id="trk" value={tracking} onChange={(e) => setTracking(e.target.value)} maxLength={60} /></>)}
-                <button className="mh-btn mh-btn--primary" disabled={status.isPending} onClick={() => status.mutate({ to: n.to, tracking: n.askTracking ? tracking : undefined })}>{n.label}</button>
-              </div>
-            ))}
-            {!nextSteps.length && !mayCancel && <p className="ink-muted">{STILL_HERE.has(o.status) || NEXT_STATUS[o.status]?.length ? t("ไม่มีการดำเนินการที่ตำแหน่งของคุณทำได้ในขั้นตอนนี้") : t("คำสั่งซื้อนี้ปิดแล้ว")}</p>}
-            {o.tracking_ref && <p className="sm">{t("เลขพัสดุ:")} <span className="mh-code">{o.tracking_ref}</span></p>}
-            {mayCancel && (confirmCancel ? (
-              <div className="notice notice--warn" role="alert" style={{ flexDirection: "column" }}>
-                <p>{o.status === OrderStatus.PAID || o.status === OrderStatus.PACKING ? t("ลูกค้าชำระเงินแล้ว ระบบไม่คืนเงินให้ ต้องโอนคืนเองนอกระบบ แล้วบันทึกการคืนเงินในหน้านี้ ") : ""}{t("ยืนยันยกเลิก")} {o.number}{t("? ย้อนกลับไม่ได้")}</p>
-                <div className="mh-row"><button className="mh-btn mh-btn--danger mh-btn--sm" disabled={status.isPending} onClick={() => status.mutate({ to: OrderStatus.CANCELLED })}>{t("ยืนยันยกเลิก")}</button><button className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setConfirmCancel(false)}>{t("ไม่ยกเลิก")}</button></div>
-              </div>
-            ) : <button className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setConfirmCancel(true)}>{t("ยกเลิกคำสั่งซื้อ")}</button>)}
-          </section>
+          {next !== "pay" && payPanel}
+          {next !== "actions" && actionsPanel}
 
           <section className="apanel od-customer">
             <h2>{t("ลูกค้าและการจัดส่ง")}</h2>

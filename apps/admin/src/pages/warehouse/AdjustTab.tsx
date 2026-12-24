@@ -27,7 +27,7 @@ export function AdjustTab() {
     onSuccess: () => { setAdj({ ...adj, quantity: "", note: "" }); refresh(); },
   });
   const nav = useNavigate();
-  const countOne = useMutation({
+  const countOne = useMutation({ meta: { done: t("เปิดใบนับแล้ว") },
     mutationFn: async () => unwrap(await api.POST("/api/admin/inventory/counts", {
       body: { branch: adj.branch || branches.data?.[0]?.code || "", skus: [], material_codes: [adj.material], note: "" },
     })),

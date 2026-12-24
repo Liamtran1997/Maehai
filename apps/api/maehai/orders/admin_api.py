@@ -1,6 +1,6 @@
 """Staff-only order management for the back office."""
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Exists, OuterRef, Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 from ninja import Router
@@ -55,8 +55,13 @@ def _payment(request, payment_id: int) -> Payment:
 
 @router.get("/orders", response=list[OrderSummaryOut], auth=requires(Perm.ORDERS_VIEW))
 @paginate(LimitOffsetPagination)
-def list_orders(request, status: str | None = None, q: str | None = None, channel: str | None = None, refund_due: bool = False):
-    qs = staff_orders(request).select_related("shipping_method")
+def list_orders(request, status: str | None = None, q: str | None = None, channel: str | None = None, refund_due: bool = False,
+                slip: bool | None = None):
+    """slip: true = only orders with a slip to check, false = only the others."""
+    qs = staff_orders(request).select_related("shipping_method") \
+        .annotate(slip_to_check=Exists(payment_services.awaiting_review().filter(order=OuterRef("pk"))))
+    if slip is not None:
+        qs = qs.filter(slip_to_check=slip)
     if status:
         qs = qs.filter(status=status)
     if channel:
@@ -72,7 +77,7 @@ def order_out_summary(o: Order) -> dict:
     return {"number": o.number, "status": o.status,
             "customer_name": o.customer_name, "phone": o.phone, "shipping_method": o.shipping_method,
             "requested_date": o.requested_date, "total_satang": o.total_satang, "created_at": o.created_at,
-            "channel": o.channel}
+            "channel": o.channel, "slip_to_check": o.slip_to_check}
 
 
 @router.get("/order-options", response=OrderOptionsOut, auth=requires(Perm.ORDERS_CREATE))

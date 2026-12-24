@@ -7,6 +7,7 @@ import { BusyButton } from "../components/BusyButton";
 import { KEY, ORDER_KEYS, useRefresh } from "../lib/queries";
 import { ErrorNotice } from "../components/Notice";
 import { api, unwrap } from "../lib/api";
+import { useUnsaved } from "../lib/unsaved";
 import { t } from "../i18n";
 
 type Line = { sku: string; quantity: string };
@@ -29,7 +30,8 @@ export function NewOrder() {
   const chosen = lines.filter((l) => l.sku);
   const goods = chosen.reduce((sum, l) => sum + (sizes.find((s) => s.sku === l.sku)?.price_satang ?? 0) * (Number(l.quantity) || 0), 0);
 
-  const save = useMutation({
+  const leave = useUnsaved(chosen.length > 0 || Object.entries(f).some(([k, v]) => k !== "method" && k !== "date" && v !== ""));
+  const save = useMutation({ meta: { done: t("สร้างออเดอร์แล้ว") },
     mutationFn: async () => {
       const items = chosen.map((l) => ({ sku: l.sku, quantity: Number(l.quantity) }));
       if (items.some((i) => !Number.isInteger(i.quantity) || i.quantity < 1)) throw new Error(t("กรอกจำนวนเป็นตัวเลขเต็ม"));
@@ -41,7 +43,7 @@ export function NewOrder() {
         },
       }));
     },
-    onSuccess: (o) => { reload(...ORDER_KEYS); nav(`/orders/${o.number}`); },
+    onSuccess: (o) => { reload(...ORDER_KEYS); leave(() => nav(`/orders/${o.number}`)); },
   });
 
   return (

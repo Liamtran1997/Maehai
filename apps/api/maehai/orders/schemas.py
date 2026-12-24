@@ -164,6 +164,7 @@ class OrderSummaryOut(Schema):
     total_satang: int | None
     created_at: datetime
     channel: str
+    slip_to_check: bool      # the customer has paid as far as they know; the shop has not looked yet
 
 
 class OrderOptionVariant(Schema):

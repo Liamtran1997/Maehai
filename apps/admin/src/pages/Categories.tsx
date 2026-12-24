@@ -33,7 +33,7 @@ export function Categories() {
     mutationFn: async (c: AdminCategory) => unwrap(await api.PUT("/api/admin/catalog/categories/{category_id}", { params: { path: { category_id: c.id } }, body: { name: c.name, name_en: c.name_en, slug: c.slug, sort_order: c.sort_order, is_active: !c.is_active } })),
     onSuccess: refresh,
   });
-  const remove = useMutation({
+  const remove = useMutation({ meta: { done: t("ลบแล้ว") },
     mutationFn: async (c: AdminCategory) => unwrap(await api.DELETE("/api/admin/catalog/categories/{category_id}", { params: { path: { category_id: c.id } } })),
     onSuccess: () => { setConfirmDelete(null); refresh(); },
   });

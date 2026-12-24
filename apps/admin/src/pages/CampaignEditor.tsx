@@ -1,6 +1,6 @@
 import { Perm } from "@maehai/api-client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { BusyButton } from "../components/BusyButton";
 import { KEY, useRefresh } from "../lib/queries";
@@ -8,6 +8,8 @@ import { ErrorNotice } from "../components/Notice";
 import { api, unwrap, uploadFile, type Campaign, type CampaignIn } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { fromLocalInput, toLocalInput } from "../lib/datetime";
+import { toast } from "../lib/toast";
+import { useUnsaved } from "../lib/unsaved";
 import { t, label } from "../i18n";
 
 /** Where the shop lives. In production it is the same site; in development the shop runs on its own port. */
@@ -77,7 +79,7 @@ export function CampaignEditor() {
       onSaved={(c) => {
         qc.setQueryData([KEY.campaign, String(c.id)], c);
         reload(KEY.campaigns);
-        if (isNew) nav(`/campaigns/${c.id}`, { replace: true });
+        if (isNew) { toast(t("บันทึกร่างแล้ว")); nav(`/campaigns/${c.id}`, { replace: true }); }      // the page starts again, so its own notice is gone
       }}
       onLeave={() => nav("/campaigns")}
     />
@@ -96,43 +98,50 @@ function Editor({ campaign, loading, loadError, products, canPublish, onSaved, o
   const readOnly = !!current && current.status !== "draft";
   const isLiveOrScheduled = current?.status === "live" || current?.status === "scheduled";
 
-  const save = useMutation({
+  const [saved, setSaved] = useState(() => JSON.stringify(f));
+  const sent = useRef(saved);
+  const leave = useUnsaved(!readOnly && JSON.stringify(f) !== saved);
+  /** An upload is stored at once and may change the kind of header with it. */
+  const uploaded = (c: Campaign) => { const hero_kind = c.hero_kind as Form["hero_kind"]; set("hero_kind", hero_kind); setSaved((x) => JSON.stringify({ ...JSON.parse(x), hero_kind })); };
+
+  const save = useMutation({ meta: { done: false },
     mutationFn: async () => {
       const body = toBody(f);
+      sent.current = JSON.stringify(f);
       if (current) return unwrap(await api.PUT("/api/admin/campaigns/{campaign_id}", { params: { path: { campaign_id: current.id } }, body }));
       return unwrap(await api.POST("/api/admin/campaigns", { body }));
     },
-    onSuccess: (c) => { setCurrent(c); setNotice(t("บันทึกร่างแล้ว")); onSaved(c); },
+    onSuccess: (c) => { setCurrent(c); setSaved(sent.current); setNotice(t("บันทึกร่างแล้ว")); leave(() => onSaved(c)); },
   });
-  const publish = useMutation({
+  const publish = useMutation({ meta: { done: false },
     mutationFn: async () => {
       const saved = await save.mutateAsync();
       return unwrap(await api.POST("/api/admin/campaigns/{campaign_id}/publish", { params: { path: { campaign_id: saved.id } } }));
     },
     onSuccess: (c) => { setCurrent(c); setNotice(t("เผยแพร่แล้ว · {0}", label("CampaignStatus", c.status))); onSaved(c); },
   });
-  const remove = useMutation({
+  const remove = useMutation({ meta: { done: t("ลบแล้ว") },
     mutationFn: async () => unwrap(await api.DELETE("/api/admin/campaigns/{campaign_id}", { params: { path: { campaign_id: current!.id } } })),
-    onSuccess: onLeave,
+    onSuccess: () => leave(onLeave),
   });
-  const upload = useMutation({
+  const upload = useMutation({ meta: { done: false },
     mutationFn: async (file: File) => {
       const saved = current ?? (await save.mutateAsync());
       return uploadFile<Campaign>(`/api/admin/campaigns/${saved.id}/hero`, "image", file);
     },
     onSuccess: (c) => {
-      setCurrent(c); set("hero_kind", c.hero_kind as Form["hero_kind"]); setNotice(t("อัปโหลดส่วนหัวแล้ว")); onSaved(c);
+      setCurrent(c); uploaded(c); setNotice(t("อัปโหลดส่วนหัวแล้ว")); onSaved(c);
     },
   });
   /** Video and poster uploads: each goes to its own endpoint, and the result becomes the current campaign. */
-  const media = useMutation({
+  const media = useMutation({ meta: { done: false },
     mutationFn: async ({ path, field, file }: { path: (id: number) => string; field: string; file: File }) => {
       const saved = current ?? (await save.mutateAsync());
       return uploadFile<Campaign>(path(saved.id), field, file);
     },
-    onSuccess: (c) => { setCurrent(c); set("hero_kind", c.hero_kind as Form["hero_kind"]); setNotice(t("อัปโหลดแล้ว")); onSaved(c); },
+    onSuccess: (c) => { setCurrent(c); uploaded(c); setNotice(t("อัปโหลดแล้ว")); onSaved(c); },
   });
-  const previewMutation = useMutation({
+  const previewMutation = useMutation({ meta: { done: false },
     mutationFn: async () => {
       const saved = current ?? (await save.mutateAsync());
       return unwrap(await api.POST("/api/admin/campaigns/{campaign_id}/preview-token", { params: { path: { campaign_id: saved.id } } }));

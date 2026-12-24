@@ -1,0 +1,43 @@
+# Spec: Trang quản trị, cách làm việc chung
+
+Trạng thái: đã làm (U11–U16 của [báo cáo UX](../notes/2026-12-24-smoke-test-ux.md)). Cập nhật: 24/12/2026
+
+Quyền theo vai trò: [staff-permissions.md](staff-permissions.md). Kho: [inventory.md](inventory.md).
+
+## 1. Việc cần làm
+
+- Ô "ต้องจัดการ" ở trang ภาพรวม: mỗi dòng mở đúng danh sách mà nó đếm. Con số và danh sách dùng chung một bộ lọc ở API, nên luôn khớp nhau.
+- Ai không có quyền làm việc đó thì không thấy dòng đó.
+
+## 2. Nhãn đơn hàng
+
+Đơn chưa trả tiền có ba nhãn, vì mỗi nhãn là việc của một người khác:
+
+| Nhãn | Ai phải làm |
+|---|---|
+| รอแจ้งค่าส่ง | Tiệm báo phí ship |
+| รอชำระเงิน | Khách trả tiền |
+| รอตรวจสลิป | Tiệm kiểm slip |
+
+"รอตรวจสลิป" **không** phải trạng thái đơn: API gửi `slip_to_check`, trạng thái vẫn là `waiting_payment`. Đơn có slip chỉ nằm ở tab "สลิปรอตรวจ", không nằm ở tab "รอชำระเงิน".
+
+## 3. Trang đơn hàng
+
+- Việc phải làm ngay nằm trên cùng, viền xanh: báo phí, kiểm slip, hoặc bước giao hàng tiếp theo. Các ô khác giữ chỗ cũ.
+- Ảnh slip thu nhỏ, bấm để xem lớn.
+- Xác nhận tiền phải bấm hai lần, vì không hoàn tác được. Chưa có slip thì câu hỏi nói rõ điều đó.
+
+## 4. Thông báo
+
+- Mọi thao tác lưu thành công đều hiện thông báo ngắn ở góc màn hình (`mutationCache` trong `main.tsx`). Muốn câu riêng thì đặt `meta: { done: t("…") }`.
+- Dùng `meta: { done: false }` khi trang đã tự hiện kết quả, hoặc khi đang ở trong ngăn trượt.
+
+## 5. Không mất dữ liệu đang gõ
+
+- `useUnsaved(dirty)` hỏi trước khi sang trang khác, bấm lùi, tải lại hoặc đóng thẻ. `confirmLeave()` dùng khi đóng form ngay trong trang hoặc đăng xuất.
+- Đang áp dụng cho: tạo đơn, sản phẩm, chiến dịch, khuyến mãi, mã giảm giá, tạo phiếu, nhận phiếu, kiểm kê, chốt ngày. Form ngắn (nhân viên, danh mục, nguồn hàng) chưa có.
+- Hết phiên khi đang làm: hộp đăng nhập hiện đè lên trang, form giữ nguyên. Chỉ người đó đăng nhập lại được; người khác thì phải đăng xuất trước. Đăng nhập xong phải bấm lưu lại, hệ thống không tự gửi.
+
+## 6. Trang tồn trên điện thoại
+
+Ô tìm kiếm ở trên cùng. Phần giải thích gập lại, ba ô số nằm một hàng.

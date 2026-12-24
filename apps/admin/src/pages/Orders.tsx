@@ -1,5 +1,5 @@
-import { OrderChannel, Perm } from "@maehai/api-client";
-import { ORDER_PILL, StatusPill, formatTHB } from "@maehai/ui";
+import { OrderChannel, OrderStatus, Perm } from "@maehai/api-client";
+import { StatusPill, formatTHB } from "@maehai/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
@@ -9,7 +9,7 @@ import { KEY } from "../lib/queries";
 import { ErrorNotice } from "../components/Notice";
 import { api, unwrap } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { PILL_LABEL, STATUS_TABS } from "../lib/status";
+import { SLIP_TAB, STATUS_TABS, orderPill } from "../lib/status";
 import { showDate, t, label } from "../i18n";
 
 const PAGE = 25;
@@ -30,9 +30,11 @@ export function Orders() {
     setParams(p); setOffset(0);
   };
 
+  // An order whose slip has arrived is no longer waiting for the customer, so it is only under its own tab.
+  const filter = status === SLIP_TAB ? { slip: true } : status === OrderStatus.WAITING_PAYMENT ? { status, slip: false } : { status: status || undefined };
   const list = useQuery({
     queryKey: [KEY.orders, status, q, channel, refundDue, offset], placeholderData: (prev) => prev,
-    queryFn: async () => unwrap(await api.GET("/api/admin/orders", { params: { query: { status: status || undefined, q: q || undefined, channel: channel || undefined, refund_due: refundDue || undefined, limit: PAGE, offset } } })),
+    queryFn: async () => unwrap(await api.GET("/api/admin/orders", { params: { query: { ...filter, q: q || undefined, channel: channel || undefined, refund_due: refundDue || undefined, limit: PAGE, offset } } })),
   });
   const total = list.data?.count ?? 0;
 
@@ -67,7 +69,7 @@ export function Orders() {
                 <td><Link className="mh-code" to={`/orders/${o.number}`}>{o.number}</Link>{o.channel !== OrderChannel.ONLINE && <><br /><span className="tag">{label("OrderChannel", o.channel)}</span></>}</td><td className="wrap">{o.customer_name}</td><td className="num">{o.phone}</td>
                 <td className="wrap">{o.shipping_method.name}</td><td className="wrap">{showDate(o.requested_date)}</td>
                 <td className="r">{o.total_satang === null ? t("รอแจ้งค่าส่ง") : formatTHB(o.total_satang)}</td>
-                <td><StatusPill status={ORDER_PILL[o.status]} label={PILL_LABEL[ORDER_PILL[o.status]]} /></td><td className="wrap">{showDate(o.created_at)}</td>
+                <td><StatusPill {...orderPill(o)} /></td><td className="wrap">{showDate(o.created_at)}</td>
               </tr>
             ))}
             {list.data && list.data.items.length === 0 && <tr><td colSpan={8} className="ink-muted">{t("ไม่พบคำสั่งซื้อ")}</td></tr>}
@@ -79,7 +81,7 @@ export function Orders() {
         {list.data?.items.map((o) => (
           <li key={o.number}>
             <Link className="order-card" to={`/orders/${o.number}`}>
-              <span className="oc-top"><span className="mh-code">{o.number}</span><StatusPill status={ORDER_PILL[o.status]} label={PILL_LABEL[ORDER_PILL[o.status]]} /></span>
+              <span className="oc-top"><span className="mh-code">{o.number}</span><StatusPill {...orderPill(o)} /></span>
               <span className="oc-name">{o.customer_name} · <span className="num">{o.phone}</span></span>
               <span className="oc-meta">{o.shipping_method.name}{o.channel !== OrderChannel.ONLINE && ` · ${label("OrderChannel", o.channel)}`}</span>
               <span className="oc-bottom"><span className="ink-muted">{t("นัดรับ")} {showDate(o.requested_date)}</span><span className="bold num">{o.total_satang === null ? t("รอแจ้งค่าส่ง") : formatTHB(o.total_satang)}</span></span>

@@ -53,6 +53,7 @@ test("owner signs in, finds the order, and confirms the payment", async ({ page 
   await page.goto(`${ADMIN}/orders/${orderNumber}`);
   await expect(page.getByRole("img", { name: "สลิปการโอน" })).toBeVisible();   // staff can see the slip
   await page.getByRole("button", { name: "ยืนยันการชำระเงิน" }).click();
+  await page.getByRole("button", { name: "ได้รับเงินแล้ว" }).click();            // asked once more: it cannot be undone
   await expect(page.getByText("ยืนยันแล้ว")).toBeVisible();
 });
 

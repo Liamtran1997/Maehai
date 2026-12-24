@@ -10,6 +10,7 @@ import { api, bahtToSatang, satangToInput, unwrap, type Coupon, type CouponIn } 
 import { useAuth } from "../lib/auth";
 import { fromLocalInput, showDateTime, toLocalInput } from "../lib/datetime";
 import { RUN_STATE } from "../lib/status";
+import { confirmLeave, useUnsaved } from "../lib/unsaved";
 import { t, lang } from "../i18n";
 
 const STATE: typeof RUN_STATE = { ...RUN_STATE, running: { ...RUN_STATE.running, label: t("ใช้ได้") } };
@@ -66,6 +67,10 @@ export function Coupons() {
     queryFn: async () => unwrap(await api.GET("/api/admin/coupons/{coupon_id}/redemptions", { params: { path: { coupon_id: historyOf!.id } } })) });
   const refresh = () => reload(KEY.coupons);
 
+  const [saved, setSaved] = useState("");
+  useUnsaved(form !== null && JSON.stringify(form) !== saved);
+  /** Shows a form, or none. Asks first if the one that is open has unsaved text. */
+  const show = (f: Form | null) => { if (!confirmLeave()) return; save.reset(); remove.reset(); setForm(f); setSaved(JSON.stringify(f)); };
   const save = useMutation({
     mutationFn: async (f: Form) => {
       const body = toPayload(f);
@@ -74,26 +79,25 @@ export function Coupons() {
         ? unwrap(await api.PUT("/api/admin/coupons/{coupon_id}", { params: { path: { coupon_id: f.id } }, body }))
         : unwrap(await api.POST("/api/admin/coupons", { body }));
     },
-    onSuccess: (c) => { setForm(fromCoupon(c)); refresh(); },
+    onSuccess: (c) => { const fresh = fromCoupon(c); setForm(fresh); setSaved(JSON.stringify(fresh)); refresh(); },
   });
   const end = useMutation({
     mutationFn: async (id: number) => unwrap(await api.POST("/api/admin/coupons/{coupon_id}/end", { params: { path: { coupon_id: id } } })),
     onSuccess: refresh,
   });
-  const remove = useMutation({
+  const remove = useMutation({ meta: { done: t("ลบแล้ว") },
     mutationFn: async (id: number) => unwrap(await api.DELETE("/api/admin/coupons/{coupon_id}", { params: { path: { coupon_id: id } } })),
     onSuccess: () => { setForm(null); refresh(); },
   });
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setForm((f) => (f ? { ...f, [k]: v } : f));
   const onSubmit = (e: FormEvent) => { e.preventDefault(); if (form) save.mutate(form); };
-  const open = (f: Form) => { save.reset(); remove.reset(); setForm(f); };
   const editing = list.data?.find((c) => c.id === form?.id);
 
   return (
     <>
       <div className="page-head">
         <div><h1>{t("โค้ดส่วนลด")}</h1><p>{t("โค้ดที่ลูกค้าใส่ตอนชำระเงิน")}</p></div>
-        {canManage && <div className="actions"><button className="mh-btn mh-btn--primary mh-btn--sm" onClick={() => open({ ...blank(), code: randomCode() })}>{t("สร้างโค้ด")}</button></div>}
+        {canManage && <div className="actions"><button className="mh-btn mh-btn--primary mh-btn--sm" onClick={() => show({ ...blank(), code: randomCode() })}>{t("สร้างโค้ด")}</button></div>}
       </div>
       <p className="sm ink-muted">{t("ลูกค้ากรอกโค้ดตอนสั่งซื้อ ส่วนลดคิดจากยอดสินค้าหลังหักโปรโมชันรายสินค้าแล้ว ไม่รวมค่าจัดส่ง ใช้ร่วมกับโปรโมชันรายสินค้าได้ (หรือเลือกไม่ให้ใช้กับสินค้าที่ลดอยู่แล้ว) ยกเลิกคำสั่งซื้อจะคืนสิทธิ์การใช้โค้ด")}</p>
       <ErrorNotice error={list.error ?? end.error} />
@@ -111,12 +115,12 @@ export function Coupons() {
                   <td className="xs">{showDateTime(c.starts_at)}<br />{t("ถึง")} {showDateTime(c.ends_at)}</td>
                   <td><span className={`mh-status mh-status--${STATE[c.state].cls}`} data-glyph={STATE[c.state].glyph}>{STATE[c.state].label}</span></td>
                   <td className="mh-row" style={{ gap: 8 }}>
-                    {canManage && <button className="mh-btn mh-btn--secondary mh-btn--sm" aria-label={t("แก้ไขโค้ด {0}", c.code)} onClick={() => open(fromCoupon(c))}>{t("แก้ไข")}</button>}
+                    {canManage && <button className="mh-btn mh-btn--secondary mh-btn--sm" aria-label={t("แก้ไขโค้ด {0}", c.code)} onClick={() => show(fromCoupon(c))}>{t("แก้ไข")}</button>}
                     {c.used_count > 0 && <button className="mh-btn mh-btn--secondary mh-btn--sm" aria-label={t("ประวัติการใช้โค้ด {0}", c.code)} onClick={() => setHistoryOf(c)}>{t("ประวัติ")}</button>}
                   </td>
                 </tr>
               ))}
-              {list.data?.length === 0 && <tr><td colSpan={7}><EmptyState title={t("ยังไม่มีโค้ดส่วนลด")} hint={t("สร้างโค้ดให้ลูกค้ากรอกตอนสั่งซื้อ เช่น ลด 10% หรือส่งฟรี ตั้งขั้นต่ำและวันหมดอายุได้")}>{canManage && <button type="button" className="mh-btn mh-btn--primary mh-btn--sm" onClick={() => open({ ...blank(), code: randomCode() })}>{t("สร้างโค้ดแรก")}</button>}</EmptyState></td></tr>}
+              {list.data?.length === 0 && <tr><td colSpan={7}><EmptyState title={t("ยังไม่มีโค้ดส่วนลด")} hint={t("สร้างโค้ดให้ลูกค้ากรอกตอนสั่งซื้อ เช่น ลด 10% หรือส่งฟรี ตั้งขั้นต่ำและวันหมดอายุได้")}>{canManage && <button type="button" className="mh-btn mh-btn--primary mh-btn--sm" onClick={() => show({ ...blank(), code: randomCode() })}>{t("สร้างโค้ดแรก")}</button>}</EmptyState></td></tr>}
             </tbody>
           </table>
         </div>
@@ -124,7 +128,7 @@ export function Coupons() {
         <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
           {form && (
             <form className="apanel" onSubmit={onSubmit}>
-              <div className="apanel-head"><h2>{form.id ? t("แก้ไขโค้ด") : t("สร้างโค้ดส่วนลด")}</h2><button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setForm(null)}>{t("ปิด")}</button></div>
+              <div className="apanel-head"><h2>{form.id ? t("แก้ไขโค้ด") : t("สร้างโค้ดส่วนลด")}</h2><button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => show(null)}>{t("ปิด")}</button></div>
               <div className="mh-field">
                 <label className="mh-label" htmlFor="cc">{t("โค้ด")}</label>
                 <div className="mh-row" style={{ gap: 8, flexWrap: "nowrap" }}>
@@ -151,7 +155,6 @@ export function Coupons() {
               </div>
               <label className="mh-row" style={{ gap: 8 }}><input type="checkbox" checked={form.is_active} onChange={(e) => set("is_active", e.target.checked)} style={{ width: 20, height: 20, accentColor: "var(--leaf)" }} /> {t("เปิดใช้")}</label>
               <ErrorNotice error={save.error ?? remove.error} />
-              {save.isSuccess && <div className="notice notice--ok" role="status"><p>{t("บันทึกแล้ว")}</p></div>}
               <BusyButton busy={save.isPending}>{t("บันทึก")}</BusyButton>
               {editing && (
                 <div className="mh-row" style={{ gap: 8 }}>

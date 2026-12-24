@@ -5,6 +5,7 @@ import { ErrorNotice } from "../../components/Notice";
 import { api, unwrap } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { type FullDoc } from "./shared";
+import { confirmLeave, useUnsaved } from "../../lib/unsaved";
 import { unitText, t, label } from "../../i18n";
 
 export function CountSheet({ doc, onDone, onClose }: { doc: FullDoc; onDone: () => void; onClose: () => void }) {
@@ -14,22 +15,24 @@ export function CountSheet({ doc, onDone, onClose }: { doc: FullDoc; onDone: () 
   const [values, setValues] = useState<Record<number, string>>({});
   const [reason, setReason] = useState("");
   const [result, setResult] = useState<string | null>(null);
-  const record = useMutation({
+  const [saved, setSaved] = useState("{}");
+  useUnsaved(counting && JSON.stringify(values) !== saved);
+  const record = useMutation({ meta: { done: false },
     mutationFn: async () => unwrap(await api.PUT("/api/admin/inventory/counts/{number}/lines", {
       params: { path: { number: doc.number } },
       body: { lines: Object.entries(values).filter(([, v]) => v.trim() !== "").map(([id, v]) => ({ line_id: Number(id), counted: v.trim() })) },
     })),
-    onSuccess: () => { setResult(t("บันทึกการนับแล้ว")); onDone(); },
+    onSuccess: () => { setSaved(JSON.stringify(values)); setResult(t("บันทึกการนับแล้ว")); onDone(); },
   });
-  const submit = useMutation({
+  const submit = useMutation({ meta: { done: false },
     mutationFn: async () => unwrap(await api.POST("/api/admin/inventory/counts/{number}/submit", { params: { path: { number: doc.number } } })),
     onSuccess: (d) => { setResult(d.status === DocStatus.POSTED ? t("ปรับสต็อกตามที่นับแล้ว") : t("ส่งให้ผู้จัดการอนุมัติแล้ว เพราะเกินวงเงินของสาขาวันนี้ สต็อกยังไม่เปลี่ยน")); onDone(); },
   });
-  const approve = useMutation({
+  const approve = useMutation({ meta: { done: false },
     mutationFn: async () => unwrap(await api.POST("/api/admin/inventory/counts/{number}/approve", { params: { path: { number: doc.number } } })),
     onSuccess: () => { setResult(t("อนุมัติและปรับสต็อกแล้ว")); onDone(); },
   });
-  const reject = useMutation({
+  const reject = useMutation({ meta: { done: false },
     mutationFn: async () => unwrap(await api.POST("/api/admin/inventory/counts/{number}/reject", { params: { path: { number: doc.number } }, body: { reason } })),
     onSuccess: () => { setResult(t("ส่งกลับไปนับใหม่แล้ว")); setReason(""); onDone(); },
   });
@@ -37,7 +40,7 @@ export function CountSheet({ doc, onDone, onClose }: { doc: FullDoc; onDone: () 
   const own = doc.created_by === user?.username && user?.role !== Role.OWNER;      // the server refuses it too
   return (
     <section className="apanel">
-      <div className="apanel-head"><h2>{doc.number}</h2><button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={onClose}>{t("ปิด")}</button></div>
+      <div className="apanel-head"><h2>{doc.number}</h2><button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => { if (confirmLeave()) onClose(); }}>{t("ปิด")}</button></div>
       <p className="sm">{doc.to_branch} · <b>{label("DocStatus", doc.status)}</b></p>
       {doc.review_note && <p className="xs">{t("ส่งกลับเพราะ:")} {doc.review_note}</p>}
       <div className="mh-tablewrap" style={{ border: 0, maxHeight: 420, overflowY: "auto" }}>

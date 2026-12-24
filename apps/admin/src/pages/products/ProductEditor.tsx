@@ -9,6 +9,7 @@ import { PriceHistory } from "../../components/PriceHistory";
 import { api, unwrap, uploadFile, type AdminCategory, type AdminProduct } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { BADGES, BANDS, blankVariant, formSummary, fromProduct, toPayload, type Form, type VariantForm } from "./form";
+import { confirmLeave, useUnsaved } from "../../lib/unsaved";
 import { t } from "../../i18n";
 
 /** Add or edit one product: details, photos, sizes and prices. */
@@ -31,6 +32,11 @@ export function ProductEditor({ initial, categories, onClose }: { initial: Form;
   const previews = useMemo(() => pending.map((f) => URL.createObjectURL(f)), [pending]);
   useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
   const refresh = () => reload(KEY.products);
+  // Photos of a saved product are stored at once, so they are never "unsaved".
+  const snapshot = (f: Form) => JSON.stringify({ ...f, images: undefined });
+  const [saved, setSaved] = useState(() => snapshot(initial));
+  useUnsaved(canEdit && (snapshot(form) !== saved || pending.length > 0));
+  const close = () => { if (confirmLeave()) onClose(); };
 
   const save = useMutation({
     mutationFn: async (f: Form) => {
@@ -42,7 +48,8 @@ export function ProductEditor({ initial, categories, onClose }: { initial: Form;
     },
     // Keep the panel open on the saved product so a new product can get its photo straight away.
     onSuccess: (p) => {
-      setForm(fromProduct(p)); setFormError(null); refresh();
+      const fresh = fromProduct(p);
+      setForm(fresh); setSaved(snapshot(fresh)); setFormError(null); refresh();
       // Photos picked before the product existed go up now that it has an id.
       if (pending.length) { upload.mutate({ id: p.id, files: pending }); setPending([]); }
     },
@@ -78,7 +85,7 @@ export function ProductEditor({ initial, categories, onClose }: { initial: Form;
           {!canEdit && <div className="notice notice--info"><p>{t("ตำแหน่งของคุณดูสินค้าได้อย่างเดียว")}</p></div>}
           {canEdit && !canPrice && <div className="notice notice--info"><p>{t("ตำแหน่งของคุณแก้ข้อมูลสินค้าได้ แต่แก้ราคาไม่ได้")}</p></div>}
           <fieldset disabled={!canEdit} style={{ border: 0, margin: 0, padding: 0, display: "contents" }}>
-          <nav className="crumbs" aria-label={t("ตำแหน่ง##crumbs")}><button type="button" className="link-btn" onClick={onClose}>{t("สินค้า")}</button><span aria-hidden="true"> › </span><span>{form.id ? form.name || t("แก้ไขสินค้า") : t("เพิ่มสินค้า")}</span></nav>
+          <nav className="crumbs" aria-label={t("ตำแหน่ง##crumbs")}><button type="button" className="link-btn" onClick={close}>{t("สินค้า")}</button><span aria-hidden="true"> › </span><span>{form.id ? form.name || t("แก้ไขสินค้า") : t("เพิ่มสินค้า")}</span></nav>
           <div className="page-head">
             <div>
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
@@ -245,10 +252,9 @@ export function ProductEditor({ initial, categories, onClose }: { initial: Form;
           </div>
           </fieldset>
           {formError && <div className="notice notice--warn" role="alert"><p>{formError}</p></div>}
-          {save.isSuccess && !formError && <div className="notice notice--ok" role="status"><p>{t("บันทึกแล้ว")}</p></div>}
           <div className="action-bar">
             <span className="grow">{canEdit ? t("บันทึกแล้วจะแสดงตามที่ตั้งไว้ทันที") : t("ดูอย่างเดียว")}</span>
-            <button type="button" className="mh-btn mh-btn--secondary" onClick={onClose}>{t("ยกเลิก")}</button>
+            <button type="button" className="mh-btn mh-btn--secondary" onClick={close}>{t("ยกเลิก")}</button>
             {canEdit && <BusyButton busy={save.isPending}>{t("บันทึก")}</BusyButton>}
           </div>
         </form>

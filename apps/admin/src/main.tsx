@@ -1,11 +1,14 @@
 import { Perm } from "@maehai/api-client";
 import "@maehai/ui/styles.css";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, RouterProvider, createBrowserRouter, createRoutesFromElements } from "react-router-dom";
 import { Layout } from "./components/Layout";
+import { t } from "./i18n";
+import { ApiError } from "./lib/api";
 import { AuthProvider } from "./lib/auth";
+import { toast } from "./lib/toast";
 import { Account } from "./pages/Account";
 import { Categories } from "./pages/Categories";
 import { Warehouse } from "./pages/Warehouse";
@@ -34,36 +37,51 @@ for (const [rel, sizes, file] of [["icon", "32x32", "icon-32.png"], ["apple-touc
   document.head.appendChild(link);
 }
 
-const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 10_000, refetchOnWindowFocus: true } } });
+const queryClient = new QueryClient({
+  defaultOptions: { queries: {
+    staleTime: 10_000, refetchOnWindowFocus: true,
+    retry: (failures, error) => failures < 2 && !(error instanceof ApiError && error.status < 500),     // a refusal stays a refusal
+  } },
+  // Everything staff change says so. A mutation gives its own words in meta.done, or false when the page itself shows the result.
+  mutationCache: new MutationCache({
+    onSuccess: (_data, _vars, _ctx, mutation) => {
+      const done = mutation.meta?.done;
+      if (done !== false) toast(typeof done === "string" ? done : t("บันทึกแล้ว"));
+    },
+  }),
+});
+
+// A data router, because only it can hold back a page change while a form has unsaved text (lib/unsaved.ts).
+const router = createBrowserRouter(createRoutesFromElements(
+  <>
+    <Route path="/login" element={<Login />} />
+    <Route element={<Layout />}>
+      <Route index element={<Dashboard />} />
+      <Route path="orders" element={<RequirePermission perm={Perm.ORDERS_VIEW}><Orders /></RequirePermission>} />
+      <Route path="orders/new" element={<RequirePermission perm={Perm.ORDERS_CREATE}><NewOrder /></RequirePermission>} />
+      <Route path="orders/:number" element={<RequirePermission perm={Perm.ORDERS_VIEW}><OrderDetail /></RequirePermission>} />
+      <Route path="products" element={<RequirePermission perm={Perm.CATALOG_VIEW}><Products /></RequirePermission>} />
+      <Route path="inventory" element={<Navigate to="/warehouse?tab=stock" replace />} />
+      <Route path="warehouse" element={<RequirePermission perm={Perm.INVENTORY_VIEW}><Warehouse /></RequirePermission>} />
+      <Route path="warehouse/documents/:number" element={<RequirePermission perm={Perm.INVENTORY_VIEW}><SlipPage /></RequirePermission>} />
+      <Route path="warehouse/new/:kind" element={<RequirePermission perm={Perm.INVENTORY_VIEW}><NewSlipPage /></RequirePermission>} />
+      <Route path="categories" element={<RequirePermission perm={Perm.CATALOG_VIEW}><Categories /></RequirePermission>} />
+      <Route path="promotions" element={<RequirePermission perm={Perm.CATALOG_VIEW}><Promotions /></RequirePermission>} />
+      <Route path="coupons" element={<RequirePermission perm={Perm.COUPONS_VIEW}><Coupons /></RequirePermission>} />
+      <Route path="campaigns" element={<RequirePermission perm={Perm.CAMPAIGNS_EDIT}><Campaigns /></RequirePermission>} />
+      <Route path="campaigns/new" element={<RequirePermission perm={Perm.CAMPAIGNS_EDIT}><CampaignEditor /></RequirePermission>} />
+      <Route path="campaigns/:id" element={<RequirePermission perm={Perm.CAMPAIGNS_EDIT}><CampaignEditor /></RequirePermission>} />
+      <Route path="staff" element={<RequirePermission perm={Perm.STAFF_MANAGE}><Staff /></RequirePermission>} />
+      <Route path="account" element={<Account />} />
+    </Route>
+  </>,
+), { basename: import.meta.env.BASE_URL.replace(/\/$/, "") || "/" });
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
-        <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-          <Routes>
-            <Route path="/login" element={<Login />} />
-            <Route element={<Layout />}>
-              <Route index element={<Dashboard />} />
-              <Route path="orders" element={<RequirePermission perm={Perm.ORDERS_VIEW}><Orders /></RequirePermission>} />
-              <Route path="orders/new" element={<RequirePermission perm={Perm.ORDERS_CREATE}><NewOrder /></RequirePermission>} />
-              <Route path="orders/:number" element={<RequirePermission perm={Perm.ORDERS_VIEW}><OrderDetail /></RequirePermission>} />
-              <Route path="products" element={<RequirePermission perm={Perm.CATALOG_VIEW}><Products /></RequirePermission>} />
-              <Route path="inventory" element={<Navigate to="/warehouse?tab=stock" replace />} />
-              <Route path="warehouse" element={<RequirePermission perm={Perm.INVENTORY_VIEW}><Warehouse /></RequirePermission>} />
-              <Route path="warehouse/documents/:number" element={<RequirePermission perm={Perm.INVENTORY_VIEW}><SlipPage /></RequirePermission>} />
-              <Route path="warehouse/new/:kind" element={<RequirePermission perm={Perm.INVENTORY_VIEW}><NewSlipPage /></RequirePermission>} />
-              <Route path="categories" element={<RequirePermission perm={Perm.CATALOG_VIEW}><Categories /></RequirePermission>} />
-              <Route path="promotions" element={<RequirePermission perm={Perm.CATALOG_VIEW}><Promotions /></RequirePermission>} />
-              <Route path="coupons" element={<RequirePermission perm={Perm.COUPONS_VIEW}><Coupons /></RequirePermission>} />
-              <Route path="campaigns" element={<RequirePermission perm={Perm.CAMPAIGNS_EDIT}><Campaigns /></RequirePermission>} />
-              <Route path="campaigns/new" element={<RequirePermission perm={Perm.CAMPAIGNS_EDIT}><CampaignEditor /></RequirePermission>} />
-              <Route path="campaigns/:id" element={<RequirePermission perm={Perm.CAMPAIGNS_EDIT}><CampaignEditor /></RequirePermission>} />
-              <Route path="staff" element={<RequirePermission perm={Perm.STAFF_MANAGE}><Staff /></RequirePermission>} />
-              <Route path="account" element={<Account />} />
-            </Route>
-          </Routes>
-        </BrowserRouter>
+        <RouterProvider router={router} />
       </AuthProvider>
     </QueryClientProvider>
   </StrictMode>,

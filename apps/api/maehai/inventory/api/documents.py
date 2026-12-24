@@ -43,7 +43,8 @@ def lines_in(lines) -> list[dict]:
 
 
 @router.get("/documents", response=list[DocOut], auth=requires(Perm.INVENTORY_VIEW))
-def list_documents(request, kind: str | None = None, status: str | None = None, branch: str | None = None, limit: int = 50):
+def list_documents(request, kind: str | None = None, status: str | None = None, branch: str | None = None, arriving: bool = False, limit: int = 50):
+    """arriving: only what this person's branches still have to count in, as the dashboard counts it."""
     limit = max(1, min(limit, 200))
     qs = Document.objects.select_related("from_branch", "to_branch", "source", "origin")
     ids = visible_ids(request)
@@ -53,6 +54,10 @@ def list_documents(request, kind: str | None = None, status: str | None = None, 
         qs = qs.filter(kind=kind)
     if status:
         qs = qs.filter(status=status)
+    if arriving:
+        qs = qs.filter(status__in=Document.ON_THE_WAY)
+        if ids is not None:
+            qs = qs.filter(to_branch_id__in=ids)
     if branch:
         qs = qs.filter(from_branch__code=branch) | qs.filter(to_branch__code=branch)
     return [document_out(d) for d in qs.distinct()[:limit]]

@@ -16,7 +16,7 @@ from maehai.inventory.models import Document
 from maehai.inventory.services import low_stock_count
 from maehai.orders.models import MONEY_IN_STATUSES, Order, OrderItem, OrderStatus
 from maehai.payments.models import Payment, PaymentStatus
-from maehai.payments.services import awaiting_refund
+from maehai.payments.services import awaiting_refund, awaiting_review
 
 
 def _window(days: int, end: date | None = None) -> tuple[datetime, datetime, date]:
@@ -82,8 +82,8 @@ def _ship_name():
 
 def todo(branch_ids: set[int] | None = None) -> dict:
     """What staff need to act on right now, at these branches (None = all of them)."""
-    orders, slips = Order.objects.all(), Payment.objects.filter(status=PaymentStatus.SLIP_SUBMITTED)
-    arriving = Document.objects.filter(status__in=[Document.Status.SENT, Document.Status.SENT_BACK])
+    orders, slips = Order.objects.all(), awaiting_review()
+    arriving = Document.objects.filter(status__in=Document.ON_THE_WAY)
     if branch_ids is not None:
         orders = orders.filter(fulfillment_branch_id__in=branch_ids)
         slips = slips.filter(order__fulfillment_branch_id__in=branch_ids)
@@ -92,7 +92,7 @@ def todo(branch_ids: set[int] | None = None) -> dict:
     return {
         "slips_to_check": slips.count(),
         "pending_quote": by_status.get(OrderStatus.PENDING_QUOTE, 0),
-        "waiting_payment": by_status.get(OrderStatus.WAITING_PAYMENT, 0),
+        "waiting_payment": by_status.get(OrderStatus.WAITING_PAYMENT, 0) - slips.filter(order__status=OrderStatus.WAITING_PAYMENT).count(),
         "to_pack": by_status.get(OrderStatus.PAID, 0),
         "low_stock": low_stock_count(branch_ids),
         "slips_to_receive": arriving.count(),

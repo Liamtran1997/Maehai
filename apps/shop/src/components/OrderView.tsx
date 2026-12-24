@@ -59,7 +59,7 @@ export function OrderView({ number, token }: { number: string; token: string }) 
     <section className="sec sec--tight order-grid" style={{ gap: 20 }}>
       <div className="order-main">
       <div className="panel">
-        <div className="rowline"><span className="mh-code">{order.number}</span><StatusPill status={ORDER_PILL[order.status]} label={checking ? t.checkingSlip : t.status[ORDER_PILL[order.status]]} /></div>
+        <div className="rowline"><span className="mh-code">{order.number}</span><StatusPill status={checking ? "review" : ORDER_PILL[order.status]} label={checking ? t.checkingSlip : t.status[ORDER_PILL[order.status]]} /></div>
         <p className="sm ink-muted">{checking ? t.checkingSlip : label("OrderStatus", order.status, lang)} · {t.date(formatDate(order.requested_date, lang))} · {order.shipping_method.name}</p>
       </div>
 

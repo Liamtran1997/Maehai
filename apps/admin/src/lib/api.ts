@@ -1,5 +1,6 @@
 import { asNotice, createApiClient, noticeText, type Schemas } from "@maehai/api-client";
 import { LANG_HEADERS, lang, t } from "../i18n";
+import { sessionEnded } from "./session";
 
 export const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8000";
 
@@ -38,6 +39,9 @@ api.use({
       if (token) request.headers.set("X-CSRFToken", token);
     }
     return request;
+  },
+  onResponse({ request, response }) {
+    if (response.status === 401 && !new URL(request.url).pathname.startsWith("/api/auth/")) sessionEnded();
   },
 });
 
@@ -78,6 +82,7 @@ export async function uploadFile<T>(path: string, field: string, file: File): Pr
   const token = csrfToken();
   const r = await fetch(`${API_URL}${path}`, { method: "POST", body: fd, credentials: "include", headers: { ...LANG_HEADERS, ...(token ? { "X-CSRFToken": token } : {}) } });
   const body = await r.json().catch(() => ({}));
+  if (r.status === 401) sessionEnded();
   if (!r.ok) throw new ApiError(r.status, refusalText(body, r.status));
   return body as T;
 }

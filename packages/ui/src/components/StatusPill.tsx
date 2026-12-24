@@ -1,7 +1,8 @@
-export type PillStatus = "waiting" | "paid" | "packing" | "shipped" | "done" | "cancelled";
+export type PillStatus = "waiting" | "review" | "paid" | "packing" | "shipped" | "done" | "cancelled";
 
 const META: Record<PillStatus, { label: string; glyph: string; cls: string }> = {
   waiting: { label: "รอชำระเงิน", glyph: "○", cls: "wait" },
+  review: { label: "รอตรวจสลิป", glyph: "◎", cls: "paid" },
   paid: { label: "ชำระแล้ว", glyph: "●", cls: "paid" },
   packing: { label: "กำลังจัดเตรียม", glyph: "◐", cls: "pack" },
   shipped: { label: "จัดส่งแล้ว", glyph: "→", cls: "ship" },
@@ -9,8 +10,9 @@ const META: Record<PillStatus, { label: string; glyph: string; cls: string }> = 
   cancelled: { label: "ยกเลิก", glyph: "✕", cls: "cancel" },
 };
 
-/** An order's status in the API -> its pill. "Waiting for quote" and "waiting for payment" both show as waiting. */
-export const ORDER_PILL: Record<string, PillStatus> = {
+/** An order's status in the API -> its pill. "Waiting for quote" and "waiting for payment" both show as waiting.
+ * "review" is a waiting order whose slip has arrived; the payment says so, not the order. */
+export const ORDER_PILL: Record<string, Exclude<PillStatus, "review">> = {
   pending_quote: "waiting", waiting_payment: "waiting", paid: "paid", packing: "packing", shipped: "shipped", done: "done", cancelled: "cancelled",
 };
 
