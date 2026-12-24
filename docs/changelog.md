@@ -4,6 +4,8 @@ Mới nhất ở trên. Mỗi dòng: thay đổi gì, kèm link spec hoặc ghi 
 Các mục trước 23/12/2026 được tóm tắt lại từ git, bắt đầu từ 13/10/2026; cũ hơn thì xem `git log`.
 
 ## 24/12/2026
+- Quản trị, sản phẩm: món mới ẩn và đếm tồn sẵn; trang sửa nhắc còn thiếu ảnh hay hàng trước khi cho lên shop ([spec](specs/product-management.md), mục 8).
+- Shop: gửi link sản phẩm qua LINE, Facebook có ảnh, tên và mô tả; thêm sitemap và dữ liệu cho Google ([spec](specs/product-management.md), mục 7).
 - Shop: bấm TH/EN khi trang chưa tải xong không còn mất phần lọc hoặc đơn đang xem.
 - Nhân viên: đăng nhập hai bước bằng ứng dụng tạo mã, bật ở "บัญชีของฉัน"; không bắt buộc ([spec](specs/staff-permissions.md), mục 10).
 - Vận hành: `/django-admin/` không còn ô đăng nhập riêng, vào bằng trang quản trị.

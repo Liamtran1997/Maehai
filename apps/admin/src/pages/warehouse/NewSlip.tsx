@@ -70,7 +70,7 @@ export function ReceiptTab() {
         <div className="mh-field"><label className="mh-label" htmlFor="rref">{t("เลขใบส่งของ/บิลของแหล่ง")}</label><input className="mh-input" id="rref" value={supplierRef} onChange={(e) => setSupplierRef(e.target.value)} maxLength={60} /></div>
       </div>
       <div className="mh-field"><span className="mh-label">{t("รายการ")}</span>
-        <LineBuilder lines={lines} onChange={setLines} items={itemOptions(stock.data, mats.data)} withCost />
+        <LineBuilder lines={lines} onChange={setLines} items={itemOptions(stock.data, mats.data, true)} withCost />
         <span className="mh-help">{lines.some((l) => l.item && !l.cost.trim()) ? t("บางรายการยังไม่มีราคาทุน บันทึกได้ แต่จะยังคิดต้นทุนไม่ได้") : t("ราคาทุนต่อหน่วยเป็นบาท เห็นเฉพาะเจ้าของร้านและผู้จัดการ")}</span>
       </div>
       <div className="mh-field"><label className="mh-label" htmlFor="rnote">{t("หมายเหตุ")}</label><input className="mh-input" id="rnote" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} /></div>

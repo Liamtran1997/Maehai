@@ -8,7 +8,7 @@ import { ErrorNotice } from "../components/Notice";
 import { api, unwrap, type AdminProduct } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { ProductEditor } from "./products/ProductEditor";
-import { blank, fromProduct, toPayload, type Form } from "./products/form";
+import { blank, fromProduct, gaps, toPayload, type Form } from "./products/form";
 import { t, lang } from "../i18n";
 
 const STATUS = [{ v: "", l: t("ทุกสถานะ") }, { v: "on", l: t("แสดงบนร้าน") }, { v: "off", l: t("ซ่อนอยู่") }, { v: "featured", l: t("แสดงหน้าแรก") }, { v: "noimage", l: t("ยังไม่มีรูป") }, { v: "promo", l: t("มีโปรโมชัน") }];
@@ -100,7 +100,7 @@ export function Products() {
                   </td>
                   <td>{p.category.name}</td>
                   <td className="r">{priceRange(p)}</td>
-                  <td><button className="mh-chip" style={{ minHeight: 32 }} aria-pressed={p.is_active} disabled={toggle.isPending || !canEdit} onClick={() => toggle.mutate(p)}>{p.is_active ? t("แสดง##state") : t("ซ่อน")}</button></td>
+                  <td><button className="mh-chip" style={{ minHeight: 32 }} aria-pressed={p.is_active} disabled={toggle.isPending || !canEdit} onClick={() => { const g = gaps(fromProduct(p)); if (!p.is_active && (g.photo || g.stock)) edit(fromProduct(p)); else toggle.mutate(p); }}>{p.is_active ? t("แสดง##state") : t("ซ่อน")}</button></td>
                   <td><button className="mh-btn mh-btn--secondary mh-btn--sm" aria-label={t("{0}สินค้า {1}", canEdit ? t("แก้ไข") : t("ดู"), p.name)} onClick={() => edit(fromProduct(p))}>{canEdit ? t("แก้ไข") : t("ดู")}</button></td>
                 </tr>
               ))}

@@ -8,6 +8,7 @@ import { ErrorNotice } from "../../components/Notice";
 import { PriceHistory } from "../../components/PriceHistory";
 import { api, unwrap, uploadFile, type AdminCategory, type AdminProduct } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
+import { PublishPanel } from "./PublishPanel";
 import { BADGES, BANDS, blankVariant, formSummary, fromProduct, toPayload, type Form, type VariantForm } from "./form";
 import { confirmLeave, useUnsaved } from "../../lib/unsaved";
 import { t } from "../../i18n";
@@ -96,10 +97,11 @@ export function ProductEditor({ initial, categories, onClose }: { initial: Form;
             </div>
             {form.id && canEdit && (
               <div className="actions">
-                <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => set("is_active", !form.is_active)}>{form.is_active ? t("ซ่อนจากหน้าร้าน") : t("แสดงบนหน้าร้าน")}</button>
+                {form.is_active && <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => set("is_active", false)}>{t("ซ่อนจากหน้าร้าน")}</button>}
               </div>
             )}
           </div>
+          {form.id && canEdit && !form.is_active && <PublishPanel form={form} busy={save.isPending} onPublish={() => save.mutate({ ...form, is_active: true })} />}
           <div className="editor-grid">
           <nav className="sectionnav" aria-label={t("หัวข้อในหน้านี้")}>
             <a href="#p-basic">{t("ข้อมูลหลัก")}</a><a href="#p-photos">{t("รูปภาพ")}</a><a href="#p-sizes">{t("ขนาดและราคา")}</a><a href="#p-shop">{t("การแสดงหน้าร้าน")}</a><a href="#p-detail">{t("รายละเอียด อย. การเก็บ")}</a><a href="#p-english">{t("ภาษาอังกฤษ")}</a>{form.id && <a href="#p-history">{t("ประวัติราคา")}</a>}
@@ -195,7 +197,7 @@ export function ProductEditor({ initial, categories, onClose }: { initial: Form;
             <p className="mh-label" style={{ marginBottom: 8 }}>{t("ขนาดและราคา (ราคาปกติก่อนลด)")}</p>
             <div className="mh-tablewrap">
               <table className="mh-table">
-                <thead><tr><th>{t("ขนาด##table")}</th><th>{t("ขนาด (อังกฤษ)")}</th><th>SKU</th><th className="r">{t("ราคา (บาท)")}</th><th className="r">{t("น้ำหนัก (กรัม)")}</th><th /></tr></thead>
+                <thead><tr><th>{t("ขนาด##table")}</th><th>{t("ขนาด (อังกฤษ)")}</th><th>SKU</th><th className="r">{t("ราคา (บาท)")}</th><th className="r">{t("น้ำหนัก (กรัม)")}</th><th>{t("นับสต็อก##track")}</th><th /></tr></thead>
                 <tbody>
                   {form.variants.map((v, i) => (
                     <tr key={i}>
@@ -204,6 +206,7 @@ export function ProductEditor({ initial, categories, onClose }: { initial: Form;
                       <td><input className="mh-input" aria-label="SKU" style={{ minWidth: 200 }} value={v.sku} disabled={v.existing} title={v.existing ? t("SKU ของขนาดที่มีอยู่แล้วแก้ไม่ได้ เพราะผูกกับคำสั่งซื้อและสต็อก") : undefined} onChange={(e) => setVariant(i, { sku: e.target.value })} /></td>
                       <td><input className="mh-input num" aria-label={t("ราคา")} style={{ minWidth: 90, textAlign: "right" }} inputMode="decimal" disabled={!canPrice || !canEdit} title={canPrice ? undefined : t("ต้องมีสิทธิ์แก้ราคา")} value={v.price} onChange={(e) => setVariant(i, { price: e.target.value })} /></td>
                       <td><input className="mh-input num" aria-label={t("น้ำหนัก")} style={{ minWidth: 90, textAlign: "right" }} inputMode="numeric" value={v.weight} onChange={(e) => setVariant(i, { weight: e.target.value })} /></td>
+                      <td>{v.existing ? <span className="sm ink-muted">{v.track ? t("นับ##stock") : t("ไม่นับ##stock")}</span> : <input type="checkbox" aria-label={t("นับสต็อก##track")} checked={v.track} onChange={(e) => setVariant(i, { track: e.target.checked })} style={{ width: 20, height: 20, accentColor: "var(--leaf)" }} />}</td>
                       <td><button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" disabled={form.variants.length === 1} aria-label={t("ลบขนาด {0}", v.label)} onClick={() => set("variants", form.variants.filter((_, j) => j !== i))}>{t("ลบ")}</button></td>
                     </tr>
                   ))}
@@ -211,6 +214,7 @@ export function ProductEditor({ initial, categories, onClose }: { initial: Form;
               </table>
             </div>
             <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" style={{ marginTop: 8 }} onClick={() => set("variants", [...form.variants, blankVariant()])}>{t("เพิ่มขนาด")}</button>
+            {form.variants.some((v) => !v.existing && !v.track) && <div className="notice notice--warn" style={{ marginTop: 8 }}><p>{t("ขนาดที่ไม่นับสต็อกจะขายได้ไม่จำกัด ใช้กับของที่ทำตามสั่งเท่านั้น")}</p></div>}
             <p className="xs ink-muted" style={{ marginTop: 8 }}>{t("น้ำหนักจะแสดงให้ลูกค้าเห็นในหน้าสินค้า ใส่ราคาปกติเสมอ ส่วนลดตั้งที่หน้า “โปรโมชัน” ขนาดที่ลบออกจะหยุดขาย แต่ไม่หายจากคำสั่งซื้อเก่า สต็อกจัดการที่หน้า “สต็อก”")}</p>
           </div>
 

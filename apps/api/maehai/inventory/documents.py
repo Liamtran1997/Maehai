@@ -82,7 +82,8 @@ def _received(value, *, sent: Decimal, integer: bool) -> Decimal:
 
 def _resolve_lines(lines, *, allow_hidden: bool = False) -> list[dict]:
     """Turn request lines into (variant or material, quantity). One item per line; no duplicates.
-    allow_hidden: a product taken off sale can still be sent back, just not stocked or sent out again."""
+    allow_hidden: a product that is not in the shop can be received (it is new) or sent back (it was taken off sale), but not
+    sent out to a branch."""
     if not lines:
         raise ApiError(422, msg.NO_LINES)
     if len(lines) > MAX_LINES:
@@ -196,7 +197,7 @@ def create_receipt(*, source: Source, supplier_ref: str, note: str, lines, actor
     if not source.is_active:
         raise ApiError(422, msg.SOURCE_HIDDEN)
     central = central_branch()
-    items = _resolve_lines(lines)
+    items = _resolve_lines(lines, allow_hidden=True)
     doc = _new_doc(kind=Document.Kind.RECEIPT, status=Document.Status.POSTED, to_branch=central, source=source,
                    supplier_ref=supplier_ref.strip()[:60], note=note[:500], created_by=actor)
     for it in items:

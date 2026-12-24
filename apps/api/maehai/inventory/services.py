@@ -280,6 +280,11 @@ def still_somewhere() -> Q:
             | Q(Exists(DocumentLine.objects.filter(variant=OuterRef("pk"), document__status__in=IN_TRANSIT))))
 
 
+def not_stocked_yet() -> Q:
+    """New products: hidden until their first goods are in. They have to be findable to receive those goods."""
+    return Q(is_active=True, track_stock=True) & ~Q(Exists(StockMovement.objects.filter(variant=OuterRef("pk"))))
+
+
 def where_left(variant) -> list[dict]:
     """[{"branch": "Srinarong", "quantity": 5}, {"branch": None, "quantity": 2}]: None is goods on a truck. Empty when every last unit is gone."""
     places = [{"branch": lv.branch.name, "quantity": lv.on_hand}

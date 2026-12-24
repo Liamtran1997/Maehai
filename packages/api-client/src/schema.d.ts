@@ -2862,6 +2862,11 @@ export interface components {
              * @default true
              */
             is_active: boolean;
+            /**
+             * Track Stock
+             * @default true
+             */
+            track_stock: boolean;
         };
         /** PriceChangeOut */
         PriceChangeOut: {

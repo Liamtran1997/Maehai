@@ -4,6 +4,7 @@ import { Gallery } from "../../../../components/Gallery";
 import { AddToCart } from "../../../../components/AddToCart";
 import { notFound } from "next/navigation";
 import { ShopHeader } from "../../../../components/ShopHeader";
+import { ProductData } from "../../../../components/ProductData";
 import { ProductGrid } from "../../../../components/ProductGrid";
 import { TrackOnMount } from "../../../../components/Analytics";
 import { getCategories, getProduct, getProducts, toBands } from "../../../../lib/api";
@@ -18,7 +19,7 @@ export const dynamic = "force-dynamic";
 export async function generateMetadata({ params }: { params: Promise<{ lang: Lang; slug: string }> }) {
   const { lang, slug } = await params;
   const p = await getProduct(lang, slug);
-  return p ? pageMeta(lang, `/products/${p.slug}`, p.name) : { title: pages(lang).product.notFound };
+  return p ? pageMeta(lang, `/products/${p.slug}`, p.name, { description: p.description || p.subtitle, images: p.images.map((i) => i.url) }) : { title: pages(lang).product.notFound };
 }
 
 export default async function ProductPage({ params }: { params: Promise<{ lang: Lang; slug: string }> }) {
@@ -42,6 +43,7 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
   return (
     <>
       <ShopHeader lang={lang} categories={categories} />
+      <ProductData lang={lang} product={p} />
       <TrackOnMount kind="product_view" data={{ slug: p.slug }} />
       <div className="pdp">
         <nav className="crumbs" aria-label={t.crumbs}>

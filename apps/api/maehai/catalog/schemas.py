@@ -63,6 +63,7 @@ class VariantIn(Schema):
     price_satang: int = Field(gt=0)
     weight_grams: int | None = Field(default=None, gt=0)
     is_active: bool = True
+    track_stock: bool = True       # only for a new size. False = made to order, sold without counting
 
 
 class ProductIn(Schema):

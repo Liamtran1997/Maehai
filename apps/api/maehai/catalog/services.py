@@ -52,7 +52,7 @@ def save_product(data: ProductIn, product: Product | None = None, actor: str = "
                 setattr(row, k, val)
             row.save()
         else:
-            new = ProductVariant.objects.create(product=product, sku=v.sku, **values)
+            new = ProductVariant.objects.create(product=product, sku=v.sku, track_stock=v.track_stock, **values)
             PriceChange.objects.create(variant=new, old_price_satang=None, new_price_satang=v.price_satang, actor=actor)
     incoming = {v.sku for v in data.variants}
     product.variants.exclude(sku__in=incoming).update(is_active=False)

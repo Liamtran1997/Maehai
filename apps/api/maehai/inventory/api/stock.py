@@ -61,7 +61,7 @@ def set_line_group(request, code: str, data: LineGroupIn):
 
 @router.get("/stock", response=list[StockRowOut], auth=requires(Perm.INVENTORY_VIEW))
 def stock(request, q: str | None = None, tracked_only: bool = False):
-    qs = ProductVariant.objects.filter(Q(is_active=True, product__is_active=True) | services.still_somewhere()) \
+    qs = ProductVariant.objects.filter(Q(is_active=True, product__is_active=True) | services.still_somewhere() | services.not_stocked_yet()) \
         .select_related("product").prefetch_related("stock_levels__branch")
     if q:
         qs = qs.filter(product__name__icontains=q)

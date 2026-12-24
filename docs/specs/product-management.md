@@ -103,7 +103,23 @@ Xếp theo mức ưu tiên đề xuất:
 2. **Mã giảm giá (coupon)** áp trên cả đơn, ví dụ "ลด 50 บาท เมื่อซื้อครบ 500". Cần thêm ô nhập mã ở checkout và quy tắc kết hợp với khuyến mãi theo sản phẩm.
 3. ~~Lịch sử đổi giá~~ (đã làm: mọi lần đổi giá ghi lại giá cũ, giá mới, người đổi, thời điểm)
 4. **Giới hạn số lượng mua** mỗi đơn cho hàng khuyến mãi.
-5. **SEO**: tiêu đề và mô tả riêng cho từng trang sản phẩm, ảnh chia sẻ mạng xã hội.
+5. ~~SEO~~ (đã làm, mục 7).
 6. ~~Nội dung tiếng Anh cho shop~~: đã làm, xem [english.md](english.md).
 7. ~~Báo cáo hiệu quả khuyến mãi~~ (đã làm: báo cáo “รายงานโปรโมชัน”)
 8. **Phân quyền nhân viên**: hiện mọi nhân viên đều sửa được giá và khuyến mãi. Nên tách quyền "chủ tiệm" và "nhân viên bán hàng".
+
+## 7. Tìm kiếm và chia sẻ link (24/12/2026)
+
+- Trang sản phẩm có mô tả riêng, ảnh và tên khi gửi link qua LINE hay Facebook, và dữ liệu giá, còn hàng theo schema.org cho Google.
+- `/sitemap.xml` liệt kê mọi trang và sản phẩm đang bán, cả hai thứ tiếng. `/robots.txt` chặn giỏ hàng, thanh toán, đơn hàng và trang quản trị.
+- Cần `PUBLIC_ORIGIN` lúc build. Thiếu nó, shop tự chặn mọi máy tìm kiếm, để máy thử không lên Google.
+- Trình tự sau khi mở web: thêm site vào Google Search Console và gửi địa chỉ sitemap.
+
+## 8. Thêm sản phẩm mới (24/12/2026)
+
+Trước đây bấm lưu là món lên shop ngay và bán không giới hạn, dù chưa có ảnh hay hàng (P1 của [báo cáo review](../notes/2026-12-23-review-luong-hang-ban-ton.md)).
+
+- Món mới **ẩn** cho tới khi bấm "บันทึกและแสดงบนร้าน". Khung phía trên nhắc còn thiếu ảnh hay hàng; vẫn cho hiện nếu muốn.
+- Cỡ mới **đếm tồn sẵn**. Món làm theo đơn thì bỏ chọn khi thêm cỡ, có cảnh báo là bán không giới hạn. Sau khi lưu, chỉ đổi được ở trang kho.
+- Món đang ẩn **nhận hàng vào kho tổng được**, nhưng chưa gửi xuống chi nhánh.
+- Bật từ danh sách một món chưa đủ thì mở trang sửa thay vì hiện ngay.
