@@ -1,7 +1,7 @@
 """The figures of the overview page, for the chosen days and for the days they are compared with.
 
 Counted on a cash basis: a sale belongs to the moment its payment was CONFIRMED. Cancelled, unpaid and sandbox orders are
-never sales. Every table is built from the same payments (`_sales`), so each adds up to the revenue.
+never sales. Every table is built from the same payments (`all_sales`), so each adds up to the revenue.
 What each figure means: docs/specs/dashboard.md, part 6.
 """
 from collections.abc import Callable
@@ -37,7 +37,7 @@ def _received(branches: Branches):
     return _at(Payment.objects.filter(is_test=False, status=PaymentStatus.CONFIRMED), branches, "order__fulfillment_branch_id")
 
 
-def _sales(branches: Branches):
+def all_sales(branches: Branches):
     """What counts as sales. An order cancelled after payment leaves the day it was paid on, even if that day is over."""
     return _received(branches).exclude(order__status=OrderStatus.CANCELLED)
 
@@ -50,13 +50,13 @@ def _customers(sales, w: Window) -> tuple[int, int]:
     """(new, returning). New = the first paid order anywhere in the shop falls in these days, also when one branch is shown.
     Orders whose customer was forgotten (orders/privacy.py) belong to nobody."""
     phones = sales.values("order__phone")
-    first = _sales(None).filter(order__phone__in=phones).exclude(order__phone="").values("order__phone").annotate(first=Min("confirmed_at"))
+    first = all_sales(None).filter(order__phone__in=phones).exclude(order__phone="").values("order__phone").annotate(first=Min("confirmed_at"))
     total, new = first.count(), first.filter(first__gte=w.start).count()
     return new, total - new
 
 
 def _figures(w: Window, branches: Branches) -> dict:
-    sales = _in(_sales(branches), w)
+    sales = _in(all_sales(branches), w)
     money = sales.aggregate(
         orders=Count("id"), revenue=Sum("amount_satang"), shipping=Sum("order__shipping_fee_satang"), coupon=Sum("order__coupon_discount_satang"),
         free=Count("id", filter=Q(order__shipping_waived=True)))
@@ -87,7 +87,7 @@ def _figures(w: Window, branches: Branches) -> dict:
 # ---------------------------------------------------------------- the chart
 def _points(w: Window, unit: ChartUnit, branches: Branches) -> list[dict]:
     """Every hour, day or week of the window in order, those without sales too."""
-    sales = _in(_sales(branches), w)
+    sales = _in(all_sales(branches), w)
     if unit == ChartUnit.HOUR:
         found = {r["h"]: r["s"] for r in sales.annotate(h=ExtractHour("confirmed_at")).values("h").annotate(s=Sum("amount_satang"))}
         hours = (w.until - w.start) // timedelta(hours=1) + 1 if w.until else 24
@@ -117,7 +117,7 @@ def _paired(count: Callable[[Window], dict], w: Window, before: Window | None, e
 def _split(field: str, branches: Branches, **extra) -> Callable[[Window], dict]:
     """Sales per value of `field`."""
     def count(w: Window) -> dict:
-        rows = _in(_sales(branches), w).values(key=F(field)).annotate(revenue_satang=Coalesce(Sum("amount_satang"), 0), orders=Count("id"), **extra)
+        rows = _in(all_sales(branches), w).values(key=F(field)).annotate(revenue_satang=Coalesce(Sum("amount_satang"), 0), orders=Count("id"), **extra)
         return {r.pop("key"): r for r in rows}
     return count
 
@@ -145,7 +145,7 @@ def _by_branch(w: Window, before: Window | None, branches: Branches) -> list[dic
 
 def _products(w: Window, before: Window | None, branches: Branches) -> dict:
     def count(window: Window) -> dict:
-        rows = OrderItem.objects.filter(order__in=_in(_sales(branches), window).values("order_id")).values(key=F("variant__product_id")) \
+        rows = OrderItem.objects.filter(order__in=_in(all_sales(branches), window).values("order_id")).values(key=F("variant__product_id")) \
             .annotate(goods_satang=Sum(F("unit_price_satang") * F("quantity"))).annotate(quantity=Sum("quantity"))
         return {r.pop("key"): r for r in rows}
 
@@ -168,7 +168,7 @@ def _refunds_due(branches: Branches) -> dict:
 
 
 def first_sale() -> datetime | None:
-    return _sales(None).aggregate(first=Min("confirmed_at"))["first"]
+    return all_sales(None).aggregate(first=Min("confirmed_at"))["first"]
 
 
 def overview(w: Window, before: Window | None, branches: Branches) -> dict:

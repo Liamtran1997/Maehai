@@ -143,6 +143,17 @@ class BranchIn(Schema):
     branch: str
 
 
+class ReceiptOut(Schema):
+    """What a receipt says besides the order itself. Not a tax invoice."""
+
+    seller_name: str
+    seller_address: str
+    seller_tax_id: str
+    paid_at: datetime
+    paid_satang: int
+    method: str
+
+
 class OrderOut(Schema):
     number: str
     token: str
@@ -177,6 +188,8 @@ class OrderOut(Schema):
     channel: str = "online"
     created_by: str = ""                 # staff only
     customer_url: str | None = None      # staff only: the page to send to the customer
+    receipt: ReceiptOut | None = None     # once paid, while the order stands and the shop's details are filled in
+    receipt_url: str | None = None        # staff only
     needs_terms: bool = False
     held_until: datetime | None = None   # unpaid orders: cancelled after this moment
     refund: RefundOut | None = None       # the latest

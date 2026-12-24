@@ -408,3 +408,17 @@
 .which-qr input { width: 20px; height: 20px; accent-color: var(--leaf); flex: none; }
 .late-slip[open] { display: flex; flex-direction: column; gap: 14px; }
 .late-slip summary { cursor: pointer; }
+
+/* ---------- Receipt: one sheet, printed without the shop around it ---------- */
+.receipt__head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 24px; }
+.receipt__head h1 { font: 500 22px/1.4 var(--font-display); }
+.receipt__items { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 1.6; }
+.receipt__items th { text-align: left; font-weight: 600; }
+.receipt__items th, .receipt__items td { padding: 6px 0 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.receipt__items :is(th, td):first-child { padding-left: 0; }
+.receipt__items .r { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media print {
+  .no-print, .footer, .tabbar, .test-banner, .consent { display: none !important; }
+  body { background: #fff; }
+  .receipt { border: 0; box-shadow: none; padding: 0; }
+}

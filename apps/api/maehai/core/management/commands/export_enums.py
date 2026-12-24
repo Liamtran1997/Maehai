@@ -10,6 +10,8 @@ from maehai.core.enums import (
     Audit,
     CampaignStatus,
     ChartUnit,
+    CustomerSort,
+    LedgerKind,
     Perm,
     ReportCompare,
     ReportPeriod,
@@ -42,7 +44,7 @@ from maehai.shipping.models import ShippingMethod
 
 ENUMS = {
     "DiscountKind": Coupon.Kind, "PromotionScope": Promotion.Scope, "RunState": RunState, "CampaignStatus": CampaignStatus, "CampaignTheme": Campaign.Theme,
-    "Role": Role, "Perm": Perm, "AuditAction": Audit, "ReportPeriod": ReportPeriod, "ReportCompare": ReportCompare, "ChartUnit": ChartUnit,
+    "Role": Role, "Perm": Perm, "AuditAction": Audit, "ReportPeriod": ReportPeriod, "ReportCompare": ReportCompare, "ChartUnit": ChartUnit, "CustomerSort": CustomerSort, "LedgerKind": LedgerKind,
     "OrderStatus": OrderStatus, "OrderChannel": OrderChannel, "OrderEventKind": OrderEventKind,
     "PaymentStatus": PaymentStatus, "PaymentMethod": PaymentMethod, "GatewayFailure": GatewayFailure, "RefundMethod": Refund.Method, "RefundReason": RefundReason, "AccountStatus": ReceivingAccount.Status, "PromptPayIdType": PromptPayIdType, "ShippingKind": ShippingMethod.Kind,
     "BranchKind": Branch.Kind, "DocKind": Document.Kind, "DocStatus": Document.Status, "SourceKind": Source.Kind,

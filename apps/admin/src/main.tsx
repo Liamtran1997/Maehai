@@ -26,6 +26,7 @@ import { OrderDetail } from "./pages/OrderDetail";
 import { NewOrder } from "./pages/NewOrder";
 import { Orders } from "./pages/Orders";
 import { ClosedDays } from "./pages/ClosedDays";
+import { CustomerPage, Customers } from "./pages/Customers";
 import { FailedMessages } from "./pages/FailedMessages";
 import { PaymentAccounts } from "./pages/PaymentAccounts";
 import { Products } from "./pages/Products";
@@ -63,6 +64,8 @@ const router = createBrowserRouter(createRoutesFromElements(
       <Route path="orders" element={<RequirePermission perm={Perm.ORDERS_VIEW}><Orders /></RequirePermission>} />
       <Route path="orders/new" element={<RequirePermission perm={Perm.ORDERS_CREATE}><NewOrder /></RequirePermission>} />
       <Route path="orders/:number" element={<RequirePermission perm={Perm.ORDERS_VIEW}><OrderDetail /></RequirePermission>} />
+      <Route path="customers" element={<RequirePermission perm={Perm.CUSTOMERS_VIEW}><Customers /></RequirePermission>} />
+      <Route path="customers/:number" element={<RequirePermission perm={Perm.CUSTOMERS_VIEW}><CustomerPage /></RequirePermission>} />
       <Route path="products" element={<RequirePermission perm={Perm.CATALOG_VIEW}><Products /></RequirePermission>} />
       <Route path="inventory" element={<Navigate to="/warehouse?tab=stock" replace />} />
       <Route path="warehouse" element={<RequirePermission perm={Perm.INVENTORY_VIEW}><Warehouse /></RequirePermission>} />

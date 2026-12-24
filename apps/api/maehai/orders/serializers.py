@@ -3,7 +3,7 @@ from django.conf import settings
 from django.utils import timezone
 
 from maehai.core.i18n import is_english, localized
-from maehai.notifications.texts import line_link_url, order_url
+from maehai.notifications.texts import line_link_url, order_url, receipt_url
 from maehai.payments.models import PaymentStatus, RefundReason
 from maehai.payments.services import awaiting_refund, main_payment, methods_for, used_by
 
@@ -75,6 +75,14 @@ def _why(p, o: Order) -> str:
     return RefundReason.CANCELLED if o.status == OrderStatus.CANCELLED else RefundReason.OVERPAID
 
 
+def _receipt(o: Order, payments) -> dict | None:
+    paid = next((p for p in payments if p.status == PaymentStatus.CONFIRMED and not p.is_test), None)
+    if paid is None or o.status == OrderStatus.CANCELLED or not (settings.SHOP_LEGAL_NAME and settings.SHOP_ADDRESS and settings.SHOP_TAX_ID):
+        return None
+    return {"seller_name": settings.SHOP_LEGAL_NAME, "seller_address": settings.SHOP_ADDRESS, "seller_tax_id": settings.SHOP_TAX_ID,
+            "paid_at": paid.confirmed_at, "paid_satang": paid.amount_satang, "method": paid.method}
+
+
 def order_out(request, o: Order, *, staff: bool = False, can_see_slips: bool = True) -> dict:
     payments = list(o.payments.all())
     for p in payments:
@@ -85,6 +93,7 @@ def order_out(request, o: Order, *, staff: bool = False, can_see_slips: bool = T
     can_see_slips = staff and can_see_slips
     refunds = sorted((r for p in payments for r in p.refunds.all()), key=lambda r: r.pk, reverse=True)
     refund_outs = [_refund_out(r, staff=staff, can_see_slips=can_see_slips) for r in refunds]
+    receipt = _receipt(o, payments)
     due = list(awaiting_refund().filter(order=o).order_by("id")) if payments else []
     return {
         "number": o.number, "token": o.public_token, "status": o.status,
@@ -109,6 +118,7 @@ def order_out(request, o: Order, *, staff: bool = False, can_see_slips: bool = T
         "line_link_url": None if o.line_user_id or not settings.LINE_OA_ID else line_link_url(o),
         "channel": o.channel, "needs_terms": o.needs_terms, "held_until": held_until(o),
         "created_by": o.created_by if staff else "", "customer_url": order_url(o) if staff else None,
+        "receipt": receipt, "receipt_url": receipt_url(o) if staff and receipt else None,
         "refund": refund_outs[0] if refund_outs else None, "refunds": refund_outs,
         "refund_due_satang": sum(p.due_satang for p in due) or None,
         "refunds_due": [{"payment_id": p.id, "amount_satang": p.due_satang, "reason": _why(p, o)} for p in due] if staff else [],

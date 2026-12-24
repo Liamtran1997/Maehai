@@ -1,4 +1,4 @@
-import { ChartUnit, type LabelledEnum, type Schemas } from "@maehai/api-client";
+import { ChartUnit, Perm, type LabelledEnum, type Schemas } from "@maehai/api-client";
 import { StatTile, formatTHB } from "@maehai/ui";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
@@ -8,10 +8,12 @@ import { RevenueChart } from "../../components/RevenueChart";
 import { TodoList } from "../../components/TodoList";
 import { label, showDate, t } from "../../i18n";
 import { api, unwrap } from "../../lib/api";
+import { useAuth } from "../../lib/auth";
 import { change, count } from "../../lib/compare";
 import { KEY } from "../../lib/queries";
 import { CompareTable, type CompareRow } from "./CompareTable";
 import { showWindow, useChoice } from "./period";
+import { LedgerButton } from "./LedgerButton";
 import { PeriodBar } from "./PeriodBar";
 
 type Overview = Schemas["OverviewOut"];
@@ -134,6 +136,7 @@ function Operations({ d }: { d: Overview }) {
 
 /** Sales of the branches this person may see, next to those of other days. */
 export function Sales() {
+  const { can } = useAuth();
   const state = useChoice();
   const { choice, update } = state;
   const q = useQuery({
@@ -163,6 +166,7 @@ export function Sales() {
       {d && (
         <div className={`dash-body${q.isPlaceholderData ? " dash-body--old" : ""}`} aria-busy={q.isPlaceholderData}>
           <Explain d={d} />
+          {can(Perm.REPORTS_VIEW) && !choice.branch && <LedgerButton first={d.period.first} last={d.period.last} />}
           <Tiles d={d} />
           <div className="cols cols--2-1 cols--dash">
             <section className="apanel"><h2>{CHART_TITLE[d.chart.unit]}</h2><RevenueChart chart={d.chart} /></section>

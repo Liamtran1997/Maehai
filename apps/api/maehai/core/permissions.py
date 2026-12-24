@@ -35,6 +35,7 @@ PERMISSIONS: dict[str, str] = {
     Perm.INVENTORY_RECEIVE_RETURN: "Receive returns at the central warehouse and decide to restock or discard",
     Perm.INVENTORY_APPROVE: "Confirm receipt for a branch and see all warehouse reports",
     Perm.STAFF_MANAGE: "Manage staff, set permissions and see the activity log",
+    Perm.CUSTOMERS_VIEW: "See who the customers are, what they bought and how much they spent",
     Perm.CLOSED_DAYS: "Choose the days on which the shop is closed",
     Perm.SYSTEM_HEALTH: "See when something in the background stops, and LINE messages that were not sent",
     Perm.CAMPAIGNS_EDIT: "Create and edit draft campaigns, upload pictures and animations, preview",

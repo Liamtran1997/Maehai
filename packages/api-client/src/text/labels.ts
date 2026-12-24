@@ -1,4 +1,4 @@
-import type { AccountStatus, GatewayFailure, PaymentMethod, CampaignStatus, DocKind, DocStatus, MaterialKind, MaterialReason, OrderChannel, OrderStatus, PaymentStatus, Perm, PromptPayIdType, RefundMethod, RefundReason, ReportCompare, ReportPeriod, Role, SourceKind, StockNote, StockReason, WasteKind } from "../enums";
+import type { AccountStatus, CustomerSort, LedgerKind, GatewayFailure, PaymentMethod, CampaignStatus, DocKind, DocStatus, MaterialKind, MaterialReason, OrderChannel, OrderStatus, PaymentStatus, Perm, PromptPayIdType, RefundMethod, RefundReason, ReportCompare, ReportPeriod, Role, SourceKind, StockNote, StockReason, WasteKind } from "../enums";
 import type { Text } from ".";
 
 /** What people read for each value of the API's enums. A new value does not compile here until it has a name. */
@@ -35,6 +35,7 @@ export const LABELS = {
     "inventory.approve": { th: "ยืนยันรับแทนสาขา และดูรายงานคลังทั้งหมด", en: "Confirm receipt for a branch and see all warehouse reports" },
     "staff.manage": { th: "จัดการพนักงาน กำหนดสิทธิ์ และดูประวัติการใช้งาน", en: "Manage staff, set permissions and see the activity log" },
     "shop.closed_days": { th: "กำหนดวันหยุดร้าน", en: "Choose the days on which the shop is closed" },
+    "customers.view": { th: "ดูรายชื่อลูกค้า ประวัติการซื้อ และยอดซื้อ", en: "See who the customers are, what they bought and how much they spent" },
     "system.health": { th: "เห็นเมื่อระบบเบื้องหลังหยุดทำงาน และข้อความ LINE ที่ส่งไม่สำเร็จ", en: "See when something in the background stops, and LINE messages that were not sent" },
     "campaigns.edit": { th: "สร้างและแก้ไขแคมเปญที่ยังเป็นร่าง อัปโหลดรูปและภาพเคลื่อนไหว ดูตัวอย่าง", en: "Create and edit draft campaigns, upload pictures and animations, preview" },
     "campaigns.publish": { th: "เผยแพร่แคมเปญ แก้แคมเปญที่กำลังแสดง และจบแคมเปญก่อนกำหนด", en: "Publish campaigns, edit live ones and end them early" },
@@ -55,6 +56,15 @@ export const LABELS = {
     custom: { th: "กำหนดเอง", en: "Choose dates" },
     none: { th: "ไม่เทียบ", en: "No comparison" },
   } satisfies Record<ReportCompare, Text>,
+  CustomerSort: {
+    recent: { th: "ซื้อล่าสุดก่อน", en: "Latest purchase first" },
+    spent: { th: "ยอดซื้อมากก่อน", en: "Most spent first" },
+    orders: { th: "ซื้อบ่อยก่อน", en: "Most orders first" },
+  } satisfies Record<CustomerSort, Text>,
+  LedgerKind: {
+    received: { th: "รับเงิน", en: "Received" },
+    refunded: { th: "คืนเงิน", en: "Refunded" },
+  } satisfies Record<LedgerKind, Text>,
   OrderStatus: {
     pending_quote: { th: "รอร้านแจ้งค่าจัดส่ง", en: "Waiting for the shop to confirm the delivery fee" },
     waiting_payment: { th: "รอชำระเงิน", en: "Waiting for payment" },

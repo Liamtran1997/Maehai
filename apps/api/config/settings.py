@@ -88,6 +88,10 @@ CURRENCY = "THB"
 VAT_ENABLED = os.environ.get("VAT_ENABLED", "0") == "1"
 VAT_RATE_PERCENT = int(os.environ.get("VAT_RATE", "7"))
 # Only the first account, made by the payments migration. After that the owner changes it in the back office.
+# Who sells, as printed on receipts. A receipt needs a name, an address and a tax ID: without all three none is offered.
+SHOP_LEGAL_NAME = os.environ.get("SHOP_LEGAL_NAME", "").strip()
+SHOP_ADDRESS = os.environ.get("SHOP_ADDRESS", "").strip()
+SHOP_TAX_ID = os.environ.get("SHOP_TAX_ID", "").strip()
 PROMPTPAY_ID = os.environ.get("PROMPTPAY_ID", "")
 ACCOUNT_WATCH_DAYS = int(os.environ.get("ACCOUNT_WATCH_DAYS", "7"))   # how long slips for a replaced account are expected
 

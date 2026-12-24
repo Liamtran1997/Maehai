@@ -936,6 +936,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/customers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Customers */
+        get: operations["maehai_customers_api_list_customers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/customers/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Customer */
+        get: operations["maehai_customers_api_customer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/closed-days": {
         parameters: {
             query?: never;
@@ -2302,6 +2336,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/reports/ledger": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ledger
+         * @description Every amount that came in or went back, for the bookkeeper. No names or phone numbers: they are not needed for this.
+         */
+        get: operations["maehai_reports_api_ledger"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/reports/campaigns": {
         parameters: {
             query?: never;
@@ -3444,6 +3498,115 @@ export interface components {
             /** Cutoff Hour */
             cutoff_hour: number;
         };
+        /**
+         * CustomerSort
+         * @enum {string}
+         */
+        CustomerSort: "recent" | "spent" | "orders";
+        /** CustomersQuery */
+        CustomersQuery: {
+            /**
+             * Q
+             * @default
+             */
+            q: string;
+            /** @default recent */
+            sort: "recent" | "spent" | "orders";
+            /**
+             * Limit
+             * @default 25
+             */
+            limit: number;
+            /**
+             * Offset
+             * @default 0
+             */
+            offset: number;
+        };
+        /** CustomerOut */
+        CustomerOut: {
+            /** Order */
+            order: string;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string;
+            /** Line Linked */
+            line_linked: boolean;
+            /** Orders */
+            orders: number;
+            /** Spent Satang */
+            spent_satang: number;
+            /**
+             * First At
+             * Format: date-time
+             */
+            first_at: string;
+            /**
+             * Last At
+             * Format: date-time
+             */
+            last_at: string;
+        };
+        /** CustomersOut */
+        CustomersOut: {
+            /** Count */
+            count: number;
+            /** Items */
+            items: components["schemas"]["CustomerOut"][];
+        };
+        /** CustomerDetailOut */
+        CustomerDetailOut: {
+            /** Order */
+            order: string;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string;
+            /** Line Linked */
+            line_linked: boolean;
+            /** Orders */
+            orders: number;
+            /** Spent Satang */
+            spent_satang: number;
+            /**
+             * First At
+             * Format: date-time
+             */
+            first_at: string;
+            /**
+             * Last At
+             * Format: date-time
+             */
+            last_at: string;
+            /** Favourites */
+            favourites: components["schemas"]["FavouriteOut"][];
+            /** Recent Orders */
+            recent_orders: components["schemas"]["CustomerOrderOut"][];
+        };
+        /** CustomerOrderOut */
+        CustomerOrderOut: {
+            /** Number */
+            number: string;
+            /** Status */
+            status: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Total Satang */
+            total_satang: number | null;
+        };
+        /** FavouriteOut */
+        FavouriteOut: {
+            /** Name */
+            name: string;
+            /** Size */
+            size: string;
+            /** Quantity */
+            quantity: number;
+        };
         /** ClosedDayOut */
         ClosedDayOut: {
             /**
@@ -3659,6 +3822,9 @@ export interface components {
             created_by: string;
             /** Customer Url */
             customer_url?: string | null;
+            receipt?: components["schemas"]["ReceiptOut"] | null;
+            /** Receipt Url */
+            receipt_url?: string | null;
             /**
              * Needs Terms
              * @default false
@@ -3765,6 +3931,27 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+        };
+        /**
+         * ReceiptOut
+         * @description What a receipt says besides the order itself. Not a tax invoice.
+         */
+        ReceiptOut: {
+            /** Seller Name */
+            seller_name: string;
+            /** Seller Address */
+            seller_address: string;
+            /** Seller Tax Id */
+            seller_tax_id: string;
+            /**
+             * Paid At
+             * Format: date-time
+             */
+            paid_at: string;
+            /** Paid Satang */
+            paid_satang: number;
+            /** Method */
+            method: string;
         };
         /** RefundDueOut */
         RefundDueOut: {
@@ -5201,6 +5388,56 @@ export interface components {
              */
             problems: components["schemas"]["Notice"][];
             account_change?: components["schemas"]["AccountChange"] | null;
+        };
+        /** LedgerQuery */
+        LedgerQuery: {
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+        };
+        /**
+         * LedgerKind
+         * @description A line of the file for the bookkeeper.
+         * @enum {string}
+         */
+        LedgerKind: "received" | "refunded";
+        /** LedgerRow */
+        LedgerRow: {
+            kind: components["schemas"]["LedgerKind"];
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Order */
+            order: string;
+            /** Order Status */
+            order_status: string;
+            /** Method */
+            method: string;
+            /** Channel */
+            channel: string;
+            /** Branch */
+            branch: string;
+            /** Amount Satang */
+            amount_satang: number;
+            /** Goods Satang */
+            goods_satang: number;
+            /** Shipping Satang */
+            shipping_satang: number;
+            /** Vat Satang */
+            vat_satang: number;
+            /** Fee Satang */
+            fee_satang: number;
+            /** Reference */
+            reference: string;
         };
         /** CampaignsQuery */
         CampaignsQuery: {
@@ -6751,6 +6988,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ScheduleOut"];
+                };
+            };
+        };
+    };
+    maehai_customers_api_list_customers: {
+        parameters: {
+            query?: {
+                q?: string;
+                sort?: "recent" | "spent" | "orders";
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomersOut"];
+                };
+            };
+        };
+    };
+    maehai_customers_api_customer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerDetailOut"];
                 };
             };
         };
@@ -8641,6 +8925,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Todo"];
+                };
+            };
+        };
+    };
+    maehai_reports_api_ledger: {
+        parameters: {
+            query: {
+                date_from: string;
+                date_to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LedgerRow"][];
                 };
             };
         };

@@ -72,6 +72,7 @@ export const Perm = {
   INVENTORY_RECEIVE_RETURN: "inventory.receive_return",
   INVENTORY_APPROVE: "inventory.approve",
   STAFF_MANAGE: "staff.manage",
+  CUSTOMERS_VIEW: "customers.view",
   CLOSED_DAYS: "shop.closed_days",
   SYSTEM_HEALTH: "system.health",
   CAMPAIGNS_EDIT: "campaigns.edit",
@@ -159,6 +160,19 @@ export const ChartUnit = {
   WEEK: "week",
 } as const;
 export type ChartUnit = (typeof ChartUnit)[keyof typeof ChartUnit];
+
+export const CustomerSort = {
+  RECENT: "recent",
+  SPENT: "spent",
+  ORDERS: "orders",
+} as const;
+export type CustomerSort = (typeof CustomerSort)[keyof typeof CustomerSort];
+
+export const LedgerKind = {
+  RECEIVED: "received",
+  REFUNDED: "refunded",
+} as const;
+export type LedgerKind = (typeof LedgerKind)[keyof typeof LedgerKind];
 
 export const OrderStatus = {
   PENDING_QUOTE: "pending_quote",

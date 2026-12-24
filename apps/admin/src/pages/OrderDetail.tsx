@@ -166,7 +166,7 @@ export function OrderDetail() {
             <dl className="kv">
               {o.channel !== OrderChannel.ONLINE && <><dt>{t("ช่องทาง")}</dt><dd>{label("OrderChannel", o.channel)} · {o.created_by}</dd></>}
               <dt>{t("ชื่อ")}</dt><dd>{o.forgotten ? t("ลบข้อมูลลูกค้าตามกำหนดแล้ว") : o.customer_name}</dd>
-              <dt>{t("โทร")}</dt><dd className="num">{o.phone}</dd>
+              <dt>{t("โทร")}</dt><dd className="num">{o.phone}{can(Perm.CUSTOMERS_VIEW) && !o.forgotten && o.payment?.status === PaymentStatus.CONFIRMED && o.status !== OrderStatus.CANCELLED && <> · <Link to={`/customers/${o.number}`}>{t("ดูประวัติลูกค้า")}</Link></>}</dd>
               <dt>LINE</dt><dd>{o.line_linked ? t("เชื่อมต่อแล้ว ได้รับแจ้งเตือนอัตโนมัติ") : t("ยังไม่เชื่อมต่อ ต้องแจ้งทางโทรศัพท์")}</dd>
               <dt>{t("วิธีรับ")}</dt><dd>{o.shipping_method.name}</dd>
               <dt>{t("จัดจากสาขา")}</dt><dd>{canMoveBranch ? (
@@ -176,6 +176,7 @@ export function OrderDetail() {
                 </select>) : (o.fulfillment_branch?.name ?? "—")}</dd>
               <dt>{t("นัดรับ")}</dt><dd><OrderDate key={o.number} order={o} onSaved={(fresh) => { qc.setQueryData(key, fresh); done(); }} /></dd>
               {o.address_line && <><dt>{t("ที่อยู่")}</dt><dd>{[o.address_line, o.subdistrict, o.district, o.province, o.postal_code].filter(Boolean).join(" ")}</dd></>}
+              {o.receipt_url && <><dt>{t("ใบเสร็จ")}</dt><dd><a href={o.receipt_url} target="_blank" rel="noreferrer">{t("เปิดใบเสร็จ")}</a></dd></>}
               {o.note && <><dt>{t("หมายเหตุ")}</dt><dd>{o.note}</dd></>}
             </dl>
           </section>

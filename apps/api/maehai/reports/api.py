@@ -7,13 +7,14 @@ from pydantic import Field
 
 from maehai.core import health
 from maehai.core.auth import requires
-from maehai.core.enums import ChartUnit, Perm, ReportCompare, ReportPeriod
+from maehai.core.enums import ChartUnit, LedgerKind, Perm, ReportCompare, ReportPeriod
 from maehai.core.i18n import localized
 from maehai.core.permissions import has, visible_branch_ids
 from maehai.core.schemas import DiscountOut, Notice
 from maehai.inventory.access import check_branch
 from maehai.inventory.models import Branch
 
+from . import ledger as money
 from . import overview as sales
 from . import services, windows
 
@@ -186,6 +187,34 @@ def todo(request):
     """Counts of things waiting for action. Visible to every staff member (no money figures), for their own branches."""
     found = health.problems() if has(request.user, Perm.SYSTEM_HEALTH) else []
     return {**services.todo(visible_branch_ids(request.user)), "problems": [p.as_dict() for p in found]}
+
+
+class LedgerRow(Schema):
+    kind: LedgerKind
+    at: datetime
+    order: str
+    order_status: str
+    method: str                   # how it was paid, or how it was sent back
+    channel: str
+    branch: str
+    amount_satang: int            # what arrived or went back, always positive
+    goods_satang: int             # of what was sold: goods after discounts, and delivery
+    shipping_satang: int
+    vat_satang: int
+    fee_satang: int
+    reference: str
+
+
+class LedgerQuery(Schema):
+    date_from: date
+    date_to: date
+
+
+@router.get("/ledger", response=list[LedgerRow], auth=requires(Perm.REPORTS_VIEW))
+def ledger(request, params: Query[LedgerQuery]):
+    """Every amount that came in or went back, for the bookkeeper. No names or phone numbers: they are not needed for this."""
+    w = windows.current(ReportPeriod.CUSTOM, params.date_from, params.date_to)
+    return money.ledger(w)
 
 
 class PromotionReportOut(Schema):

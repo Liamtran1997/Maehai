@@ -108,6 +108,7 @@ export function OrderView({ number, token }: { number: string; token: string }) 
           ))}
         </ol>
       </div>
+      {order.receipt && <div className="panel"><a className="mh-btn mh-btn--secondary btn-link" href={to(lang, `/orders/${number}/receipt?t=${encodeURIComponent(token)}`)}>{u.receipt.open}</a></div>}
       <div className="panel"><p className="sm ink-muted">{t.questions}</p></div>
       {order.status !== OrderStatus.WAITING_PAYMENT && order.status !== OrderStatus.CANCELLED && <LateSlip order={order} onChange={load} />}
       </aside>

@@ -20,6 +20,7 @@ const GROUPS = [
   { title: null, items: [{ to: "/", label: t("ภาพรวม"), icon: "home", perm: null, end: true }] },
   { title: t("งานขาย"), items: [
     { to: "/orders", label: t("คำสั่งซื้อ"), icon: "orders", perm: Perm.ORDERS_VIEW, badge: "orders" },
+    { to: "/customers", label: t("ลูกค้า"), icon: "customer", perm: Perm.CUSTOMERS_VIEW },
     { to: "/coupons", label: t("โค้ดส่วนลด"), icon: "coupon", perm: Perm.COUPONS_VIEW },
     { to: "/promotions", label: t("โปรโมชัน"), icon: "promo", perm: Perm.CATALOG_VIEW },
   ] },

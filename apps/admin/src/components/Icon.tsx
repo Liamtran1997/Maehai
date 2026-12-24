@@ -10,6 +10,7 @@ const PATHS: Record<string, string[]> = {
   stock: ["M4 7h16v13H4z", "M8 7V4h8v3", "M4 12h16"],
   report: ["M4 20V10M10 20V4M16 20v-7M22 20H2"],
   bank: ["M3 10l9-6 9 6z", "M5 10v8M10 10v8M14 10v8M19 10v8", "M3 21h18"],
+  customer: ["M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", "M4 21a8 8 0 0 1 16 0"],
   calendar: ["M4 5h16v16H4z", "M4 10h16M8 3v4M16 3v4"],
   campaign: ["M3 11v2a2 2 0 0 0 2 2h1l4 4V5L6 9H5a2 2 0 0 0-2 2z", "M16 8a5 5 0 0 1 0 8"],
   staff: ["M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2", "M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z", "M22 21v-2a4 4 0 0 0-3-3.9", "M16 3.1a4 4 0 0 1 0 7.8"],

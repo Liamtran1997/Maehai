@@ -59,6 +59,11 @@ const th = {
     intro: "กรอกเลขที่สั่งซื้อและเบอร์โทรที่ใช้สั่ง ไม่ต้องเข้าสู่ระบบ", number: "เลขที่สั่งซื้อ", phone: "เบอร์โทรศัพท์ที่ใช้สั่ง",
     searching: "กำลังค้นหา…", search: "ค้นหา", help: "หาเลขที่สั่งซื้อไม่เจอ ถามร้านทาง LINE @maehai หรือโทร 081-878-5474",
   },
+  receipt: {
+    title: "ใบเสร็จรับเงิน", open: "ดูใบเสร็จ", print: "พิมพ์หรือบันทึกเป็น PDF", back: "กลับไปหน้าคำสั่งซื้อ", none: "ยังไม่มีใบเสร็จสำหรับคำสั่งซื้อนี้",
+    taxId: "เลขประจำตัวผู้เสียภาษี", customer: "ลูกค้า:", item: "รายการ", quantity: "จำนวน", price: "ราคา", amount: "รวม", vat: "ภาษีมูลค่าเพิ่มรวมในยอด",
+    paidBy: (method: string) => `ชำระเงินแล้วทาง ${method}`, notTax: "เอกสารนี้ไม่ใช่ใบกำกับภาษี",
+  },
   order: {
     checkingSlip: "ได้รับสลิปแล้ว รอตรวจ",
     title: "คำสั่งซื้อของคุณ", missing: "ไม่พบคำสั่งซื้อนี้ ลิงก์อาจไม่ถูกต้อง ลอง", missingLink: "ค้นหาด้วยเลขที่และเบอร์โทร",
@@ -156,6 +161,11 @@ const en: Ui = {
   trackPage: {
     intro: "Enter your order number and the phone number you ordered with. No account needed", number: "Order number", phone: "Phone number used for the order",
     searching: "Searching…", search: "Search", help: "Lost your order number? Ask us on LINE @maehai or call 081-878-5474",
+  },
+  receipt: {
+    title: "Receipt", open: "See the receipt", print: "Print or save as PDF", back: "Back to the order", none: "There is no receipt for this order yet",
+    taxId: "Tax ID", customer: "Customer:", item: "Item", quantity: "Qty", price: "Price", amount: "Amount", vat: "VAT included",
+    paidBy: (method) => `Paid with ${method}`, notTax: "This is not a tax invoice",
   },
   order: {
     checkingSlip: "Checking your payment",

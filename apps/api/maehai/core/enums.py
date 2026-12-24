@@ -44,6 +44,7 @@ class Perm(StrEnum):
     INVENTORY_RECEIVE_RETURN = "inventory.receive_return"
     INVENTORY_APPROVE = "inventory.approve"
     STAFF_MANAGE = "staff.manage"
+    CUSTOMERS_VIEW = "customers.view"
     CLOSED_DAYS = "shop.closed_days"
     SYSTEM_HEALTH = "system.health"
     CAMPAIGNS_EDIT = "campaigns.edit"
@@ -152,3 +153,16 @@ class ChartUnit(StrEnum):
     HOUR = "hour"
     DAY = "day"
     WEEK = "week"
+
+
+class CustomerSort(StrEnum):
+    RECENT = "recent"
+    SPENT = "spent"
+    ORDERS = "orders"
+
+
+class LedgerKind(StrEnum):
+    """A line of the file for the bookkeeper."""
+
+    RECEIVED = "received"
+    REFUNDED = "refunded"

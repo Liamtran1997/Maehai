@@ -36,6 +36,10 @@ def order_url(order) -> str:
     return f"{settings.PUBLIC_SHOP_URL}/orders/{order.number}?t={order.public_token}"
 
 
+def receipt_url(order) -> str:
+    return f"{settings.PUBLIC_SHOP_URL}/orders/{order.number}/receipt?t={order.public_token}"
+
+
 def _admin_url(order) -> str:
     return f"{settings.ADMIN_URL}/orders/{order.number}"
 
