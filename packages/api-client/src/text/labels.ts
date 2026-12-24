@@ -35,6 +35,7 @@ export const LABELS = {
     "inventory.approve": { th: "ยืนยันรับแทนสาขา และดูรายงานคลังทั้งหมด", en: "Confirm receipt for a branch and see all warehouse reports" },
     "staff.manage": { th: "จัดการพนักงาน กำหนดสิทธิ์ และดูประวัติการใช้งาน", en: "Manage staff, set permissions and see the activity log" },
     "shop.closed_days": { th: "กำหนดวันหยุดร้าน", en: "Choose the days on which the shop is closed" },
+    "system.health": { th: "เห็นเมื่อระบบเบื้องหลังหยุดทำงาน และข้อความ LINE ที่ส่งไม่สำเร็จ", en: "See when something in the background stops, and LINE messages that were not sent" },
     "campaigns.edit": { th: "สร้างและแก้ไขแคมเปญที่ยังเป็นร่าง อัปโหลดรูปและภาพเคลื่อนไหว ดูตัวอย่าง", en: "Create and edit draft campaigns, upload pictures and animations, preview" },
     "campaigns.publish": { th: "เผยแพร่แคมเปญ แก้แคมเปญที่กำลังแสดง และจบแคมเปญก่อนกำหนด", en: "Publish campaigns, edit live ones and end them early" },
   } satisfies Record<Perm, Text>,

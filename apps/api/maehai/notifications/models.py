@@ -12,6 +12,7 @@ class Outbox(models.Model):
         PENDING = "pending", "Waiting"
         SENT = "sent", "Sent"
         FAILED = "failed", "Failed"
+        DISMISSED = "dismissed", "Failed, and somebody dealt with it"
         SKIPPED = "skipped", "Skipped (LINE is not set up)"
 
     audience = models.CharField(max_length=10, choices=[("customer", "customer"), ("staff", "staff")])

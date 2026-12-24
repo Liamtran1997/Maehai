@@ -26,6 +26,7 @@ import { OrderDetail } from "./pages/OrderDetail";
 import { NewOrder } from "./pages/NewOrder";
 import { Orders } from "./pages/Orders";
 import { ClosedDays } from "./pages/ClosedDays";
+import { FailedMessages } from "./pages/FailedMessages";
 import { PaymentAccounts } from "./pages/PaymentAccounts";
 import { Products } from "./pages/Products";
 
@@ -75,6 +76,7 @@ const router = createBrowserRouter(createRoutesFromElements(
       <Route path="campaigns/:id" element={<RequirePermission perm={Perm.CAMPAIGNS_EDIT}><CampaignEditor /></RequirePermission>} />
       <Route path="payments" element={<RequirePermission perm={Perm.PAYMENTS_ACCOUNTS}><PaymentAccounts /></RequirePermission>} />
       <Route path="closed-days" element={<RequirePermission perm={Perm.CLOSED_DAYS}><ClosedDays /></RequirePermission>} />
+      <Route path="failed-messages" element={<RequirePermission perm={Perm.SYSTEM_HEALTH}><FailedMessages /></RequirePermission>} />
       <Route path="staff" element={<RequirePermission perm={Perm.STAFF_MANAGE}><Staff /></RequirePermission>} />
       <Route path="account" element={<Account />} />
     </Route>

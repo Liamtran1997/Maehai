@@ -4,6 +4,10 @@ Mới nhất ở trên. Mỗi dòng: thay đổi gì, kèm link spec hoặc ghi 
 Các mục trước 23/12/2026 được tóm tắt lại từ git, bắt đầu từ 13/10/2026; cũ hơn thì xem `git log`.
 
 ## 24/12/2026
+- Vận hành: trang quản trị và LINE báo khi tiến trình gửi LINE, bộ hẹn giờ hoặc sao lưu ngừng chạy; `/api/health/full` cho dịch vụ theo dõi bên ngoài ([spec](specs/operations.md)).
+- Quản trị: trang "ข้อความ LINE ที่ส่งไม่สำเร็จ" để gửi lại hoặc xử lý tin không tới được khách ([spec](specs/operations.md)).
+- Vận hành: sao lưu được mã hoá và chép ra ngoài máy chủ khi đặt `BACKUP_REMOTE` ([spec](specs/operations.md)).
+- Vận hành: xoá dữ liệu cá nhân của khách theo số năm giữ hoặc khi khách yêu cầu. **Mặc định chưa xoá gì** ([spec](specs/operations.md)).
 - Đơn hàng: đổi được ngày hẹn của đơn đã đặt khi hàng chưa rời tiệm; khách đã nối LINE nhận tin báo ([spec](specs/back-office.md), mục 7).
 - Quản trị: trang "วันหยุดร้าน" để chủ tiệm và quản lý tự chọn ngày nghỉ; khách không đặt được vào ngày đó, và hệ thống nhắc đơn nào đã hẹn. Thay cho biến `NON_WORKING_DATES` ([spec](specs/back-office.md)).
 - Vận hành: `/django-admin/` chỉ còn để xem, chỉ chủ tiệm vào được, và đăng nhập sai nhiều lần thì bị khoá ([spec](specs/back-office.md)).

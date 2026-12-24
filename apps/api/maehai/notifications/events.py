@@ -71,6 +71,10 @@ def cancelled(order) -> None:
     _customer("cancelled", texts.customer_cancelled(order), order)
 
 
+def background_problem(problem) -> None:
+    _staff("background_problem", texts.staff_background_problem(problem), None)
+
+
 def low_stock(variant, branch, available: int) -> None:
     _staff("low_stock", texts.staff_low_stock(variant, branch, available), None)
 

@@ -165,7 +165,7 @@ export function OrderDetail() {
             <h2>{t("ลูกค้าและการจัดส่ง")}</h2>
             <dl className="kv">
               {o.channel !== OrderChannel.ONLINE && <><dt>{t("ช่องทาง")}</dt><dd>{label("OrderChannel", o.channel)} · {o.created_by}</dd></>}
-              <dt>{t("ชื่อ")}</dt><dd>{o.customer_name}</dd>
+              <dt>{t("ชื่อ")}</dt><dd>{o.forgotten ? t("ลบข้อมูลลูกค้าตามกำหนดแล้ว") : o.customer_name}</dd>
               <dt>{t("โทร")}</dt><dd className="num">{o.phone}</dd>
               <dt>LINE</dt><dd>{o.line_linked ? t("เชื่อมต่อแล้ว ได้รับแจ้งเตือนอัตโนมัติ") : t("ยังไม่เชื่อมต่อ ต้องแจ้งทางโทรศัพท์")}</dd>
               <dt>{t("วิธีรับ")}</dt><dd>{o.shipping_method.name}</dd>

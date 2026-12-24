@@ -27,6 +27,8 @@ export const AUDIT_LABEL: Record<AuditAction, string> = {
   "inventory.substitute_receive": t("รับของแทน"),
   "inventory.track": t("เปิด/ปิดการนับสต็อก"),
   "inventory.waste_over_limit": t("ตัดของเสียเกินวงเงิน"),
+  "message.dismiss": t("จัดการข้อความ LINE ที่ส่งไม่สำเร็จ"),
+  "message.retry": t("ส่งข้อความ LINE อีกครั้ง"),
   "order.cancel_paid": t("ยกเลิกคำสั่งซื้อที่ชำระแล้ว"),
   "order.refund": t("บันทึกการคืนเงิน"),
   "password.change": t("เปลี่ยนรหัสผ่านตัวเอง"),

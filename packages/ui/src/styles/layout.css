@@ -173,6 +173,7 @@ a { color: var(--leaf); }
 .closed-days__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .closed-days__note { display: block; font-size: 14px; color: var(--ink-muted); }
 .order-date { display: flex; flex-direction: column; gap: 8px; }
+.problems { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .linkish { padding: 0; border: 0; background: none; color: var(--leaf); font: inherit; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .linkish:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .hbar { display: flex; flex-direction: column; gap: 12px; }

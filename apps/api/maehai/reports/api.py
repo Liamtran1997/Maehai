@@ -5,11 +5,12 @@ from django.utils import timezone
 from ninja import Query, Router, Schema
 from pydantic import Field
 
+from maehai.core import health
 from maehai.core.auth import requires
 from maehai.core.enums import ChartUnit, Perm, ReportCompare, ReportPeriod
 from maehai.core.i18n import localized
-from maehai.core.permissions import visible_branch_ids
-from maehai.core.schemas import DiscountOut
+from maehai.core.permissions import has, visible_branch_ids
+from maehai.core.schemas import DiscountOut, Notice
 from maehai.inventory.access import check_branch
 from maehai.inventory.models import Branch
 
@@ -149,6 +150,7 @@ class Todo(Schema):
     low_stock: int = 0
     slips_to_receive: int = 0
     test_mode: bool = False
+    problems: list[Notice] = []                # what stopped in the background, for those who may see it
     account_change: AccountChange | None = None   # for a day after the bank account was replaced
 
 
@@ -182,7 +184,8 @@ def overview(request, params: Query[OverviewQuery]):
 @router.get("/todo", response=Todo, auth=requires(None))
 def todo(request):
     """Counts of things waiting for action. Visible to every staff member (no money figures), for their own branches."""
-    return services.todo(visible_branch_ids(request.user))
+    found = health.problems() if has(request.user, Perm.SYSTEM_HEALTH) else []
+    return {**services.todo(visible_branch_ids(request.user)), "problems": [p.as_dict() for p in found]}
 
 
 class PromotionReportOut(Schema):

@@ -1,4 +1,4 @@
-import { Perm } from "@maehai/api-client";
+import { Perm, noticeText } from "@maehai/api-client";
 import { BrandLogo } from "@maehai/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -13,7 +13,7 @@ import { Icon } from "./Icon";
 import { LangSwitch } from "./LangSwitch";
 import { SessionExpired } from "./SessionExpired";
 import { Toasts } from "./Toasts";
-import { t, label } from "../i18n";
+import { t, label, lang } from "../i18n";
 
 // Menu grouped by what staff are doing. Each item names the permission needed to see it; the server enforces the same rules.
 const GROUPS = [
@@ -98,6 +98,11 @@ export function Layout() {
         <main className="main">
           {can(Perm.PAYMENTS_REVIEW) && todo.data?.account_change && (
             <div className="notice notice--info" role="note"><p><b>{t("เปลี่ยนบัญชีรับเงินเป็น {0}", todo.data.account_change.account)}</b> {t("โดย {0} เมื่อ {1} ดูที่สลิปว่าเงินเข้าบัญชีไหน", todo.data.account_change.by, showDateTime(todo.data.account_change.at))}</p></div>
+          )}
+          {!!todo.data?.problems.length && (
+            <div className="notice notice--warn" role="alert"><ul className="problems">{todo.data.problems.map((p, i) => (
+              <li key={i}>{noticeText(p, lang)}{p.code === "LINE_NOT_SENT" && <> <Link className="bold" to="/failed-messages">{t("ดูข้อความ")}</Link></>}</li>
+            ))}</ul></div>
           )}
           <Outlet />
         </main>

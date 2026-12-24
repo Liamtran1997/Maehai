@@ -147,6 +147,7 @@ class OrderOut(Schema):
     number: str
     token: str
     status: str
+    forgotten: bool               # who the customer was has been removed (privacy.py)
     customer_name: str
     phone: str
     shipping_method: ShippingOut

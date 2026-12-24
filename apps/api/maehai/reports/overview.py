@@ -47,9 +47,10 @@ def _in(qs, w: Window, field: str = "confirmed_at"):
 
 
 def _customers(sales, w: Window) -> tuple[int, int]:
-    """(new, returning). New = the first paid order anywhere in the shop falls in these days, also when one branch is shown."""
+    """(new, returning). New = the first paid order anywhere in the shop falls in these days, also when one branch is shown.
+    Orders whose customer was forgotten (orders/privacy.py) belong to nobody."""
     phones = sales.values("order__phone")
-    first = _sales(None).filter(order__phone__in=phones).values("order__phone").annotate(first=Min("confirmed_at"))
+    first = _sales(None).filter(order__phone__in=phones).exclude(order__phone="").values("order__phone").annotate(first=Min("confirmed_at"))
     total, new = first.count(), first.filter(first__gte=w.start).count()
     return new, total - new
 

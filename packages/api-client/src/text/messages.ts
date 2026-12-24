@@ -99,6 +99,11 @@ export const MESSAGES: Record<MessageCode, Text> = {
   // delivery dates
   DATE_TOO_SOON: { th: "สั่งก่อน 13:00 น. รับของได้วันถัดไป เลือกวันที่ใหม่", en: "Order before 13:00 to receive it the next day. Please choose another date" },
   SHOP_CLOSED_THAT_DAY: { th: "วันที่เลือกร้านไม่มีรอบจัดส่ง (วันอาทิตย์และวันหยุดร้าน)", en: "The shop does not deliver on that date (Sundays and days the shop is closed)" },
+  WORKER_STOPPED: { th: "โปรแกรมส่งข้อความ LINE หยุดทำงาน ลูกค้าและพนักงานจะไม่ได้รับแจ้ง ติดต่อผู้ดูแลเซิร์ฟเวอร์", en: "The program that sends LINE messages has stopped, so nobody is notified. Contact whoever runs the server" },
+  SCHEDULER_STOPPED: { th: "โปรแกรมที่ยกเลิกออเดอร์ค้างชำระและตรวจเงิน TrueMoney หยุดทำงาน ติดต่อผู้ดูแลเซิร์ฟเวอร์", en: "The program that cancels unpaid orders and checks TrueMoney payments has stopped. Contact whoever runs the server" },
+  JOB_FAILING: { th: "งานอัตโนมัติ {job} ทำงานไม่สำเร็จ ติดต่อผู้ดูแลเซิร์ฟเวอร์", en: "The scheduled job {job} keeps failing. Contact whoever runs the server" },
+  BACKUP_MISSING: { th: "ไม่มีการสำรองข้อมูลเกินหนึ่งวัน ติดต่อผู้ดูแลเซิร์ฟเวอร์", en: "There has been no backup for more than a day. Contact whoever runs the server" },
+  LINE_NOT_SENT: { th: "มีข้อความ LINE ที่ส่งไม่สำเร็จ {count} ข้อความ", en: "{count} LINE messages could not be sent" },
   CLOSED_DAYS_REVERSED: { th: "วันสิ้นสุดต้องไม่ก่อนวันเริ่ม", en: "The last closed day must not be before the first" },
   CLOSED_DAYS_PAST: { th: "เพิ่มวันหยุดได้ตั้งแต่วันนี้เป็นต้นไป", en: "Only today and later days can be closed" },
   CLOSED_DAYS_TOO_MANY: { th: "เพิ่มได้ครั้งละไม่เกิน {days} วัน", en: "Up to {days} days can be closed at once" },

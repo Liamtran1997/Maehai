@@ -21,6 +21,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/health/full": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Health Full
+         * @description For a monitor outside this server: 503 when something in the background stopped. Names the problem and nothing else.
+         */
+        get: operations["config_api_health_full"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/login": {
         parameters: {
             query?: never;
@@ -1253,6 +1273,57 @@ export interface paths {
          */
         put: operations["maehai_payments_admin_api_switch_method"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/failed-messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Failed Messages */
+        get: operations["maehai_notifications_admin_api_failed_messages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/failed-messages/{message_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry Message */
+        post: operations["maehai_notifications_admin_api_retry_message"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/failed-messages/{message_id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Dismiss Message */
+        post: operations["maehai_notifications_admin_api_dismiss_message"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3384,6 +3455,8 @@ export interface components {
             token: string;
             /** Status */
             status: string;
+            /** Forgotten */
+            forgotten: boolean;
             /** Customer Name */
             customer_name: string;
             /** Phone */
@@ -3816,6 +3889,24 @@ export interface components {
         MethodIn: {
             /** Enabled */
             enabled: boolean;
+        };
+        /** FailedMessageOut */
+        FailedMessageOut: {
+            /** Id */
+            id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Audience */
+            audience: string;
+            /** Text */
+            text: string;
+            /** Error */
+            error: string;
+            /** Order */
+            order: string | null;
         };
         /** StockBranchOut */
         StockBranchOut: {
@@ -4984,6 +5075,11 @@ export interface components {
              * @default false
              */
             test_mode: boolean;
+            /**
+             * Problems
+             * @default []
+             */
+            problems: components["schemas"]["Notice"][];
             account_change?: components["schemas"]["AccountChange"] | null;
         };
         /** CampaignsQuery */
@@ -5082,6 +5178,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    config_api_health_full: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
             };
         };
     };
@@ -6975,6 +7104,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MethodsOut"];
+                };
+            };
+        };
+    };
+    maehai_notifications_admin_api_failed_messages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FailedMessageOut"][];
+                };
+            };
+        };
+    };
+    maehai_notifications_admin_api_retry_message: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FailedMessageOut"][];
+                };
+            };
+        };
+    };
+    maehai_notifications_admin_api_dismiss_message: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FailedMessageOut"][];
                 };
             };
         };

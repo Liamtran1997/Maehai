@@ -106,6 +106,7 @@ class Order(models.Model):
 
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+    forgotten_at = models.DateTimeField(null=True, blank=True, help_text="When the customer's personal data was removed (privacy.py)")
 
     class Meta:
         ordering = ["-id"]

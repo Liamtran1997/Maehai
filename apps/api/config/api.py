@@ -3,6 +3,7 @@ from django.http import Http404
 from ninja import NinjaAPI
 from ninja.errors import AuthenticationError, HttpError, ValidationError
 
+from maehai.core import health as background
 from maehai.core import messages as common
 from maehai.core.errors import ApiError, Message
 from maehai.core.ratelimit import RateLimited
@@ -54,6 +55,13 @@ def health(request):
     return {"status": "ok"}
 
 
+@api.get("/health/full", tags=["system"], response={200: dict, 503: dict})
+def health_full(request):
+    """For a monitor outside this server: 503 when something in the background stopped. Names the problem and nothing else."""
+    found = [p.code for p in background.problems()]
+    return api.create_response(request, {"status": "problem" if found else "ok", "problems": found}, status=503 if found else 200)
+
+
 api.add_router("/auth/", "maehai.core.api.router")
 api.add_router("/admin/", "maehai.core.staff_api.router")
 api.add_router("/catalog/", "maehai.catalog.api.router")
@@ -67,6 +75,7 @@ api.add_router("/coupons", "maehai.coupons.api.router")
 api.add_router("/orders", "maehai.orders.api.router")
 api.add_router("/payments/", "maehai.payments.api.router")
 api.add_router("/admin/", "maehai.payments.admin_api.router")
+api.add_router("/admin/", "maehai.notifications.admin_api.router")
 api.add_router("/line/", "maehai.notifications.api.router")
 api.add_router("/admin/inventory/", "maehai.inventory.api.router")
 api.add_router("/admin/", "maehai.orders.admin_api.router")

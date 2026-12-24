@@ -133,6 +133,13 @@ LINE_CLIENT = os.environ.get("LINE_CLIENT", "maehai.notifications.line.LineClien
 ADMIN_URL = os.environ.get("ADMIN_URL", "http://localhost:5173")
 NOTIFY_MAX_ATTEMPTS = 5
 
+# Whether to miss the worker, the scheduler and the backup when they are quiet. Nobody runs them while developing.
+WATCH_BACKGROUND = os.environ.get("WATCH_BACKGROUND", "0" if DEBUG else "1") == "1"
+
+# Years to keep who the customer was, from the day of the order. 0 = not decided yet, nothing is removed. After that the name,
+# phone, address and slip pictures are gone for good (orders/privacy.py). Must match the privacy page.
+CUSTOMER_DATA_KEEP_YEARS = int(os.environ.get("CUSTOMER_DATA_KEEP_YEARS") or "0")
+
 # Rate limiting. Counters live in the Django cache: use Redis in production so every worker shares them.
 CACHES = {
     "default": (

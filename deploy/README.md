@@ -118,7 +118,16 @@ Nhập xong tồn đầu kỳ bằng CSV trước, hoặc để quản lý làm:
 15 3 * * *  cd /srv/maehai && deploy/backup.sh 14 >> deploy/backups/backup.log 2>&1
 ```
 
-File backup chứa dữ liệu khách hàng và ảnh slip ngân hàng. Chỉ lưu nơi có kiểm soát quyền truy cập, và nên chép thêm ra ngoài máy chủ (một ổ khác hoặc dịch vụ lưu trữ).
+File backup chứa dữ liệu khách hàng và ảnh slip ngân hàng, chỉ lưu nơi có kiểm soát quyền truy cập.
+
+**Chép ra ngoài máy chủ** (hỏng ổ hoặc mất máy chủ là mất cả bản sao lưu nằm cùng chỗ):
+
+1. Cài `rclone` và `gnupg` trên máy chủ. Chạy `rclone config` để nối nơi chứa (Google Drive, S3, Backblaze…), bằng đúng tài khoản Linux chạy cron.
+2. Trong `deploy/.env`, điền `BACKUP_REMOTE` (ví dụ `gdrive:maehai-backup`) và `BACKUP_PASSPHRASE` (`openssl rand -hex 24`). Dùng thư mục riêng, vì file quá hạn trong đó sẽ bị xoá.
+3. **Cất `BACKUP_PASSPHRASE` ở nơi khác**, ví dụ trình quản lý mật khẩu. Mất nó thì không mở được bản sao lưu.
+4. Chạy thử `deploy/backup.sh`, rồi thử mở một file ở máy khác: `gpg --decrypt db-….dump.gpg > db-….dump`.
+
+File được mã hoá trước khi rời máy chủ và được so lại sau khi chép. Lần nào hỏng thì không tính là đã sao lưu, và quá 30 giờ không có bản mới thì trang quản trị cảnh báo.
 
 Mỗi lần sao lưu có **ba file cùng mốc thời gian**: `db-…` (database), `media-…` (ảnh sản phẩm), `private-…` (ảnh slip). Khôi phục phải đủ cả ba; thiếu `private-…` thì đơn vẫn còn nhưng mở slip sẽ báo lỗi.
 
@@ -134,6 +143,25 @@ dc up -d
 
 Khôi phục xong, mở một đơn cũ ở `/admin` và xem được ảnh slip mới là đủ. Với `STORAGE_BACKEND=s3` thì ảnh nằm ở S3 và `backup.sh` không sao lưu chúng: bật versioning cho bucket.
 
+## Theo dõi từ bên ngoài
+
+Trang quản trị và LINE không báo được khi cả máy chủ tắt. Đăng ký một dịch vụ kiểm tra web (UptimeRobot, Better Stack…), trỏ tới `https://maehai.example.com/api/health/full`, 5 phút một lần, báo khi mã trả về khác 200. Địa chỉ này trả 503 khi tiến trình gửi LINE, bộ hẹn giờ hoặc sao lưu ngừng chạy.
+
+## Dữ liệu khách (PDPA)
+
+`CUSTOMER_DATA_KEEP_YEARS` trong `deploy/.env` là số năm giữ tên, số điện thoại, địa chỉ và ảnh slip; `0` là chưa xoá gì. **Xoá rồi không lấy lại được.** Trước khi đặt, xem có bao nhiêu đơn bị ảnh hưởng:
+
+```bash
+dc run --rm -e CUSTOMER_DATA_KEEP_YEARS=5 api python manage.py forget_customers --dry-run
+```
+
+Khách yêu cầu xoá dữ liệu của mình:
+
+```bash
+dc exec api python manage.py forget_customers --phone 0812345678 --dry-run
+dc exec api python manage.py forget_customers --phone 0812345678
+```
+
 ## LINE
 
 1. Trong LINE Developers, kênh Messaging API của `@maehai`: lấy **Channel secret** và tạo **Channel access token (long-lived)**. Điền `LINE_CHANNEL_SECRET`, `LINE_CHANNEL_ACCESS_TOKEN`.
@@ -141,7 +169,7 @@ Khôi phục xong, mở một đơn cũ ở `/admin` và xem được ảnh slip
 3. ID nhóm nhân viên: thêm bot vào nhóm LINE của tiệm, nhắn `/id`, bot trả lại ID. Điền vào `LINE_STAFF_IDS` (nhiều ID cách nhau bằng dấu phẩy).
 4. `dc up -d` để áp dụng.
 
-Tin gửi lỗi xem ở `/django-admin/` mục Outbox (có lý do lỗi).
+Tin gửi lỗi: trang quản trị hiện dải vàng, bấm "ดูข้อความ" để xem lý do và gửi lại.
 
 ## Vận hành hằng ngày
 

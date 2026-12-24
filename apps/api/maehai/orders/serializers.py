@@ -88,7 +88,7 @@ def order_out(request, o: Order, *, staff: bool = False, can_see_slips: bool = T
     due = list(awaiting_refund().filter(order=o).order_by("id")) if payments else []
     return {
         "number": o.number, "token": o.public_token, "status": o.status,
-        "customer_name": o.customer_name, "phone": o.phone,
+        "forgotten": o.forgotten_at is not None, "customer_name": o.customer_name, "phone": o.phone,
         "shipping_method": _shipping_out(o.shipping_method, staff=staff), "requested_date": o.requested_date,
         "address_line": o.address_line, "subdistrict": o.subdistrict, "district": o.district,
         "province": o.province, "postal_code": o.postal_code, "note": o.note,

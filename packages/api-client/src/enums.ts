@@ -73,6 +73,7 @@ export const Perm = {
   INVENTORY_APPROVE: "inventory.approve",
   STAFF_MANAGE: "staff.manage",
   CLOSED_DAYS: "shop.closed_days",
+  SYSTEM_HEALTH: "system.health",
   CAMPAIGNS_EDIT: "campaigns.edit",
   CAMPAIGNS_PUBLISH: "campaigns.publish",
 } as const;
@@ -119,6 +120,8 @@ export const AuditAction = {
   PROMOTION_DELETE: "promotion.delete",
   PROMOTION_END: "promotion.end",
   PROMOTION_UPDATE: "promotion.update",
+  MESSAGE_DISMISS: "message.dismiss",
+  MESSAGE_RETRY: "message.retry",
   SHOP_CLOSE_DAYS: "shop.close_days",
   SHOP_OPEN_DAY: "shop.open_day",
   STAFF_CREATE: "staff.create",
@@ -415,6 +418,11 @@ export type MessageCode =
   | "NOT_FOUND"
   | "INVALID_INPUT"
   | "REQUEST_REFUSED"
+  | "WORKER_STOPPED"
+  | "SCHEDULER_STOPPED"
+  | "JOB_FAILING"
+  | "BACKUP_MISSING"
+  | "LINE_NOT_SENT"
   | "BAD_CODE"
   | "CAP_ONLY_FOR_PERCENT"
   | "FREE_SHIPPING_HAS_NO_CAP"

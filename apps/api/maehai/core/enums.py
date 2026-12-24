@@ -45,6 +45,7 @@ class Perm(StrEnum):
     INVENTORY_APPROVE = "inventory.approve"
     STAFF_MANAGE = "staff.manage"
     CLOSED_DAYS = "shop.closed_days"
+    SYSTEM_HEALTH = "system.health"
     CAMPAIGNS_EDIT = "campaigns.edit"
     CAMPAIGNS_PUBLISH = "campaigns.publish"
 
@@ -92,6 +93,8 @@ class Audit(StrEnum):
     PROMOTION_DELETE = "promotion.delete"
     PROMOTION_END = "promotion.end"
     PROMOTION_UPDATE = "promotion.update"
+    MESSAGE_DISMISS = "message.dismiss"
+    MESSAGE_RETRY = "message.retry"
     SHOP_CLOSE_DAYS = "shop.close_days"
     SHOP_OPEN_DAY = "shop.open_day"
     STAFF_CREATE = "staff.create"

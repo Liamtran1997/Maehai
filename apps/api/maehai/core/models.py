@@ -35,6 +35,13 @@ class AuditLog(models.Model):
         ordering = ["-id"]
 
 
+class Heartbeat(models.Model):
+    """When something that runs in the background last did its work. See health.py."""
+
+    name = models.CharField(max_length=80, primary_key=True)
+    at = models.DateTimeField()
+
+
 def audit(request, action: str, target: str = "", detail: str = "", **data) -> None:
     """detail is only for text a person typed or a name. Everything else goes in data, so it can be shown in any language."""
     from .ratelimit import client_ip

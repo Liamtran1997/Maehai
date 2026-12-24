@@ -16,6 +16,8 @@ RESTOCK_RE = re.compile(rf"^{RESTOCK_PREFIX}\s+([A-Za-z0-9._-]{{1,40}})$")
 LINK_RE = re.compile(r"(MH-\d{4}-\d{6})\s+(?:รหัส\s*)?([A-Z2-9]{8})", re.IGNORECASE)
 MONTHS = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."]
 RECEIVED = {"received_full": "รับครบ", "received_partial": "รับบางส่วน", "received_none": "ไม่รับทั้งหมด"}
+PROBLEMS = {"SCHEDULER_STOPPED": "โปรแกรมที่ยกเลิกออเดอร์ค้างชำระและตรวจเงิน TrueMoney หยุดทำงาน", "JOB_FAILING": "งานอัตโนมัติ {job} ทำงานไม่สำเร็จ",
+            "BACKUP_MISSING": "ไม่มีการสำรองข้อมูลเกินหนึ่งวัน"}
 UNKNOWN_PRODUCT = "ไม่พบสินค้านี้ ลองกดปุ่มจากหน้าสินค้าบนเว็บอีกครั้ง"
 
 
@@ -59,6 +61,10 @@ def staff_paid_online(order) -> str:
 def staff_low_stock(variant, branch, available: int) -> str:
     what = "หมดแล้ว" if available <= 0 else f"เหลือ {available}"
     return f"สต็อกใกล้หมด {branch.name}\n{variant} {what}\nเติมสต็อกที่: {settings.ADMIN_URL}/warehouse?tab=stock"
+
+
+def staff_background_problem(problem) -> str:
+    return f"ระบบมีปัญหา: {PROBLEMS[problem.code].format(**problem.params)}\nแจ้งผู้ดูแลเซิร์ฟเวอร์: {settings.ADMIN_URL}"
 
 
 def customer_fee_quoted(order) -> str:
