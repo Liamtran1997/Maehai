@@ -64,6 +64,9 @@ export function bahtToSatang(text: string): number | null {
   return Math.round(parseFloat(t) * 100);
 }
 
+/** An amount for an input that staff can edit: 6050 -> "60.5". The reverse of bahtToSatang. */
+export const satangToInput = (satang: number) => String(satang / 100);
+
 /** Multipart upload with the session cookie and CSRF header (openapi-fetch is JSON-only). */
 export async function uploadFile<T>(path: string, field: string, file: File): Promise<T> {
   const fd = new FormData();

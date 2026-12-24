@@ -1,7 +1,9 @@
+import { Perm } from "@maehai/api-client";
 import { BrandLogo } from "@maehai/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
+import { KEY } from "../lib/queries";
 import { api, unwrap } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { Account } from "../pages/Account";
@@ -13,19 +15,19 @@ import { t } from "../i18n";
 const GROUPS = [
   { title: null, items: [{ to: "/", label: t("ภาพรวม"), icon: "home", perm: null, end: true }] },
   { title: t("งานขาย"), items: [
-    { to: "/orders", label: t("คำสั่งซื้อ"), icon: "orders", perm: "orders.view", badge: "orders" },
-    { to: "/coupons", label: t("โค้ดส่วนลด"), icon: "coupon", perm: "coupons.view" },
-    { to: "/promotions", label: t("โปรโมชัน"), icon: "promo", perm: "catalog.view" },
+    { to: "/orders", label: t("คำสั่งซื้อ"), icon: "orders", perm: Perm.ORDERS_VIEW, badge: "orders" },
+    { to: "/coupons", label: t("โค้ดส่วนลด"), icon: "coupon", perm: Perm.COUPONS_VIEW },
+    { to: "/promotions", label: t("โปรโมชัน"), icon: "promo", perm: Perm.CATALOG_VIEW },
   ] },
   { title: t("สินค้า"), items: [
-    { to: "/products", label: t("สินค้า"), icon: "products", perm: "catalog.view" },
-    { to: "/categories", label: t("หมวดหมู่"), icon: "categories", perm: "catalog.view" },
+    { to: "/products", label: t("สินค้า"), icon: "products", perm: Perm.CATALOG_VIEW },
+    { to: "/categories", label: t("หมวดหมู่"), icon: "categories", perm: Perm.CATALOG_VIEW },
   ] },
   { title: t("คลัง"), items: [
-    { to: "/warehouse", label: t("คลังสินค้า"), icon: "warehouse", perm: "inventory.view", badge: "stock" },
+    { to: "/warehouse", label: t("คลังสินค้า"), icon: "warehouse", perm: Perm.INVENTORY_VIEW, badge: "stock" },
   ] },
-  { title: t("หน้าร้าน"), items: [{ to: "/campaigns", label: t("แคมเปญ"), icon: "campaign", perm: "campaigns.edit" }] },
-  { title: t("ผู้ดูแลระบบ"), items: [{ to: "/staff", label: t("พนักงานและสิทธิ์"), icon: "staff", perm: "staff.manage" }] },
+  { title: t("หน้าร้าน"), items: [{ to: "/campaigns", label: t("แคมเปญ"), icon: "campaign", perm: Perm.CAMPAIGNS_EDIT }] },
+  { title: t("ผู้ดูแลระบบ"), items: [{ to: "/staff", label: t("พนักงานและสิทธิ์"), icon: "staff", perm: Perm.STAFF_MANAGE }] },
 ] as const;
 
 export function Layout() {
@@ -33,7 +35,7 @@ export function Layout() {
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const todo = useQuery({
-    queryKey: ["todo"], enabled: !!user && !user.must_change_password, refetchInterval: 30_000,
+    queryKey: [KEY.todo], enabled: !!user && !user.must_change_password, refetchInterval: 30_000,
     queryFn: async () => unwrap(await api.GET("/api/admin/reports/todo")),
   });
   // Opening a page closes the menu drawer on phones.
@@ -43,7 +45,7 @@ export function Layout() {
   if (user.must_change_password) return <Account />;     // nothing else works until the temporary password is replaced
 
   const badges = {
-    orders: (can("payments.review") ? todo.data?.slips_to_check ?? 0 : 0) + (can("orders.quote") ? todo.data?.pending_quote ?? 0 : 0),
+    orders: (can(Perm.PAYMENTS_REVIEW) ? todo.data?.slips_to_check ?? 0 : 0) + (can(Perm.ORDERS_QUOTE) ? todo.data?.pending_quote ?? 0 : 0),
     stock: todo.data?.low_stock ?? 0,
   };
   const link = ({ isActive }: { isActive: boolean }) => `nav${isActive ? " nav--on" : ""}`;

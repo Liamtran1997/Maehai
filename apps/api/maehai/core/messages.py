@@ -1,0 +1,31 @@
+"""Texts that several apps send, and the ones about accounts and permissions.
+
+Every text the API sends to a person is a constant in the messages.py of its app, in Thai. Its English goes in
+translations.py. Texts with {0} or {name} are filled by tr(); the others are translated when the error is sent.
+"""
+
+FORBIDDEN = "คุณไม่มีสิทธิ์ทำรายการนี้"
+MUST_CHANGE_PASSWORD = "ต้องเปลี่ยนรหัสผ่านก่อนใช้งาน"
+WRONG_LOGIN = "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง"
+WRONG_CURRENT_PASSWORD = "รหัสผ่านปัจจุบันไม่ถูกต้อง"
+PASSWORD_UNCHANGED = "รหัสผ่านใหม่ต้องไม่ซ้ำรหัสเดิม"
+PASSWORD_WEAK = "รหัสผ่านนี้ไม่ปลอดภัยพอ"
+OWN_PASSWORD_ELSEWHERE = "รหัสผ่านของตัวเองให้ใช้เมนู “เปลี่ยนรหัสผ่าน”"
+UNKNOWN_BRANCHES = "มีสาขาที่ไม่รู้จัก หรือถูกซ่อนอยู่"
+BRANCH_MANAGER_NEEDS_ONE_STORE = "ผู้จัดการสาขาต้องผูกกับสาขาเดียวที่เป็นสาขาร้าน"
+BAD_USERNAME = "ชื่อผู้ใช้ใช้ a-z ตัวเลข จุด ขีดกลาง หรือขีดล่าง ยาว 3 ถึง 30 ตัว"
+BAD_ROLE = "ตำแหน่งไม่ถูกต้อง"
+USERNAME_TAKEN = "ชื่อผู้ใช้นี้มีอยู่แล้ว"
+CANNOT_DEMOTE_YOURSELF = "เปลี่ยนตำแหน่งหรือปิดบัญชีของตัวเองไม่ได้ ให้เจ้าของร้านคนอื่นทำแทน"
+LAST_OWNER = "ต้องมีเจ้าของร้านที่ใช้งานอยู่อย่างน้อย 1 คน"
+TOO_MANY_REQUESTS = "ส่งคำขอถี่เกินไป กรุณารอสักครู่แล้วลองใหม่"
+NOT_AN_IMAGE = "ไฟล์นี้ไม่ใช่รูปภาพ"
+IMAGE_TOO_BIG = "รูปใหญ่เกิน {0} MB"
+BAD_PERCENT = "ลดได้ 1 ถึง 90 เปอร์เซ็นต์"
+END_BEFORE_START = "วันสิ้นสุดต้องอยู่หลังวันเริ่ม"
+BAD_DISCOUNT_KIND = "ประเภทส่วนลดไม่ถูกต้อง"
+DISCOUNT_OFF = "ลด {amount}"
+ITEM_QUANTITY_RANGE = "จำนวนต้องอยู่ระหว่าง 1 ถึง {max}"
+BAD_CART = "ตะกร้าว่างหรือมีรายการมากเกินไป"
+BAD_SHIPPING_METHOD = "วิธีรับสินค้าไม่ถูกต้อง"
+TERMS_REQUIRED = "กรุณายอมรับนโยบายความเป็นส่วนตัวและเงื่อนไขการสั่งซื้อก่อน"

@@ -3,8 +3,11 @@ from django.shortcuts import get_object_or_404
 from ninja.errors import HttpError
 
 from maehai.catalog.models import ProductVariant
+from maehai.core.auth import actor_of
+from maehai.core.enums import Perm, Role
 from maehai.core.permissions import ALL_BRANCH_ROLES, has, role_of, visible_branch_ids
 
+from . import messages as msg
 from .models import Branch, Document
 
 
@@ -22,7 +25,7 @@ def allowed_codes(request) -> set[str] | None:
 def check_branch(request, branch: Branch) -> None:
     ids = visible_ids(request)
     if ids is not None and branch.id not in ids:
-        raise HttpError(403, "ไม่มีสิทธิ์ทำรายการที่สาขานี้")
+        raise HttpError(403, msg.NOT_YOUR_BRANCH)
 
 
 def get_branch(code: str) -> Branch:
@@ -44,7 +47,7 @@ def visible_document(request, number: str) -> Document:
     doc = get_object_or_404(Document.objects.select_related("from_branch", "to_branch", "source", "origin"), number=number)
     ids = visible_ids(request)
     if ids is not None and not ({doc.from_branch_id, doc.to_branch_id} & ids):
-        raise HttpError(404, "ไม่พบเอกสารนี้")
+        raise HttpError(404, msg.SLIP_NOT_FOUND)
     return doc
 
 
@@ -53,22 +56,22 @@ def is_manager(request) -> bool:
 
 
 def is_approver(request) -> bool:
-    return has(request.user, "inventory.approve")
+    return has(request.user, Perm.INVENTORY_APPROVE)
 
 
 def is_owner(request) -> bool:
-    return role_of(request.user) == "owner"
+    return role_of(request.user) == Role.OWNER
 
 
 def can_see_costs(request) -> bool:
-    return has(request.user, "inventory.receive")
+    return has(request.user, Perm.INVENTORY_RECEIVE)
 
 
 def check_other_person(request, doc: Document, reason: str) -> None:
     """Whoever sends goods does not also confirm that they arrived. Only the owner may, and must say why."""
-    if request.user.get_username() != doc.created_by:
+    if actor_of(request) != doc.created_by:
         return
     if not is_owner(request):
-        raise HttpError(403, "ผู้ส่งยืนยันรับของใบเดียวกันไม่ได้ ต้องให้อีกคนตรวจรับ")
+        raise HttpError(403, msg.SENDER_CANNOT_RECEIVE)
     if not reason.strip():
-        raise HttpError(422, "คุณเป็นผู้ส่งใบนี้เอง ต้องระบุเหตุผลที่รับแทน")
+        raise HttpError(422, msg.OWN_SLIP_NEEDS_REASON)

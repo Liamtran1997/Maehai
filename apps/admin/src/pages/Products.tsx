@@ -1,7 +1,9 @@
+import { Perm } from "@maehai/api-client";
 import { LogMark, formatTHB } from "@maehai/ui";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
+import { KEY, useRefresh } from "../lib/queries";
 import { ErrorNotice } from "../components/Notice";
 import { api, unwrap, type AdminProduct } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -19,18 +21,18 @@ function priceRange(p: AdminProduct) {
 }
 
 export function Products() {
-  const qc = useQueryClient();
+  const reload = useRefresh();
   const { can } = useAuth();
-  const canEdit = can("catalog.edit");
-  const canPrice = can("pricing.manage");
-  const products = useQuery({ queryKey: ["admin-products"], queryFn: async () => unwrap(await api.GET("/api/admin/catalog/products")) });
-  const cats = useQuery({ queryKey: ["admin-categories"], queryFn: async () => unwrap(await api.GET("/api/admin/catalog/categories")) });
+  const canEdit = can(Perm.CATALOG_EDIT);
+  const canPrice = can(Perm.PRICING_MANAGE);
+  const products = useQuery({ queryKey: [KEY.products], queryFn: async () => unwrap(await api.GET("/api/admin/catalog/products")) });
+  const cats = useQuery({ queryKey: [KEY.categories], queryFn: async () => unwrap(await api.GET("/api/admin/catalog/categories")) });
   // The product being edited, or null for the list.
   const [editing, setEditing] = useState<Form | null>(null);
   const [q, setQ] = useState("");
   const [cat, setCat] = useState("");
   const [status, setStatus] = useState("");
-  const refresh = () => void qc.invalidateQueries({ queryKey: ["admin-products"] });
+  const refresh = () => reload(KEY.products);
 
   const shown = useMemo(() => (products.data ?? []).filter((p) => {
     if (q && !`${p.name} ${p.name_en} ${p.slug}`.toLowerCase().includes(q.toLowerCase())) return false;

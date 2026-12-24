@@ -9,6 +9,7 @@ from ninja.errors import HttpError
 from maehai.core.i18n import tr
 from maehai.core.money import format_thb
 
+from . import messages as msg
 from .models import CODE_RE, Coupon, CouponRedemption
 
 MIN_PAYABLE_SATANG = 100   # goods must still cost at least 1 baht: PromptPay cannot charge 0
@@ -68,22 +69,22 @@ def evaluate(code: str, lines: list[Line], *, phone: str | None = None, at: date
         raise CouponError(NOT_FOUND)
 
     if coupon.usage_limit is not None and _active_uses(coupon) >= coupon.usage_limit:
-        raise CouponError("โค้ดนี้ถูกใช้ครบจำนวนแล้ว")
+        raise CouponError(msg.USED_UP)
     if phone and coupon.per_phone_limit is not None and _active_uses(coupon, phone) >= coupon.per_phone_limit:
-        raise CouponError("เบอร์โทรนี้ใช้โค้ดนี้ครบสิทธิ์แล้ว")
+        raise CouponError(msg.PHONE_USED_UP)
 
     subtotal = sum(l.total for l in lines)
     eligible = sum(l.total for l in lines if not (coupon.exclude_discounted_items and l.promoted))
     if eligible <= 0:
-        raise CouponError("โค้ดนี้ใช้กับสินค้าที่ลดราคาอยู่แล้วไม่ได้")
+        raise CouponError(msg.NOT_FOR_DISCOUNTED)
     if eligible < coupon.min_subtotal_satang:
         short = coupon.min_subtotal_satang - eligible
-        raise CouponError(tr("ซื้อครบ {minimum} เพื่อใช้โค้ดนี้ (ขาดอีก {short})",
+        raise CouponError(tr(msg.BELOW_MINIMUM,
                              minimum=format_thb(coupon.min_subtotal_satang), short=format_thb(short)))
 
     if coupon.kind == Coupon.Kind.FREE_SHIPPING:
         if not shipping_applies:
-            raise CouponError("โค้ดส่งฟรีใช้กับการจัดส่งถึงที่หรือฝากขนส่งเท่านั้น รับที่ร้านไม่มีค่าจัดส่งอยู่แล้ว")
+            raise CouponError(msg.FREE_SHIPPING_NEEDS_DELIVERY)
         return Evaluation(coupon, 0, subtotal, subtotal, shipping_waived=True)
 
     if coupon.kind == Coupon.Kind.PERCENT:
@@ -94,7 +95,7 @@ def evaluate(code: str, lines: list[Line], *, phone: str | None = None, at: date
         off = min(coupon.value, eligible)
     off = min(off, subtotal - MIN_PAYABLE_SATANG)       # never make the goods free
     if off <= 0:
-        raise CouponError("โค้ดนี้ใช้กับยอดนี้ไม่ได้")
+        raise CouponError(msg.NOT_FOR_THIS_TOTAL)
     return Evaluation(coupon, off, subtotal, subtotal - off)
 
 

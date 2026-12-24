@@ -4,9 +4,12 @@ from django.core.exceptions import ValidationError
 from django.middleware.csrf import get_token
 from ninja import Router, Schema
 
+from maehai.core.enums import Audit
+
+from . import messages as msg
 from . import ratelimit
-from .i18n import tr
 from .auth import account_auth
+from .i18n import tr
 from .models import audit
 from .permissions import ROLES, permissions_of, role_of
 
@@ -54,7 +57,7 @@ def password_errors(user, password: str) -> list[str]:
         validate_password(password, user)
         return []
     except ValidationError as e:
-        return [tr(THAI_PASSWORD_MESSAGES.get(err.code, "รหัสผ่านนี้ไม่ปลอดภัยพอ")) for err in e.error_list]
+        return [tr(THAI_PASSWORD_MESSAGES.get(err.code, msg.PASSWORD_WEAK)) for err in e.error_list]
 
 
 @router.post("/login", response={200: MeOut, 401: dict})
@@ -67,7 +70,7 @@ def login_view(request, data: LoginIn):
     if user is None or not user.is_staff or role_of(user) is None:
         ratelimit.failed("login_fail_ip", ip)
         ratelimit.failed("login_fail_user", name)
-        return 401, {"detail": tr("ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง")}
+        return 401, {"detail": tr(msg.WRONG_LOGIN)}
     ratelimit.forgive("login_fail_user", name)
     login(request, user)
     return 200, me_out(user)
@@ -91,9 +94,9 @@ def change_password(request, data: PasswordIn):
     ratelimit.blocked("login_fail_user", name)                  # guessing the current password is throttled like logging in
     if not user.check_password(data.current_password):
         ratelimit.failed("login_fail_user", name)
-        return 400, {"detail": tr("รหัสผ่านปัจจุบันไม่ถูกต้อง")}
+        return 400, {"detail": tr(msg.WRONG_CURRENT_PASSWORD)}
     if data.new_password == data.current_password:
-        return 422, {"detail": tr("รหัสผ่านใหม่ต้องไม่ซ้ำรหัสเดิม")}
+        return 422, {"detail": tr(msg.PASSWORD_UNCHANGED)}
     errors = password_errors(user, data.new_password)
     if errors:
         return 422, {"detail": " ".join(errors)}
@@ -103,7 +106,7 @@ def change_password(request, data: PasswordIn):
     if getattr(user, "staff_profile", None):
         user.staff_profile.must_change_password = False
         user.staff_profile.save(update_fields=["must_change_password"])
-    audit(request, "password.change", user.get_username())
+    audit(request, Audit.PASSWORD_CHANGE, user.get_username())
     return 200, me_out(user)
 
 

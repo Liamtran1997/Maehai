@@ -1,22 +1,27 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { SourceKind } from "@maehai/api-client";
+import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
+import { SOURCE_KINDS } from "../../lib/options";
+import { Options } from "../../components/Options";
+import { BusyButton } from "../../components/BusyButton";
+import { KEY, useRefresh } from "../../lib/queries";
 import { ErrorNotice } from "../../components/Notice";
 import { api, unwrap } from "../../lib/api";
 import { useSources } from "./shared";
 import { t } from "../../i18n";
 
 export function SourcesTab() {
-  const qc = useQueryClient();
+  const reload = useRefresh();
   const sources = useSources();
   const [editing, setEditing] = useState<number | null>(null);
-  const [form, setForm] = useState({ name: "", kind: "buy", phone: "", note: "", is_active: true });
+  const [form, setForm] = useState({ name: "", kind: SourceKind.BUY as string, phone: "", note: "", is_active: true });
   const save = useMutation({
     mutationFn: async () => {
       const body = { name: form.name, kind: form.kind, phone: form.phone, note: form.note, is_active: form.is_active };
       if (editing) return unwrap(await api.PUT("/api/admin/inventory/sources/{source_id}", { params: { path: { source_id: editing } }, body }));
       return unwrap(await api.POST("/api/admin/inventory/sources", { body }));
     },
-    onSuccess: () => { setEditing(null); setForm({ name: "", kind: "buy", phone: "", note: "", is_active: true }); void qc.invalidateQueries({ queryKey: ["sources"] }); },
+    onSuccess: () => { setEditing(null); setForm({ name: "", kind: SourceKind.BUY as string, phone: "", note: "", is_active: true }); reload(KEY.sources); },
   });
   const onSubmit = (e: FormEvent) => { e.preventDefault(); save.mutate(); };
   return (
@@ -43,14 +48,14 @@ export function SourcesTab() {
         <div className="form-grid">
           <div className="mh-field"><label className="mh-label" htmlFor="sk">{t("ประเภท")}</label>
             <select className="mh-select" id="sk" value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}>
-              <option value="made">{t("ผลิตเอง")}</option><option value="buy">{t("ซื้อ")}</option><option value="other">{t("อื่นๆ")}</option>
+              <Options items={SOURCE_KINDS} />
             </select></div>
           <div className="mh-field"><label className="mh-label" htmlFor="sp">{t("เบอร์โทร")}</label><input className="mh-input" id="sp" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value })} /></div>
         </div>
         <div className="mh-field"><label className="mh-label" htmlFor="sno">{t("หมายเหตุ")}</label><input className="mh-input" id="sno" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></div>
         {editing && <label className="mh-row" style={{ gap: 8 }}><input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} /> {t("ใช้งานอยู่")}</label>}
         <ErrorNotice error={save.error} />
-        <button className="mh-btn mh-btn--primary" type="submit" disabled={save.isPending}>{save.isPending ? t("กำลังบันทึก…") : t("บันทึก")}</button>
+        <BusyButton busy={save.isPending}>{t("บันทึก")}</BusyButton>
       </form>
     </div>
   );

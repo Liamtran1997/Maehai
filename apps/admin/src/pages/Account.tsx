@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { BusyButton } from "../components/BusyButton";
 import { ErrorNotice } from "../components/Notice";
 import { useAuth } from "../lib/auth";
 import { t } from "../i18n";
@@ -32,7 +33,7 @@ export function Account() {
       <div className="mh-field"><label className="mh-label" htmlFor="agn">{t("พิมพ์รหัสผ่านใหม่อีกครั้ง")}</label><input className="mh-input" id="agn" name="again" type="password" autoComplete="new-password" required /></div>
       <ErrorNotice error={error} />
       {done && <div className="notice notice--ok" role="status"><p>{t("เปลี่ยนรหัสผ่านแล้ว อุปกรณ์อื่นที่ล็อกอินอยู่จะถูกออกจากระบบ")}</p></div>}
-      <button className="mh-btn mh-btn--primary" type="submit" disabled={busy}>{busy ? t("กำลังบันทึก…") : t("บันทึกรหัสผ่านใหม่")}</button>
+      <BusyButton busy={busy}>{t("บันทึกรหัสผ่านใหม่")}</BusyButton>
     </form>
   );
 }

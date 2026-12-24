@@ -1,5 +1,8 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Perm } from "@maehai/api-client";
+import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
+import { BusyButton } from "../../components/BusyButton";
+import { STOCK_KEYS, useRefresh } from "../../lib/queries";
 import { ErrorNotice } from "../../components/Notice";
 import { api, unwrap } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
@@ -7,12 +10,12 @@ import { useMaterials, type MatRow } from "./shared";
 import { t } from "../../i18n";
 
 export function MaterialsTab() {
-  const qc = useQueryClient();
+  const reload = useRefresh();
   const { can } = useAuth();
   const mats = useMaterials();
   const [editing, setEditing] = useState<MatRow | null>(null);
   const [form, setForm] = useState({ code: "", name: "", kind: "material", unit: "", low: "", note: "" });
-  const refresh = () => { for (const k of ["materials", "stock", "report"]) void qc.invalidateQueries({ queryKey: [k] }); };
+  const refresh = () => reload(...STOCK_KEYS);
   const save = useMutation({
     mutationFn: async () => {
       const body = { name: form.name, kind: form.kind, low_stock_threshold: form.low.trim() || null, note: form.note, is_active: true };
@@ -34,7 +37,7 @@ export function MaterialsTab() {
                 <td>{m.kind_label}</td>
                 <td>{m.unit}</td>
                 <td className="num">{m.low_stock_threshold ?? "—"}</td>
-                <td>{can("inventory.receive") && <button className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => { setEditing(m); setForm({ code: m.code, name: m.name, kind: m.kind, unit: m.unit, low: m.low_stock_threshold ?? "", note: m.note }); }}>{t("แก้ไข")}</button>}</td>
+                <td>{can(Perm.INVENTORY_RECEIVE) && <button className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => { setEditing(m); setForm({ code: m.code, name: m.name, kind: m.kind, unit: m.unit, low: m.low_stock_threshold ?? "", note: m.note }); }}>{t("แก้ไข")}</button>}</td>
               </tr>
             ))}
             {mats.data?.length === 0 && <tr><td colSpan={5} className="ink-muted">{t("ยังไม่มีวัตถุดิบหรือวัสดุ")}</td></tr>}
@@ -42,7 +45,7 @@ export function MaterialsTab() {
         </table>
       </div>
       <div style={{ display: "grid", gap: 16, minWidth: 0 }}>
-        {can("inventory.receive") && (
+        {can(Perm.INVENTORY_RECEIVE) && (
           <form className="apanel" onSubmit={onSubmit}>
             <div className="apanel-head"><h2>{editing ? t("แก้ไขรายการ") : t("เพิ่มวัตถุดิบหรือวัสดุ")}</h2>{editing && <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setEditing(null)}>{t("ยกเลิก")}</button>}</div>
             <div className="mh-field"><label className="mh-label" htmlFor="mn">{t("ชื่อ")}</label><input className="mh-input" id="mn" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></div>
@@ -58,7 +61,7 @@ export function MaterialsTab() {
             <div className="mh-field"><label className="mh-label" htmlFor="mnote">{t("หมายเหตุ")}</label><input className="mh-input" id="mnote" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} /></div>
             {editing?.in_use && <p className="xs ink-muted">{t("หน่วยเปลี่ยนไม่ได้แล้ว เพราะมีการเคลื่อนไหวแล้ว")}</p>}
             <ErrorNotice error={save.error} />
-            <button className="mh-btn mh-btn--primary" type="submit" disabled={save.isPending}>{save.isPending ? t("กำลังบันทึก…") : t("บันทึก")}</button>
+            <BusyButton busy={save.isPending}>{t("บันทึก")}</BusyButton>
           </form>
         )}
       </div>

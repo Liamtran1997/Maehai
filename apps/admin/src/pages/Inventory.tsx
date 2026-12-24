@@ -1,11 +1,16 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Perm } from "@maehai/api-client";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { WASTE_KINDS } from "../lib/options";
+import { Options } from "../components/Options";
+import { BusyButton } from "../components/BusyButton";
+import { KEY, STOCK_KEYS, useRefresh } from "../lib/queries";
 import { ErrorNotice } from "../components/Notice";
 import { api, unwrap } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { ImportPanel } from "./warehouse/ImportPanel";
-import { useBranches, WASTE_KINDS } from "./warehouse/shared";
+import { useBranches } from "./warehouse/shared";
 import { showDate, t } from "../i18n";
 
 type Mode = "adjust" | "limits";
@@ -14,10 +19,10 @@ type Mode = "adjust" | "limits";
 // transfer slips. Wrong figures are corrected with a stock count. Here: what is thrown away.
 
 export function Inventory() {
-  const qc = useQueryClient();
+  const reload = useRefresh();
   const { can } = useAuth();
-  const canAdjust = can("inventory.adjust");
-  const canApprove = can("inventory.approve");
+  const canAdjust = can(Perm.INVENTORY_ADJUST);
+  const canApprove = can(Perm.INVENTORY_APPROVE);
   const nav = useNavigate();
   const [q, setQ] = useState("");
   const [sku, setSku] = useState<string | null>(null);
@@ -28,8 +33,8 @@ export function Inventory() {
   const [menu, setMenu] = useState<string | null>(null);
 
   const branches = useBranches();
-  const stock = useQuery({ queryKey: ["stock", q], placeholderData: (p) => p, queryFn: async () => unwrap(await api.GET("/api/admin/inventory/stock", { params: { query: { q: q || undefined } } })) });
-  const moves = useQuery({ queryKey: ["movements", sku], queryFn: async () => unwrap(await api.GET("/api/admin/inventory/movements", { params: { query: { sku: sku ?? undefined, limit: 20 } } })) });
+  const stock = useQuery({ queryKey: [KEY.stock, q], placeholderData: (p) => p, queryFn: async () => unwrap(await api.GET("/api/admin/inventory/stock", { params: { query: { q: q || undefined } } })) });
+  const moves = useQuery({ queryKey: [KEY.movements, sku], queryFn: async () => unwrap(await api.GET("/api/admin/inventory/movements", { params: { query: { sku: sku ?? undefined, limit: 20 } } })) });
 
   // Summary tiles and the "ใกล้หมด" filter are computed from the rows already loaded.
   const rows = stock.data ?? [];
@@ -40,7 +45,7 @@ export function Inventory() {
   const trackedCount = rows.filter((r) => r.track_stock).length;
   const visible = lowOnly ? rows.filter(isLow) : rows;
   const row = stock.data?.find((r) => r.sku === sku);
-  const refresh = () => { for (const k of ["stock", "movements", "todo", "summary"]) void qc.invalidateQueries({ queryKey: [k] }); };
+  const refresh = () => reload(...STOCK_KEYS);
 
   const track = useMutation({
     mutationFn: async (v: { sku: string; track: boolean }) => unwrap(await api.POST("/api/admin/inventory/variants/{sku}/track", { params: { path: { sku: v.sku } }, body: { track: v.track } })),
@@ -57,7 +62,7 @@ export function Inventory() {
   });
   const countOne = useMutation({
     mutationFn: async (code: string) => unwrap(await api.POST("/api/admin/inventory/counts", { body: { branch: branchCode, skus: [code], material_codes: [], note: "" } })),
-    onSuccess: (d) => { for (const k of ["counts", "documents"]) void qc.invalidateQueries({ queryKey: [k] }); nav(`/warehouse?tab=counts&open=${d.number}`); },
+    onSuccess: (d) => { reload(...STOCK_KEYS); nav(`/warehouse?tab=counts&open=${d.number}`); },
   });
   const branchCode = form.branch || branches.data?.[0]?.code || "";
   const level = row?.levels.find((l) => l.branch === branchCode);
@@ -165,7 +170,7 @@ export function Inventory() {
                   <select className="mh-select" id="ib" value={form.branch || branches.data?.[0]?.code} onChange={(e) => setForm({ ...form, branch: e.target.value })}>{branches.data?.map((b) => <option key={b.code} value={b.code}>{b.name}</option>)}</select></div>
                 {mode === "adjust" && (
                   <div className="mh-field"><label className="mh-label" htmlFor="ir">{t("เสียเพราะ")}</label>
-                    <select className="mh-select" id="ir" value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}>{WASTE_KINDS.map((k) => <option key={k.v} value={k.v}>{k.l}</option>)}</select></div>
+                    <select className="mh-select" id="ir" value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}><Options items={WASTE_KINDS} /></select></div>
                 )}
               </div>
               {mode === "limits" ? (
@@ -180,7 +185,7 @@ export function Inventory() {
                   <ErrorNotice error={saveLimits.error ?? soldOut.error} />
                   {saveLimits.isSuccess && <div className="notice notice--ok" role="status"><p>{t("บันทึกแล้ว")}</p></div>}
                   {soldOut.isSuccess && <div className="notice notice--ok" role="status"><p>{t("หยุดขายออนไลน์แล้ว สต็อกที่เหลือคือของที่จองไว้ให้คำสั่งซื้อเท่านั้น")}</p></div>}
-                  <button className="mh-btn mh-btn--primary" type="submit" disabled={saveLimits.isPending}>{saveLimits.isPending ? t("กำลังบันทึก…") : t("บันทึกโควตาและจุดเตือน")}</button>
+                  <BusyButton busy={saveLimits.isPending}>{t("บันทึกโควตาและจุดเตือน")}</BusyButton>
                   <button type="button" className="mh-btn mh-btn--danger" disabled={soldOut.isPending || !row.track_stock}
                     onClick={() => { if (window.confirm(t("ขายหน้าร้านหมดแล้วใช่ไหม ร้านออนไลน์จะหยุดขายสินค้านี้ที่สาขานี้ทันที (คำสั่งซื้อที่จองไว้แล้วยังส่งได้ตามปกติ)"))) soldOut.mutate(); }}>
                     {soldOut.isPending ? t("กำลังบันทึก…") : t("หมดหน้าร้าน — หยุดขายออนไลน์ทันที")}
@@ -193,11 +198,11 @@ export function Inventory() {
                   <div className="mh-field"><label className="mh-label" htmlFor="in">{form.kind === "other" ? t("หมายเหตุ") : t("หมายเหตุ (ถ้ามี)")}</label><input className="mh-input" id="in" required={form.kind === "other"} maxLength={200} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder={t("เช่น ล็อตเช้า")} /></div>
                   <ErrorNotice error={save.error} />
                   {save.isSuccess && <div className="notice notice--ok" role="status"><p>{t("บันทึกแล้ว")}</p></div>}
-                  <button className="mh-btn mh-btn--primary" type="submit" disabled={save.isPending}>{save.isPending ? t("กำลังบันทึก…") : t("บันทึก")}</button>
+                  <BusyButton busy={save.isPending}>{t("บันทึก")}</BusyButton>
                   <p className="xs ink-muted">{t("ลดต่ำกว่าจำนวนที่จองไว้ไม่ได้ ถ้าเกินวงเงินของสาขาวันนี้ ให้เจ้าของร้านหรือผู้จัดการบันทึก")}</p>
                   <hr className="hr" />
                   <p className="sm">{t("จำนวนในระบบไม่ตรงกับของจริง? นับรายการนี้แล้วระบบจะปรับให้")}</p>
-                  <button className="mh-btn mh-btn--secondary" type="button" disabled={countOne.isPending || !row.track_stock} onClick={() => countOne.mutate(row.sku)}>{countOne.isPending ? t("กำลังเปิด…") : t("นับรายการนี้")}</button>
+                  <BusyButton busy={countOne.isPending} look="secondary" busyText={t("กำลังเปิด…")} disabled={!row.track_stock} type="button" onClick={() => countOne.mutate(row.sku)}>{t("นับรายการนี้")}</BusyButton>
                   <ErrorNotice error={countOne.error} />
                 </>
               )}

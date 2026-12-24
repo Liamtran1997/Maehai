@@ -7,10 +7,13 @@ from django.utils.module_loading import import_string
 from ninja.errors import HttpError
 from promptpay import qrcode
 
+from maehai.core import messages as common
+from maehai.core.money import format_thb
 from maehai.notifications import events as notify
 from maehai.orders import services as order_services
-from maehai.orders.models import Order, OrderStatus
+from maehai.orders.models import Order, OrderEventKind, OrderStatus
 
+from . import messages as msg
 from .models import Payment, PaymentStatus, Refund
 
 ALLOWED_SLIP_TYPES = {"image/jpeg", "image/png", "image/webp"}
@@ -30,11 +33,11 @@ def start_payment(order: Order) -> Payment:
     """Get the live QR for an order, or make a new one. Order must be waiting for payment with a known total."""
     order = Order.objects.select_for_update().get(pk=order.pk)
     if order.status != OrderStatus.WAITING_PAYMENT or order.total_satang is None:
-        raise HttpError(409, "คำสั่งซื้อนี้ยังชำระเงินไม่ได้")
+        raise HttpError(409, msg.NOT_PAYABLE)
     if order.needs_terms:
-        raise HttpError(409, "กรุณายอมรับนโยบายความเป็นส่วนตัวและเงื่อนไขการสั่งซื้อก่อน")
+        raise HttpError(409, common.TERMS_REQUIRED)
     if not settings.PROMPTPAY_ID:
-        raise HttpError(503, "ร้านยังไม่ได้ตั้งค่า PromptPay")
+        raise HttpError(503, msg.PROMPTPAY_NOT_SET)
 
     for p in order.payments.filter(status__in=[PaymentStatus.PENDING, PaymentStatus.SLIP_SUBMITTED]):
         if _is_live(p) and p.amount_satang == order.total_satang:
@@ -53,9 +56,9 @@ def start_payment(order: Order) -> Payment:
 
 def _check_slip(file) -> None:
     if file.content_type not in ALLOWED_SLIP_TYPES:
-        raise HttpError(422, "รองรับเฉพาะรูป JPG, PNG หรือ WebP")
+        raise HttpError(422, msg.SLIP_TYPES)
     if file.size > settings.SLIP_MAX_BYTES:
-        raise HttpError(422, "ไฟล์ใหญ่เกิน 5 MB")
+        raise HttpError(422, msg.SLIP_TOO_BIG)
 
 
 @transaction.atomic
@@ -63,12 +66,12 @@ def submit_slip(payment: Payment, file) -> Payment:
     _check_slip(file)
     payment = Payment.objects.select_for_update().select_related("order").get(pk=payment.pk)
     if payment.status not in (PaymentStatus.PENDING, PaymentStatus.SLIP_SUBMITTED):
-        raise HttpError(409, "การชำระเงินนี้ปิดแล้ว")
+        raise HttpError(409, msg.PAYMENT_CLOSED)
     payment.slip = file
     payment.slip_submitted_at = timezone.now()
     payment.status = PaymentStatus.SLIP_SUBMITTED
     payment.save()
-    order_services.log(payment.order, "slip_submitted", f"฿{payment.amount_satang / 100:,.2f}")
+    order_services.log(payment.order, OrderEventKind.SLIP_SUBMITTED, format_thb(payment.amount_satang))
 
     result = import_string(settings.SLIP_VERIFIER)().verify(payment)
     if result.ok is True:
@@ -86,12 +89,12 @@ def confirm(payment: Payment, actor: str) -> Payment:
     if payment.status == PaymentStatus.CONFIRMED:
         return payment
     if payment.status in (PaymentStatus.REJECTED, PaymentStatus.EXPIRED) and payment.slip_submitted_at is None:
-        raise HttpError(409, "ยังไม่มีสลิปสำหรับรายการนี้")
+        raise HttpError(409, msg.NO_SLIP)
     order = Order.objects.select_for_update().get(pk=payment.order_id)
     if order.status != OrderStatus.WAITING_PAYMENT:
-        raise HttpError(409, "สถานะคำสั่งซื้อไม่ตรง ยืนยันการชำระไม่ได้")
+        raise HttpError(409, msg.ORDER_NOT_WAITING)
     if payment.amount_satang != order.total_satang:
-        raise HttpError(409, "ยอดชำระไม่ตรงกับยอดคำสั่งซื้อ")
+        raise HttpError(409, msg.AMOUNT_MISMATCH)
     payment.status = PaymentStatus.CONFIRMED
     payment.confirmed_at = timezone.now()
     payment.decided_by = actor
@@ -105,12 +108,12 @@ def confirm(payment: Payment, actor: str) -> Payment:
 def reject(payment: Payment, actor: str, reason: str) -> Payment:
     payment = Payment.objects.select_for_update().select_related("order").get(pk=payment.pk)
     if payment.status != PaymentStatus.SLIP_SUBMITTED:
-        raise HttpError(409, "รายการนี้ไม่ได้รอตรวจสลิป")
+        raise HttpError(409, msg.NOT_WAITING_FOR_REVIEW)
     payment.status = PaymentStatus.REJECTED
     payment.decided_by = actor
     payment.reject_reason = reason[:200]
     payment.save()
-    order_services.log(payment.order, "payment_rejected", reason[:200], actor=actor)
+    order_services.log(payment.order, OrderEventKind.PAYMENT_REJECTED, reason[:200], actor=actor)
     notify.slip_rejected(payment.order, reason[:200])
     return payment
 
@@ -125,16 +128,16 @@ def record_refund(order: Order, *, amount_satang: int, paid_on: date, method: st
     order = Order.objects.select_for_update().get(pk=order.pk)
     payment = order.payments.filter(status=PaymentStatus.CONFIRMED).first()
     if order.status != OrderStatus.CANCELLED or payment is None:
-        raise HttpError(409, "บันทึกการคืนเงินได้เฉพาะคำสั่งซื้อที่ชำระเงินแล้วและถูกยกเลิก")
+        raise HttpError(409, msg.NOTHING_TO_REFUND)
     if Refund.objects.filter(payment=payment).exists():
-        raise HttpError(409, "บันทึกการคืนเงินไปแล้ว")
+        raise HttpError(409, msg.ALREADY_REFUNDED)
     if amount_satang > payment.amount_satang:
-        raise HttpError(422, "ยอดคืนมากกว่ายอดที่ลูกค้าชำระ")
+        raise HttpError(422, msg.REFUND_TOO_MUCH)
     if amount_satang < payment.amount_satang and not note.strip():
-        raise HttpError(422, "คืนไม่เต็มจำนวน ต้องเขียนเหตุผล")
+        raise HttpError(422, msg.PARTIAL_REFUND_NEEDS_REASON)
     if not timezone.localdate(payment.confirmed_at) <= paid_on <= timezone.localdate():
-        raise HttpError(422, "วันที่คืนเงินต้องอยู่ระหว่างวันที่รับชำระกับวันนี้")
+        raise HttpError(422, msg.BAD_REFUND_DATE)
     refund = Refund.objects.create(payment=payment, amount_satang=amount_satang, paid_on=paid_on, method=method,
                                    reference=reference.strip(), note=note.strip(), recorded_by=actor)
-    order_services.log(order, "refunded", f"คืนเงินแล้ว ฿{amount_satang / 100:,.2f}", actor=actor)
+    order_services.log(order, OrderEventKind.REFUNDED, f"คืนเงินแล้ว {format_thb(amount_satang)}", actor=actor)
     return refund

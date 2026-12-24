@@ -1,15 +1,14 @@
 from django.conf import settings
 from django.db import models
 
+from maehai.core.enums import Role
+
 
 class StaffProfile(models.Model):
     """Role and onboarding state of a back-office user. See permissions.py for what each role may do."""
 
-    ROLE_CHOICES = [("owner", "เจ้าของร้าน"), ("manager", "ผู้จัดการ"), ("branch_manager", "ผู้จัดการสาขา"),
-                    ("sales", "พนักงานขาย"), ("warehouse", "พนักงานคลัง"), ("content", "พนักงานดูแลสินค้า")]
-
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="staff_profile")
-    role = models.CharField(max_length=20, choices=ROLE_CHOICES)
+    role = models.CharField(max_length=20, choices=Role.choices)
     display_name = models.CharField(max_length=80, blank=True)
     must_change_password = models.BooleanField(default=False, help_text="Set when an owner creates the account or resets the password")
     created_by = models.CharField(max_length=150, blank=True)

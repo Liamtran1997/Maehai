@@ -9,9 +9,11 @@ from ninja.pagination import LimitOffsetPagination, paginate
 
 from maehai.catalog.models import Product
 from maehai.catalog.pricing import prices_for
-from maehai.core.auth import requires
+from maehai.core.auth import actor_of, requires
+from maehai.core.enums import Audit, Perm
 from maehai.core.i18n import tr
 from maehai.core.models import audit
+from maehai.core.money import format_thb
 from maehai.core.permissions import check, has
 from maehai.inventory import services as stock
 from maehai.inventory.models import Branch
@@ -19,9 +21,10 @@ from maehai.payments import services as payment_services
 from maehai.payments.models import Payment
 from maehai.shipping.schedule import earliest_fulfillment_date
 
+from . import messages as msg
 from . import services
 from .access import staff_methods, staff_orders
-from .models import Order, OrderChannel, OrderStatus
+from .models import Order, OrderChannel, OrderEventKind, OrderStatus
 from .schemas import (
     BranchIn,
     FeeIn,
@@ -52,7 +55,7 @@ def _payment(request, payment_id: int) -> Payment:
     return get_object_or_404(Payment, pk=payment_id, order__in=staff_orders(request))
 
 
-@router.get("/orders", response=list[OrderSummaryOut], auth=requires("orders.view"))
+@router.get("/orders", response=list[OrderSummaryOut], auth=requires(Perm.ORDERS_VIEW))
 @paginate(LimitOffsetPagination)
 def list_orders(request, status: str | None = None, q: str | None = None, channel: str | None = None, refund_due: bool = False):
     qs = staff_orders(request).select_related("shipping_method")
@@ -74,7 +77,7 @@ def order_out_summary(o: Order) -> dict:
             "channel": o.channel, "channel_label": tr(OrderChannel(o.channel).label)}
 
 
-@router.get("/order-options", response=OrderOptionsOut, auth=requires("orders.create"))
+@router.get("/order-options", response=OrderOptionsOut, auth=requires(Perm.ORDERS_CREATE))
 def order_options(request):
     """What the "order for a customer" form offers: today's prices and what is left, as in the shop."""
     products = list(Product.objects.visible().prefetch_related("variants"))
@@ -89,85 +92,85 @@ def order_options(request):
     }
 
 
-@router.post("/orders", response={201: OrderOut}, auth=requires("orders.create"))
+@router.post("/orders", response={201: OrderOut}, auth=requires(Perm.ORDERS_CREATE))
 def create_order(request, data: StaffOrderIn):
     """Place an order for a customer who wrote on LINE or called. They get the link, agree to the terms there and pay."""
     if not staff_methods(request).filter(code=data.shipping_method).exists():
-        raise HttpError(403, "สร้างได้เฉพาะออเดอร์ที่สาขาของคุณจัดสินค้า")
+        raise HttpError(403, msg.NOT_YOUR_BRANCH)
     with transaction.atomic():
         order = services.create_order(
             items=[(i.sku, i.quantity) for i in data.items], customer_name=data.customer_name, phone=data.phone,
             shipping_code=data.shipping_method, requested_date=data.requested_date, address=data.address.dict(), note=data.note,
-            coupon_code=data.coupon_code, channel=data.channel, created_by=request.user.get_username())
+            coupon_code=data.coupon_code, channel=data.channel, created_by=actor_of(request))
         if not staff_orders(request).filter(pk=order.pk).exists():      # another branch had to fill it: they could not even open it
-            raise HttpError(409, "สาขาของคุณมีสินค้าไม่พอสำหรับคำสั่งซื้อนี้")
-    return 201, order_out(request, _fresh(order), staff=True, can_see_slips=has(request.user, "payments.review"))
+            raise HttpError(409, msg.YOUR_BRANCH_IS_SHORT)
+    return 201, order_out(request, _fresh(order), staff=True, can_see_slips=has(request.user, Perm.PAYMENTS_REVIEW))
 
 
-@router.post("/orders/{number}/refund", response=OrderOut, auth=requires("orders.cancel_paid"))
+@router.post("/orders/{number}/refund", response=OrderOut, auth=requires(Perm.ORDERS_CANCEL_PAID))
 def record_refund(request, number: str, data: RefundIn):
     """Write down that the customer got their money back. Nothing is transferred from here."""
     order = get_object_or_404(staff_orders(request), number=number)
     refund = payment_services.record_refund(order, amount_satang=data.amount_satang, paid_on=data.paid_on, method=data.method,
-                                            reference=data.reference, note=data.note, actor=request.user.get_username())
-    audit(request, "order.refund", order.number, " · ".join(filter(None, [
-        f"฿{refund.amount_satang / 100:,.2f}", refund.get_method_display(), refund.reference, refund.note])))
-    return order_out(request, _fresh(order), staff=True, can_see_slips=has(request.user, "payments.review"))
+                                            reference=data.reference, note=data.note, actor=actor_of(request))
+    audit(request, Audit.ORDER_REFUND, order.number, " · ".join(filter(None, [
+        format_thb(refund.amount_satang), refund.get_method_display(), refund.reference, refund.note])))
+    return order_out(request, _fresh(order), staff=True, can_see_slips=has(request.user, Perm.PAYMENTS_REVIEW))
 
 
-@router.get("/orders/{number}", response=OrderOut, auth=requires("orders.view"))
+@router.get("/orders/{number}", response=OrderOut, auth=requires(Perm.ORDERS_VIEW))
 def get_order(request, number: str):
-    return order_out(request, get_object_or_404(_qs(request), number=number), staff=True, can_see_slips=has(request.user, "payments.review"))
+    return order_out(request, get_object_or_404(_qs(request), number=number), staff=True, can_see_slips=has(request.user, Perm.PAYMENTS_REVIEW))
 
 
-@router.post("/orders/{number}/fee", response=OrderOut, auth=requires("orders.quote"))
+@router.post("/orders/{number}/fee", response=OrderOut, auth=requires(Perm.ORDERS_QUOTE))
 def set_fee(request, number: str, data: FeeIn):
-    order = services.quote_fee(get_object_or_404(staff_orders(request), number=number), data.fee_satang, actor=request.user.get_username())
-    return order_out(request, _fresh(order), staff=True, can_see_slips=has(request.user, "payments.review"))
+    order = services.quote_fee(get_object_or_404(staff_orders(request), number=number), data.fee_satang, actor=actor_of(request))
+    return order_out(request, _fresh(order), staff=True, can_see_slips=has(request.user, Perm.PAYMENTS_REVIEW))
 
 
-@router.post("/orders/{number}/status", response=OrderOut, auth=requires("orders.view"))
+@router.post("/orders/{number}/status", response=OrderOut, auth=requires(Perm.ORDERS_VIEW))
 def set_status(request, number: str, data: StatusIn):
     order = get_object_or_404(staff_orders(request), number=number)
     if data.status == OrderStatus.CANCELLED:
         # Cancelling after payment means the shop owes money back, so it needs the stronger permission.
         paid = order.status in (OrderStatus.PAID, OrderStatus.PACKING)
-        check(request, "orders.cancel_paid" if paid else "orders.cancel")
+        check(request, Perm.ORDERS_CANCEL_PAID if paid else Perm.ORDERS_CANCEL)
         if paid:
-            audit(request, "order.cancel_paid", order.number, f"สถานะก่อนยกเลิก: {order.status}")
+            audit(request, Audit.ORDER_CANCEL_PAID, order.number, f"สถานะก่อนยกเลิก: {order.status}")
     else:
-        check(request, "orders.fulfil")
-    order = services.staff_set_status(order, data.status, actor=request.user.get_username(), tracking_ref=data.tracking_ref)
-    return order_out(request, _fresh(order), staff=True, can_see_slips=has(request.user, "payments.review"))
+        check(request, Perm.ORDERS_FULFIL)
+    order = services.staff_set_status(order, data.status, actor=actor_of(request), tracking_ref=data.tracking_ref)
+    return order_out(request, _fresh(order), staff=True, can_see_slips=has(request.user, Perm.PAYMENTS_REVIEW))
 
 
-@router.post("/payments/{payment_id}/confirm", response=PaymentOut, auth=requires("payments.review"))
+@router.post("/payments/{payment_id}/confirm", response=PaymentOut, auth=requires(Perm.PAYMENTS_REVIEW))
 def confirm_payment(request, payment_id: int):
-    p = payment_services.confirm(_payment(request, payment_id), actor=request.user.get_username())
+    p = payment_services.confirm(_payment(request, payment_id), actor=actor_of(request))
     return payment_out(request, p, include_qr=False, staff=True)
 
 
-@router.post("/payments/{payment_id}/reject", response=PaymentOut, auth=requires("payments.review"))
+@router.post("/payments/{payment_id}/reject", response=PaymentOut, auth=requires(Perm.PAYMENTS_REVIEW))
 def reject_payment(request, payment_id: int, data: RejectIn):
-    p = payment_services.reject(_payment(request, payment_id), actor=request.user.get_username(), reason=data.reason)
+    p = payment_services.reject(_payment(request, payment_id), actor=actor_of(request), reason=data.reason)
     return payment_out(request, p, include_qr=False, staff=True)
 
 
-@router.post("/orders/{number}/branch", response=OrderOut, auth=requires("orders.fulfil"))
+@router.post("/orders/{number}/branch", response=OrderOut, auth=requires(Perm.ORDERS_FULFIL))
 def set_branch(request, number: str, data: BranchIn):
     """Choose which branch's stock fills a delivery order. Pickup orders always use the branch the customer picked."""
     order = get_object_or_404(staff_orders(request), number=number)
     if order.shipping_method.branch_id:
-        raise HttpError(409, "ออเดอร์รับที่ร้านเปลี่ยนสาขาไม่ได้")
+        raise HttpError(409, msg.PICKUP_KEEPS_BRANCH)
     if order.status not in (OrderStatus.PENDING_QUOTE, OrderStatus.WAITING_PAYMENT, OrderStatus.PAID, OrderStatus.PACKING):
-        raise HttpError(409, "คำสั่งซื้อนี้ปิดแล้ว")
+        raise HttpError(409, msg.ORDER_CLOSED)
     branch = get_object_or_404(Branch, code=data.branch, is_active=True)
     stock.reassign_branch(order, branch)
-    services.log(order, "branch", f"จัดจากสาขา {branch.name}", actor=request.user.get_username())
-    return order_out(request, _fresh(order), staff=True, can_see_slips=has(request.user, "payments.review"))
+    services.log(order, OrderEventKind.BRANCH, f"จัดจากสาขา {branch.name}", actor=actor_of(request))
+    return order_out(request, _fresh(order), staff=True, can_see_slips=has(request.user, Perm.PAYMENTS_REVIEW))
 
 
-@router.get("/payments/{payment_id}/slip", auth=requires("payments.review"))
+@router.get("/payments/{payment_id}/slip", auth=requires(Perm.PAYMENTS_REVIEW))
 def download_slip(request, payment_id: int):
     """Payment slips are private. They are stored outside the public /media paths and only served here to logged-in staff."""
     p = _payment(request, payment_id)

@@ -6,12 +6,11 @@ from django.db.models import Exists, OuterRef
 from django.utils import timezone
 
 from maehai.orders import services
-from maehai.orders.models import Order, OrderEvent, OrderStatus
+from maehai.orders.models import Order, OrderEvent, OrderEventKind, OrderStatus
 from maehai.payments.models import PaymentStatus
 
-
 # The customer can only pay (again) from these moments on, so the time to pay starts over.
-RESTARTS_THE_CLOCK = ("fee_quoted", "payment_rejected")
+RESTARTS_THE_CLOCK = (OrderEventKind.FEE_QUOTED, OrderEventKind.PAYMENT_REJECTED)
 
 
 class Command(BaseCommand):

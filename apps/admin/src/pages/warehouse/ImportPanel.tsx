@@ -1,5 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
+import { BusyButton } from "../../components/BusyButton";
 import { ErrorNotice } from "../../components/Notice";
 import { api, unwrap } from "../../lib/api";
 import { t } from "../../i18n";
@@ -82,9 +83,7 @@ export function ImportPanel({ onClose, onDone }: { onClose: () => void; onDone: 
             </table>
           </div>
           {p.rows.length > shown.length && <p className="xs ink-muted">{t("แสดง##count")} {shown.length} {t("จาก")} {p.rows.length} {t("แถว (แถวที่ผิดอยู่ก่อน)")}</p>}
-          <button type="button" className="mh-btn mh-btn--primary" disabled={apply.isPending || p.error_count > 0 || p.total === 0} onClick={() => apply.mutate()}>
-            {apply.isPending ? t("กำลังบันทึก…") : t("ยืนยันนำเข้า")}
-          </button>
+          <BusyButton busy={apply.isPending} disabled={p.error_count > 0 || p.total === 0} type="button" onClick={() => apply.mutate()}>{t("ยืนยันนำเข้า")}</BusyButton>
         </>
       )}
       {result && <div className="notice notice--ok" role="status"><p>{t("นำเข้าแล้ว")} {result.rows} {t("แถว มีการเปลี่ยนแปลง")} {result.changed} {t("รายการ ดูได้ในประวัติด้านล่าง")}</p></div>}

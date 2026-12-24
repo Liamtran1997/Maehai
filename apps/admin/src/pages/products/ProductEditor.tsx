@@ -1,6 +1,9 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Perm } from "@maehai/api-client";
+import { useMutation } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
+import { BusyButton } from "../../components/BusyButton";
+import { KEY, useRefresh } from "../../lib/queries";
 import { ErrorNotice } from "../../components/Notice";
 import { PriceHistory } from "../../components/PriceHistory";
 import { api, unwrap, uploadFile, type AdminCategory, type AdminProduct } from "../../lib/api";
@@ -10,10 +13,10 @@ import { t } from "../../i18n";
 
 /** Add or edit one product: details, photos, sizes and prices. */
 export function ProductEditor({ initial, categories, onClose }: { initial: Form; categories: AdminCategory[]; onClose: () => void }) {
-  const qc = useQueryClient();
+  const reload = useRefresh();
   const { can } = useAuth();
-  const canEdit = can("catalog.edit");
-  const canPrice = can("pricing.manage");
+  const canEdit = can(Perm.CATALOG_EDIT);
+  const canPrice = can(Perm.PRICING_MANAGE);
   const [form, setForm] = useState<Form>(initial);
   const [formError, setFormError] = useState<string | null>(null);
   const [pending, setPending] = useState<File[]>([]);
@@ -27,7 +30,7 @@ export function ProductEditor({ initial, categories, onClose }: { initial: Form;
   }, [zoom]);
   const previews = useMemo(() => pending.map((f) => URL.createObjectURL(f)), [pending]);
   useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
-  const refresh = () => void qc.invalidateQueries({ queryKey: ["admin-products"] });
+  const refresh = () => reload(KEY.products);
 
   const save = useMutation({
     mutationFn: async (f: Form) => {
@@ -246,7 +249,7 @@ export function ProductEditor({ initial, categories, onClose }: { initial: Form;
           <div className="action-bar">
             <span className="grow">{canEdit ? t("บันทึกแล้วจะแสดงตามที่ตั้งไว้ทันที") : t("ดูอย่างเดียว")}</span>
             <button type="button" className="mh-btn mh-btn--secondary" onClick={onClose}>{t("ยกเลิก")}</button>
-            {canEdit && <button type="submit" className="mh-btn mh-btn--primary" disabled={save.isPending}>{save.isPending ? t("กำลังบันทึก…") : t("บันทึก")}</button>}
+            {canEdit && <BusyButton busy={save.isPending}>{t("บันทึก")}</BusyButton>}
           </div>
         </form>
       </div>

@@ -25,7 +25,7 @@ def staff_slip(order, amount_satang: int) -> str:
 
 def staff_low_stock(variant, branch, available: int) -> str:
     what = "หมดแล้ว" if available <= 0 else f"เหลือ {available}"
-    return f"สต็อกใกล้หมด {branch.name}\n{variant.product.name} ({variant.label}) {what}\nเติมสต็อกที่: {settings.ADMIN_URL}/inventory"
+    return f"สต็อกใกล้หมด {branch.name}\n{variant} {what}\nเติมสต็อกที่: {settings.ADMIN_URL}/inventory"
 
 
 def customer_fee_quoted(order) -> str:
@@ -55,16 +55,16 @@ def link_ok(order) -> str:
 
 
 def customer_restocked(variant) -> str:
-    return (f"{variant.product.name} ({variant.label}) กลับมามีของแล้ว\nสั่งได้เลยที่: "
+    return (f"{variant} กลับมามีของแล้ว\nสั่งได้เลยที่: "
             f"{settings.PUBLIC_SHOP_URL}/products/{variant.product.slug}\n(จำนวนจำกัด ร้านไม่ได้กันของไว้ให้)")
 
 
 def restock_ok(variant) -> str:
-    return f"รับทราบ ร้านจะแจ้งทาง LINE นี้เมื่อ {variant.product.name} ({variant.label}) กลับมามีของ"
+    return f"รับทราบ ร้านจะแจ้งทาง LINE นี้เมื่อ {variant} กลับมามีของ"
 
 
 def restock_in_stock(variant) -> str:
-    return f"{variant.product.name} ({variant.label}) ตอนนี้มีของอยู่แล้ว สั่งได้เลยที่ {settings.PUBLIC_SHOP_URL}/products/{variant.product.slug}"
+    return f"{variant} ตอนนี้มีของอยู่แล้ว สั่งได้เลยที่ {settings.PUBLIC_SHOP_URL}/products/{variant.product.slug}"
 
 
 LINK_HELP = "ส่งข้อความจากหน้าคำสั่งซื้อบนเว็บเพื่อเชื่อมต่อ LINE (กดปุ่ม “รับแจ้งเตือนทาง LINE”)"

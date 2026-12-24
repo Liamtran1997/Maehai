@@ -1,7 +1,10 @@
+import { OrderChannel } from "@maehai/api-client";
 import { formatTHB } from "@maehai/ui";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { BusyButton } from "../components/BusyButton";
+import { KEY, ORDER_KEYS, useRefresh } from "../lib/queries";
 import { ErrorNotice } from "../components/Notice";
 import { api, unwrap } from "../lib/api";
 import { t } from "../i18n";
@@ -12,9 +15,9 @@ type Line = { sku: string; quantity: string };
  * shop order. The customer then gets the link, agrees to the terms there and pays (docs/specs/day-close.md, part 5). */
 export function NewOrder() {
   const nav = useNavigate();
-  const qc = useQueryClient();
-  const options = useQuery({ queryKey: ["order-options"], queryFn: async () => unwrap(await api.GET("/api/admin/order-options")) });
-  const [channel, setChannel] = useState<"line" | "phone">("line");
+  const reload = useRefresh();
+  const options = useQuery({ queryKey: [KEY.orderOptions], queryFn: async () => unwrap(await api.GET("/api/admin/order-options")) });
+  const [channel, setChannel] = useState<"line" | "phone">(OrderChannel.LINE);
   const [lines, setLines] = useState<Line[]>([{ sku: "", quantity: "1" }]);
   const [f, setF] = useState({ name: "", phone: "", method: "", date: "", note: "", coupon: "", address_line: "", subdistrict: "", district: "", province: "", postal_code: "" });
   const field = (key: keyof typeof f) => ({ value: f[key], onChange: (e: { target: { value: string } }) => setF({ ...f, [key]: e.target.value }) });
@@ -38,7 +41,7 @@ export function NewOrder() {
         },
       }));
     },
-    onSuccess: (o) => { for (const k of ["orders", "todo", "summary", "stock", "order-options"]) void qc.invalidateQueries({ queryKey: [k] }); nav(`/orders/${o.number}`); },
+    onSuccess: (o) => { reload(...ORDER_KEYS); nav(`/orders/${o.number}`); },
   });
 
   return (
@@ -50,8 +53,8 @@ export function NewOrder() {
       <form className="apanel" style={{ maxWidth: 820 }} onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate(); }}>
         <div className="mh-field"><span className="mh-label">{t("ลูกค้าสั่งทาง")}</span>
           <div className="seg" role="group" aria-label={t("ลูกค้าสั่งทาง")} style={{ alignSelf: "flex-start", justifySelf: "start" }}>
-            <button type="button" aria-pressed={channel === "line"} onClick={() => setChannel("line")}>LINE</button>
-            <button type="button" aria-pressed={channel === "phone"} onClick={() => setChannel("phone")}>{t("โทรศัพท์")}</button>
+            <button type="button" aria-pressed={channel === OrderChannel.LINE} onClick={() => setChannel(OrderChannel.LINE)}>LINE</button>
+            <button type="button" aria-pressed={channel === OrderChannel.PHONE} onClick={() => setChannel(OrderChannel.PHONE)}>{t("โทรศัพท์")}</button>
           </div></div>
         <div className="mh-field"><span className="mh-label">{t("รายการสินค้า")}</span>
           <div style={{ display: "grid", gap: 8 }}>
@@ -89,7 +92,7 @@ export function NewOrder() {
         </div>
         <div className="rowline"><span className="ink-muted">{t("ยอดสินค้า (ก่อนโค้ดและค่าจัดส่ง)")}</span><span className="mh-price num">{formatTHB(goods)}</span></div>
         <ErrorNotice error={save.error} />
-        <button className="mh-btn mh-btn--primary" type="submit" disabled={save.isPending || !method || chosen.length === 0}>{save.isPending ? t("กำลังบันทึก…") : t("สร้างออเดอร์")}</button>
+        <BusyButton busy={save.isPending} disabled={!method || chosen.length === 0}>{t("สร้างออเดอร์")}</BusyButton>
       </form>
     </>
   );

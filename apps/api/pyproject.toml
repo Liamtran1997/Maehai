@@ -27,4 +27,7 @@ line-length = 100
 
 # Real mistakes only: broken syntax, unused or undefined names, likely bugs. Style is not enforced.
 [tool.ruff.lint]
-select = ["E4", "E9", "F", "B"]
+select = ["E4", "E9", "F", "B", "I"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/migrations/*" = ["I"]        # history: written once, never tidied

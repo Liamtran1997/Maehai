@@ -4,6 +4,7 @@ from pathlib import Path
 from django.db import models
 from django.db.models import F, Min, Q
 
+from maehai.core import messages as common
 from maehai.core.i18n import tr
 from maehai.core.money import format_thb_short
 from maehai.core.storage import product_storage
@@ -202,7 +203,7 @@ class Promotion(models.Model):
 
     @property
     def customer_label(self) -> str:
-        return tr("ลด {amount}", amount=self._amount)
+        return tr(common.DISCOUNT_OFF, amount=self._amount)
 
     @property
     def _amount(self) -> str:

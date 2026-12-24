@@ -4,29 +4,25 @@ Goods still on a truck are shown separately (in transit). Goods lost or thrown a
 because they never come back to on_hand: they leave the books of the warehouse when the slip is closed.
 """
 from collections import defaultdict
-from datetime import datetime, time, timedelta
 from decimal import Decimal
 
 from django.db.models import Sum
-from django.utils import timezone
 
 from maehai.catalog.models import ProductVariant
+from maehai.core.dates import day_range
 
-from .models import Document, DocumentLine, Material, MaterialLevel, MaterialMovement, StockLevel, StockMovement
+from .models import (
+    Document,
+    DocumentLine,
+    Material,
+    MaterialLevel,
+    MaterialMovement,
+    StockLevel,
+    StockMovement,
+)
+from .quantity import as_text
 
 ZERO = Decimal(0)
-
-
-def _fmt(value) -> str:
-    """Plain decimal text without trailing zeros: 2 -> "2", 2.500 -> "2.5"."""
-    return format(Decimal(value).normalize(), "f")
-
-
-def _day_bounds(date_from, date_to):
-    tz = timezone.get_current_timezone()
-    start = timezone.make_aware(datetime.combine(date_from, time.min), tz)
-    end = timezone.make_aware(datetime.combine(date_to + timedelta(days=1), time.min), tz)
-    return start, end
 
 
 def _row(kind, obj_id, name, unit):
@@ -36,7 +32,7 @@ def _row(kind, obj_id, name, unit):
 
 
 def reconcile(branch, date_from, date_to) -> dict:
-    start, end = _day_bounds(date_from, date_to)
+    start, end = day_range(date_from, date_to)
     rows: dict[tuple, dict] = {}
 
     def row_for(kind, obj_id):
@@ -78,14 +74,14 @@ def reconcile(branch, date_from, date_to) -> dict:
 
     out = []
     for row in rows.values():
-        flows = {k: _fmt(v) for k, v in row["flows"].items()}
+        flows = {k: as_text(v) for k, v in row["flows"].items()}
         closing = row["opening"] + sum(row["flows"].values(), ZERO)
         out.append({
             "kind": row["kind"], "id": row["id"], "name": row["name"], "unit": row["unit"],
-            "opening": _fmt(row["opening"]), "flows": flows, "closing": _fmt(closing),
-            "on_hand": _fmt(row["on_hand"]), "balanced": closing == row["on_hand"],
-            "in_transit_out": _fmt(row["in_transit_out"]), "in_transit_in": _fmt(row["in_transit_in"]),
-            "lost": _fmt(row["lost"]), "discarded": _fmt(row["discarded"]), "refused": _fmt(row["refused"]),
+            "opening": as_text(row["opening"]), "flows": flows, "closing": as_text(closing),
+            "on_hand": as_text(row["on_hand"]), "balanced": closing == row["on_hand"],
+            "in_transit_out": as_text(row["in_transit_out"]), "in_transit_in": as_text(row["in_transit_in"]),
+            "lost": as_text(row["lost"]), "discarded": as_text(row["discarded"]), "refused": as_text(row["refused"]),
         })
     out.sort(key=lambda r: (r["kind"], r["name"]))
     return {"branch": branch.code, "from": date_from.isoformat(), "to": date_to.isoformat(), "rows": out,
@@ -95,7 +91,7 @@ def reconcile(branch, date_from, date_to) -> dict:
 def _blank(kind, obj_id):
     if kind == "product":
         v = ProductVariant.objects.select_related("product").get(pk=obj_id)
-        return _row(kind, obj_id, f"{v.product.name} ({v.label})", "ชิ้น")
+        return _row(kind, obj_id, str(v), "ชิ้น")
     m = Material.objects.get(pk=obj_id)
     return _row(kind, obj_id, m.name, m.unit)
 

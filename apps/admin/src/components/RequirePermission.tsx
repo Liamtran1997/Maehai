@@ -1,9 +1,10 @@
+import { Perm } from "@maehai/api-client";
 import type { ReactNode } from "react";
 import { useAuth } from "../lib/auth";
 import { t } from "../i18n";
 
 /** Shows a polite "no access" page instead of a screen full of 403 errors. The server still enforces everything. */
-export function RequirePermission({ perm, children }: { perm: string; children: ReactNode }) {
+export function RequirePermission({ perm, children }: { perm: Perm; children: ReactNode }) {
   const { can, user } = useAuth();
   if (can(perm)) return <>{children}</>;
   return (

@@ -14,7 +14,7 @@ Rules that hold everywhere:
 - Every change runs in one transaction. Any refusal (not enough stock, wrong status) rolls the whole slip back.
 """
 from datetime import timedelta
-from decimal import Decimal, InvalidOperation
+from decimal import Decimal
 
 from django.db import transaction
 from django.utils import timezone
@@ -22,13 +22,24 @@ from ninja.errors import HttpError
 
 from maehai.catalog.models import ProductVariant
 from maehai.core.i18n import tr
+from maehai.core.thai import document_number
 from maehai.notifications import events as notify
 
+from . import messages as msg
+from . import quantity
 from . import services as stock
-from .models import Branch, Document, DocumentLine, Material, MaterialLevel, MaterialMovement, Source, StockLevel, StockMovement
+from .models import (
+    Branch,
+    Document,
+    DocumentLine,
+    Material,
+    MaterialLevel,
+    MaterialMovement,
+    Source,
+    StockLevel,
+    StockMovement,
+)
 
-Q3 = Decimal("0.001")
-MAX_QTY = Decimal("1000000")
 MAX_LINES = 100
 OVERDUE_AFTER = timedelta(hours=24)
 REFUSE_REASONS = {"damaged": "ชำรุด", "wrong": "ไม่ตรงรายการ", "other": "อื่นๆ"}
@@ -41,71 +52,69 @@ PREFIX = {Document.Kind.RECEIPT: "IN", Document.Kind.TRANSFER: "TR", Document.Ki
 def central_branch() -> Branch:
     b = Branch.objects.filter(kind=Branch.Kind.CENTRAL, is_active=True).first()
     if b is None:
-        raise HttpError(409, "ยังไม่ได้ตั้งสาขาคลังกลาง")
+        raise HttpError(409, msg.NO_CENTRAL_BRANCH)
     return b
 
 
 def _qty(value, *, integer: bool) -> Decimal:
-    try:
-        d = Decimal(str(value).strip())
-    except (InvalidOperation, ValueError):
-        raise HttpError(422, "จำนวนไม่ถูกต้อง") from None
-    if not d.is_finite() or d <= 0 or d > MAX_QTY:
-        raise HttpError(422, "จำนวนต้องมากกว่า 0 และไม่เกิน 1,000,000")
-    if d.quantize(Q3) != d:
-        raise HttpError(422, "ทศนิยมได้ไม่เกิน 3 ตำแหน่ง")
-    if integer and d != d.to_integral_value():
-        raise HttpError(422, "สินค้าสำเร็จรูปต้องเป็นจำนวนเต็ม")
-    return d.quantize(Q3)
+    d = quantity.parse(value)
+    if d is None:
+        raise HttpError(422, msg.BAD_QUANTITY)
+    if not d.is_finite() or d <= 0 or d > quantity.MAX:
+        raise HttpError(422, msg.QUANTITY_RANGE)
+    if quantity.too_fine(d):
+        raise HttpError(422, msg.QUANTITY_TOO_FINE)
+    if integer and not quantity.is_whole(d):
+        raise HttpError(422, msg.QUANTITY_NOT_WHOLE)
+    return d.quantize(quantity.STEP)
 
 
 def _received(value, *, sent: Decimal, integer: bool) -> Decimal:
     """What the receiving branch counted: 0 up to what was sent (zero is allowed: nothing arrived)."""
-    try:
-        d = Decimal(str(value).strip())
-    except (InvalidOperation, ValueError):
-        raise HttpError(422, "จำนวนที่รับไม่ถูกต้อง") from None
+    d = quantity.parse(value)
+    if d is None:
+        raise HttpError(422, msg.BAD_RECEIVED_QUANTITY)
     if not d.is_finite() or d < 0 or d > sent:
-        raise HttpError(422, tr("รับได้ตั้งแต่ 0 ถึง {0:g}", sent))
-    if d.quantize(Q3) != d or (integer and d != d.to_integral_value()):
-        raise HttpError(422, "จำนวนที่รับไม่ถูกต้อง")
-    return d.quantize(Q3)
+        raise HttpError(422, tr(msg.RECEIVED_RANGE, sent))
+    if quantity.too_fine(d) or (integer and not quantity.is_whole(d)):
+        raise HttpError(422, msg.BAD_RECEIVED_QUANTITY)
+    return d.quantize(quantity.STEP)
 
 
 def _resolve_lines(lines, *, allow_hidden: bool = False) -> list[dict]:
     """Turn request lines into (variant or material, quantity). One item per line; no duplicates.
     allow_hidden: a product taken off sale can still be sent back, just not stocked or sent out again."""
     if not lines:
-        raise HttpError(422, "ต้องมีรายการสินค้าอย่างน้อย 1 รายการ")
+        raise HttpError(422, msg.NO_LINES)
     if len(lines) > MAX_LINES:
-        raise HttpError(422, tr("มีได้ไม่เกิน {0} รายการต่อใบ", MAX_LINES))
+        raise HttpError(422, tr(msg.TOO_MANY_LINES, MAX_LINES))
     out, seen = [], set()
     for ln in lines:
         sku = (ln.get("sku") or "").strip()
         code = (ln.get("material_code") or "").strip()
         if bool(sku) == bool(code):
-            raise HttpError(422, "แต่ละรายการต้องระบุ SKU หรือรหัสวัตถุดิบ อย่างใดอย่างหนึ่ง")
+            raise HttpError(422, msg.SKU_OR_MATERIAL)
         if sku:
             v = ProductVariant.objects.select_related("product").filter(sku=sku).first()
             if v is None or not (allow_hidden or (v.is_active and v.product.is_active)):
-                raise HttpError(422, tr("ไม่พบสินค้า SKU {0}", sku))
+                raise HttpError(422, tr(msg.UNKNOWN_SKU, sku))
             if not v.track_stock:
-                raise HttpError(409, tr("{0} ({1}) ต้องเปิดนับสต็อกก่อน", v.product.name, v.label))
+                raise HttpError(409, tr(msg.TRACK_FIRST, v.product.name, v.label))
             item = ("variant", v)
             qty = _qty(ln.get("quantity"), integer=True)
         else:
             m = Material.objects.filter(code=code, is_active=True).first()
             if m is None:
-                raise HttpError(422, tr("ไม่พบรายการวัตถุดิบ {0}", code))
+                raise HttpError(422, tr(msg.UNKNOWN_MATERIAL, code))
             item = ("material", m)
             qty = _qty(ln.get("quantity"), integer=False)
         key = (item[0], item[1].pk)
         if key in seen:
-            raise HttpError(422, "รายการซ้ำในใบเดียวกัน กรุณารวมจำนวนเป็นบรรทัดเดียว")
+            raise HttpError(422, msg.DUPLICATE_LINES)
         seen.add(key)
         cost = ln.get("unit_cost_satang")
         if cost is not None and cost < 0:
-            raise HttpError(422, "ราคาต่อหน่วยต้องไม่ติดลบ")
+            raise HttpError(422, msg.NEGATIVE_COST)
         out.append({"kind": item[0], "obj": item[1], "qty": qty, "cost": cost})
     return out
 
@@ -120,12 +129,11 @@ def _line_kwargs(item) -> dict:
 
 def _item_name(item) -> str:
     o = item["obj"]
-    return f"{o.product.name} ({o.label})" if _is_product(item) else o.name
+    return str(o) if _is_product(item) else o.name
 
 
 def _number(doc: Document) -> None:
-    be_year = timezone.localtime(doc.created_at).year + 543
-    doc.number = f"{PREFIX[doc.kind]}-{be_year}-{doc.pk:06d}"
+    doc.number = document_number(PREFIX[doc.kind], doc.created_at, doc.pk)
     doc.save(update_fields=["number"])
 
 
@@ -158,7 +166,7 @@ def _take(branch: Branch, item: dict, qty: Decimal, reason: str, doc: Document, 
         lv = StockLevel.objects.select_for_update().get(pk=lv.pk)
         # Units promised to online orders stay put: only what is free can leave.
         if lv.available < int(qty):
-            raise HttpError(409, tr("{0} ที่{1}มีให้ส่งได้แค่ {2}", _item_name(item), branch.name, max(lv.available, 0)))
+            raise HttpError(409, tr(msg.NOT_ENOUGH_TO_SEND, _item_name(item), branch.name, max(lv.available, 0)))
         lv.on_hand -= int(qty)
         lv.save(update_fields=["on_hand"])
         StockMovement.objects.create(branch=branch, variant=v, delta=-int(qty), on_hand_after=lv.on_hand, reason=reason,
@@ -169,7 +177,7 @@ def _take(branch: Branch, item: dict, qty: Decimal, reason: str, doc: Document, 
         ml, _ = MaterialLevel.objects.get_or_create(branch=branch, material=m)
         ml = MaterialLevel.objects.select_for_update().get(pk=ml.pk)
         if ml.on_hand < qty:
-            raise HttpError(409, tr("{0} ที่{1}มีแค่ {2:g} {3}", m.name, branch.name, ml.on_hand, m.unit))
+            raise HttpError(409, tr(msg.NOT_ENOUGH_MATERIAL, m.name, branch.name, ml.on_hand, m.unit))
         ml.on_hand -= qty
         ml.save(update_fields=["on_hand"])
         MaterialMovement.objects.create(branch=branch, material=m, delta=-qty, on_hand_after=ml.on_hand, reason=reason,
@@ -187,7 +195,7 @@ def _new_doc(**fields) -> Document:
 @transaction.atomic
 def create_receipt(*, source: Source, supplier_ref: str, note: str, lines, actor: str) -> Document:
     if not source.is_active:
-        raise HttpError(422, "แหล่งสินค้านี้ถูกซ่อนอยู่")
+        raise HttpError(422, msg.SOURCE_HIDDEN)
     central = central_branch()
     items = _resolve_lines(lines)
     doc = _new_doc(kind=Document.Kind.RECEIPT, status=Document.Status.POSTED, to_branch=central, source=source,
@@ -206,10 +214,10 @@ def create_receipt(*, source: Source, supplier_ref: str, note: str, lines, actor
 def create_transfer(*, to_branch: Branch, vehicle: str, carrier: str, note: str, lines, actor: str) -> Document:
     central = central_branch()
     if to_branch.id == central.id or to_branch.kind != Branch.Kind.STORE or not to_branch.is_active:
-        raise HttpError(422, "ปลายทางต้องเป็นสาขาที่ใช้งานอยู่ (ไม่ใช่คลังกลาง)")
+        raise HttpError(422, msg.BAD_DESTINATION)
     vehicle = vehicle.strip()
     if not vehicle:
-        raise HttpError(422, "ต้องระบุรถที่ใช้ส่ง")
+        raise HttpError(422, msg.VEHICLE_REQUIRED)
     items = _resolve_lines(lines)
     doc = _new_doc(kind=Document.Kind.TRANSFER, status=Document.Status.SENT, from_branch=central, to_branch=to_branch,
                    vehicle=vehicle[:100], carrier=carrier.strip()[:100], note=note[:500], created_by=actor,
@@ -225,14 +233,14 @@ def create_transfer(*, to_branch: Branch, vehicle: str, carrier: str, note: str,
 @transaction.atomic
 def cancel_transfer(doc: Document, *, actor: str, reason: str, is_manager: bool) -> Document:
     if doc.kind != Document.Kind.TRANSFER:
-        raise HttpError(422, "ใบนี้ไม่ใช่ใบส่งสินค้า")
+        raise HttpError(422, msg.NOT_A_TRANSFER)
     if doc.status != Document.Status.SENT:
-        raise HttpError(409, "ใบนี้รับไปแล้วหรือถูกยกเลิกแล้ว ยกเลิกไม่ได้")
+        raise HttpError(409, msg.TRANSFER_CANNOT_BE_CANCELLED)
     if actor != doc.created_by and not is_manager:
-        raise HttpError(403, "ยกเลิกได้เฉพาะผู้สร้างใบนี้ หรือผู้จัดการ")
+        raise HttpError(403, msg.ONLY_CREATOR_CANCELS)
     reason = reason.strip()
     if not reason:
-        raise HttpError(422, "ต้องระบุเหตุผลที่ยกเลิก")
+        raise HttpError(422, msg.CANCEL_NEEDS_REASON)
     for ln in doc.lines.select_related("variant__product", "material"):
         item = _item_from_line(ln)
         _add(doc.from_branch, item, ln.sent, StockMovement.Reason.TRANSFER_CANCEL if _is_product(item)
@@ -254,18 +262,18 @@ def _item_from_line(ln: DocumentLine) -> dict:
 def receive_transfer(doc: Document, *, actor: str, lines, substitute_reason: str = "") -> Document:
     """The branch counts what came off the truck. Every line must be answered (received, refused or lost)."""
     if doc.kind != Document.Kind.TRANSFER:
-        raise HttpError(422, "ใบนี้ไม่ใช่ใบส่งสินค้า")
+        raise HttpError(422, msg.NOT_A_TRANSFER)
     if doc.status != Document.Status.SENT:
-        raise HttpError(409, "ใบนี้รับไปแล้วหรือถูกยกเลิกแล้ว")
+        raise HttpError(409, msg.TRANSFER_CLOSED)
     by_id = {ln.id: ln for ln in doc.lines.select_related("variant__product", "material")}
     answers = {}
     for a in lines or []:
         try:
             answers[int(a.get("line_id"))] = a
         except (TypeError, ValueError):
-            raise HttpError(422, "รายการที่ตอบไม่ถูกต้อง") from None
+            raise HttpError(422, msg.BAD_ANSWER) from None
     if set(answers) != set(by_id):
-        raise HttpError(422, "ต้องตอบทุกรายการในใบนี้")
+        raise HttpError(422, msg.ANSWER_EVERY_LINE)
     branch = doc.to_branch
     refused_lines = []
     lost_any = False
@@ -287,13 +295,13 @@ def receive_transfer(doc: Document, *, actor: str, lines, substitute_reason: str
             elif reason in REFUSE_REASONS:
                 note = (a.get("note") or "").strip()
                 if reason == "other" and not note:
-                    raise HttpError(422, "เลือก 'อื่นๆ' ต้องพิมพ์รายละเอียด")
+                    raise HttpError(422, msg.OTHER_NEEDS_DETAIL)
                 ln.refused = short
                 ln.refuse_reason = reason
                 ln.refuse_note = note[:300]
                 refused_lines.append(ln)
             else:
-                raise HttpError(422, tr("{0} ไม่รับ {1:g} ต้องเลือกเหตุผล", _item_name(item), short))
+                raise HttpError(422, tr(msg.REFUSAL_NEEDS_REASON, _item_name(item), short))
         if recv > 0:
             _add(branch, item, recv, StockMovement.Reason.TRANSFER_IN if integer else MaterialMovement.Reason.TRANSFER_IN, doc, actor)
         ln.save(update_fields=["received", "refused", "missing", "refuse_reason", "refuse_note"])
@@ -325,7 +333,7 @@ def create_store_return(*, branch: Branch, note: str, lines, actor: str) -> Docu
     """A branch sends goods back on its own (near expiry, surplus). They leave its shelf now."""
     central = central_branch()
     if branch.id == central.id or branch.kind != Branch.Kind.STORE or not branch.is_active:
-        raise HttpError(422, "เฉพาะสาขาที่ใช้งานอยู่ส่งคืนคลังกลางได้")
+        raise HttpError(422, msg.ONLY_STORES_RETURN)
     items = _resolve_lines(lines, allow_hidden=True)
     doc = _new_doc(kind=Document.Kind.RETURN, status=Document.Status.SENT_BACK, from_branch=branch, to_branch=central,
                    note=note[:500], created_by=actor, sent_at=timezone.now())
@@ -341,9 +349,9 @@ def create_store_return(*, branch: Branch, note: str, lines, actor: str) -> Docu
 def receive_return(doc: Document, *, actor: str, lines) -> Document:
     """Central warehouse receives goods coming back. Each line: put back on the shelf, thrown away, or lost."""
     if doc.kind != Document.Kind.RETURN:
-        raise HttpError(422, "ใบนี้ไม่ใช่ใบคืนสินค้า")
+        raise HttpError(422, msg.NOT_A_RETURN)
     if doc.status != Document.Status.SENT_BACK:
-        raise HttpError(409, "ใบนี้รับไปแล้ว")
+        raise HttpError(409, msg.RETURN_CLOSED)
     central = doc.to_branch
     by_id = {ln.id: ln for ln in doc.lines.select_related("variant__product", "material")}
     answers = {}
@@ -351,9 +359,9 @@ def receive_return(doc: Document, *, actor: str, lines) -> Document:
         try:
             answers[int(a.get("line_id"))] = a
         except (TypeError, ValueError):
-            raise HttpError(422, "รายการที่ตอบไม่ถูกต้อง") from None
+            raise HttpError(422, msg.BAD_ANSWER) from None
     if set(answers) != set(by_id):
-        raise HttpError(422, "ต้องตอบทุกรายการในใบนี้")
+        raise HttpError(422, msg.ANSWER_EVERY_LINE)
     for lid, ln in by_id.items():
         a = answers[lid]
         item = _item_from_line(ln)
@@ -361,7 +369,7 @@ def receive_return(doc: Document, *, actor: str, lines) -> Document:
         restock = _received(a.get("restock", 0), sent=ln.sent, integer=integer)
         discard = _received(a.get("discard", 0), sent=ln.sent, integer=integer)
         if restock + discard > ln.sent:
-            raise HttpError(422, tr("{0}: เข้าสต็อกกับทิ้งรวมเกินที่ส่งมา", _item_name(item)))
+            raise HttpError(422, tr(msg.MORE_THAN_SENT, _item_name(item)))
         ln.restocked = restock
         ln.discarded = discard
         ln.missing = ln.sent - restock - discard

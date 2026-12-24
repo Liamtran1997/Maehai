@@ -7,7 +7,7 @@ from maehai.core.i18n import is_english, localized, tr
 from maehai.notifications.texts import order_url
 from maehai.payments.models import PaymentStatus
 
-from .models import Order, OrderChannel, OrderStatus
+from .models import Order, OrderChannel, OrderEventKind, OrderStatus
 
 
 def payment_out(request, p, *, include_qr: bool, staff: bool = False) -> dict | None:
@@ -33,12 +33,12 @@ def _event_detail(o: Order, e, *, staff: bool) -> str:
     """An order event in the reader's language. Events are stored in Thai, sometimes with a value after the text."""
     if not is_english():
         return e.detail
-    if e.kind == "status":
+    if e.kind == OrderEventKind.STATUS:
         label, sep, rest = e.detail.partition(": ")
         return f"{tr(label)}{sep}{tr(rest)}"
-    if e.kind in ("fee_quoted", "refunded"):
+    if e.kind in (OrderEventKind.FEE_QUOTED, OrderEventKind.REFUNDED):
         return " ".join(tr(word) for word in e.detail.split(" "))
-    if e.kind == "branch":
+    if e.kind == OrderEventKind.BRANCH:
         head, _, name = e.detail.partition(" ")
         b = o.fulfillment_branch
         return f"{tr(head)} {localized(b, 'name') if b and b.name == name and not staff else name}"

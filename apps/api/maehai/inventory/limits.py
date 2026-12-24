@@ -4,13 +4,14 @@ The limit is money: list price x units, everything added up without netting, per
 read from the ledger, so splitting a loss over several slips or people does not help. Materials have no reliable price
 yet: they have their own limit, in units. See docs/specs/loss-prevention.md, part 2.
 """
-from datetime import datetime, time, timedelta
 from decimal import Decimal
 
 from django.conf import settings
 from django.db.models import Sum
 from django.db.models.functions import Abs
 from django.utils import timezone
+
+from maehai.core.dates import day_range
 
 from .models import Branch, MaterialMovement, StockMovement
 
@@ -23,8 +24,8 @@ def lock(branch: Branch) -> None:
 
 
 def _today(model, branch: Branch):
-    start = datetime.combine(timezone.localdate(), time.min, timezone.get_current_timezone())
-    return model.objects.filter(branch=branch, self_approved=True, created_at__gte=start, created_at__lt=start + timedelta(days=1))
+    start, end = day_range(timezone.localdate(), timezone.localdate())
+    return model.objects.filter(branch=branch, self_approved=True, created_at__gte=start, created_at__lt=end)
 
 
 def used_satang(branch: Branch) -> int:

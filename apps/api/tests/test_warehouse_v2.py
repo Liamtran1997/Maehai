@@ -9,7 +9,16 @@ from django.utils import timezone
 
 from maehai.catalog.models import ProductVariant
 from maehai.core.models import StaffProfile
-from maehai.inventory.models import Branch, Document, DocumentLine, MaterialLevel, MaterialMovement, Source, StockLevel, StockMovement
+from maehai.inventory.models import (
+    Branch,
+    Document,
+    DocumentLine,
+    MaterialLevel,
+    MaterialMovement,
+    Source,
+    StockLevel,
+    StockMovement,
+)
 from maehai.notifications.models import Outbox
 from tests.conftest import login_as, make_staff
 from tests.warehouse import send_and_confirm, stock_in

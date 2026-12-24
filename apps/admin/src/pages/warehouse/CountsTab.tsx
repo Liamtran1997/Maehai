@@ -1,6 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { DocKind, Perm } from "@maehai/api-client";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { BusyButton } from "../../components/BusyButton";
+import { KEY, STOCK_KEYS, useRefresh } from "../../lib/queries";
 import { ErrorNotice } from "../../components/Notice";
 import { api, unwrap } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
@@ -9,18 +12,18 @@ import { useBranches } from "./shared";
 import { showDate, t } from "../../i18n";
 
 export function CountsTab() {
-  const qc = useQueryClient();
+  const reload = useRefresh();
   const { can } = useAuth();
   const branches = useBranches();
   const [branch, setBranch] = useState("");
   const [params] = useSearchParams();
   const [open, setOpen] = useState<string | null>(params.get("open"));     // the stock page starts a count and links here
-  const counts = useQuery({ queryKey: ["counts"], queryFn: async () => unwrap(await api.GET("/api/admin/inventory/documents", { params: { query: { kind: "count", limit: 50 } } })) });
+  const counts = useQuery({ queryKey: [KEY.counts], queryFn: async () => unwrap(await api.GET("/api/admin/inventory/documents", { params: { query: { kind: DocKind.COUNT, limit: 50 } } })) });
   const detail = useQuery({
-    queryKey: ["document", open], enabled: !!open,
+    queryKey: [KEY.document, open], enabled: !!open,
     queryFn: async () => unwrap(await api.GET("/api/admin/inventory/documents/{number}", { params: { path: { number: open! } } })),
   });
-  const refresh = () => { for (const k of ["counts", "document", "stock", "materials", "report", "summary", "todo"]) void qc.invalidateQueries({ queryKey: [k] }); };
+  const refresh = () => reload(...STOCK_KEYS);
   const start = useMutation({
     mutationFn: async () => unwrap(await api.POST("/api/admin/inventory/counts", { body: { branch: branch || branches.data?.[0]?.code || "", skus: [], material_codes: [], note: "" } })),
     onSuccess: (d) => { setOpen(d.number); refresh(); },
@@ -28,12 +31,12 @@ export function CountsTab() {
   return (
     <div className="cols cols--2-1" style={{ alignItems: "start" }}>
       <div style={{ display: "grid", gap: 12, minWidth: 0 }}>
-        {can("inventory.adjust") && (
+        {can(Perm.INVENTORY_ADJUST) && (
           <div className="mh-row" style={{ gap: 8 }}>
             <select className="mh-select" aria-label={t("สาขาที่จะนับ")} style={{ width: "auto" }} value={branch || branches.data?.[0]?.code || ""} onChange={(e) => setBranch(e.target.value)}>
               {branches.data?.map((b) => <option key={b.code} value={b.code}>{b.name}</option>)}
             </select>
-            <button className="mh-btn mh-btn--primary mh-btn--sm" disabled={start.isPending} onClick={() => start.mutate()}>{start.isPending ? t("กำลังเปิด…") : t("เริ่มนับสต็อก")}</button>
+            <BusyButton busy={start.isPending} small busyText={t("กำลังเปิด…")} onClick={() => start.mutate()} type="button">{t("เริ่มนับสต็อก")}</BusyButton>
           </div>
         )}
         <ErrorNotice error={start.error ?? counts.error} />
@@ -55,7 +58,7 @@ export function CountsTab() {
         </div>
       </div>
       <div style={{ display: "grid", gap: 16, minWidth: 0 }}>
-        {detail.data?.kind === "count" ? <CountSheet doc={detail.data} onDone={refresh} onClose={() => setOpen(null)} /> : (
+        {detail.data?.kind === DocKind.COUNT ? <CountSheet doc={detail.data} onDone={refresh} onClose={() => setOpen(null)} /> : (
           <div className="apanel"><p className="ink-muted">{t("เริ่มนับหรือเลือกใบนับจากรายการ")}</p></div>
         )}
       </div>

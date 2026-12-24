@@ -1,9 +1,13 @@
+import { Perm } from "@maehai/api-client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { BusyButton } from "../components/BusyButton";
+import { KEY, useRefresh } from "../lib/queries";
 import { ErrorNotice } from "../components/Notice";
 import { api, unwrap, uploadFile, type Campaign, type CampaignIn } from "../lib/api";
 import { useAuth } from "../lib/auth";
+import { fromLocalInput, toLocalInput } from "../lib/datetime";
 import { t } from "../i18n";
 
 /** Where the shop lives. In production it is the same site; in development the shop runs on its own port. */
@@ -21,17 +25,6 @@ const HERO = [
   { v: "animation", l: t("ภาพเคลื่อนไหว (GIF)") },
   { v: "video", l: t("วิดีโอ") },
 ];
-const BKK = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Bangkok", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
-
-/** A datetime-local value (Bangkok wall clock) for a stored instant. */
-function toLocal(iso: string) {
-  return BKK.format(new Date(iso)).replace(" ", "T");
-}
-/** The instant for a datetime-local value entered in Bangkok time. */
-function toIso(local: string) {
-  return `${local}:00+07:00`;
-}
-
 type Form = Omit<CampaignIn, "starts_at" | "ends_at"> & { starts_at: string; ends_at: string };
 
 const blank = (): Form => {
@@ -39,7 +32,7 @@ const blank = (): Form => {
   const end = new Date(start.getTime() + 7 * 24 * 3600 * 1000);
   return {
     name: "", theme: "default", accent_color: "", decorations: true,
-    starts_at: toLocal(start.toISOString()), ends_at: toLocal(end.toISOString()),
+    starts_at: toLocalInput(start.toISOString()), ends_at: toLocalInput(end.toISOString()),
     hero_kind: "none", hero_title: "", hero_title_en: "", hero_subtitle: "", hero_subtitle_en: "", hero_cta_label: "", hero_cta_label_en: "", hero_cta_url: "",
     bar_enabled: false, bar_text: "", bar_text_en: "", bar_url: "", collection_title: "", collection_title_en: "", product_ids: [],
   };
@@ -47,7 +40,7 @@ const blank = (): Form => {
 
 const fromCampaign = (c: Campaign): Form => ({
   name: c.name, theme: c.theme, accent_color: c.accent_color, decorations: c.decorations,
-  starts_at: toLocal(c.starts_at), ends_at: toLocal(c.ends_at),
+  starts_at: toLocalInput(c.starts_at), ends_at: toLocalInput(c.ends_at),
   hero_kind: c.hero_kind, hero_title: c.hero_title, hero_title_en: c.hero_title_en, hero_subtitle: c.hero_subtitle, hero_subtitle_en: c.hero_subtitle_en,
   hero_cta_label: c.hero_cta_label, hero_cta_label_en: c.hero_cta_label_en, hero_cta_url: c.hero_cta_url,
   bar_enabled: c.bar_enabled, bar_text: c.bar_text, bar_text_en: c.bar_text_en, bar_url: c.bar_url, collection_title: c.collection_title, collection_title_en: c.collection_title_en,
@@ -55,7 +48,7 @@ const fromCampaign = (c: Campaign): Form => ({
 });
 
 function toBody(f: Form): CampaignIn {
-  return { ...f, starts_at: toIso(f.starts_at), ends_at: toIso(f.ends_at), accent_color: f.accent_color.trim() };
+  return { ...f, starts_at: (fromLocalInput(f.starts_at) ?? ""), ends_at: (fromLocalInput(f.ends_at) ?? ""), accent_color: f.accent_color.trim() };
 }
 
 export function CampaignEditor() {
@@ -63,14 +56,15 @@ export function CampaignEditor() {
   const isNew = !id;
   const nav = useNavigate();
   const qc = useQueryClient();
+  const reload = useRefresh();
   const { can } = useAuth();
-  const canPublish = can("campaigns.publish");
+  const canPublish = can(Perm.CAMPAIGNS_PUBLISH);
 
   const existing = useQuery({
-    queryKey: ["campaign", id], enabled: !isNew,
+    queryKey: [KEY.campaign, id], enabled: !isNew,
     queryFn: async () => unwrap(await api.GET("/api/admin/campaigns/{campaign_id}", { params: { path: { campaign_id: Number(id) } } })),
   });
-  const products = useQuery({ queryKey: ["admin-products"], queryFn: async () => unwrap(await api.GET("/api/admin/catalog/products")) });
+  const products = useQuery({ queryKey: [KEY.products], queryFn: async () => unwrap(await api.GET("/api/admin/catalog/products")) });
 
   return (
     <Editor
@@ -81,8 +75,8 @@ export function CampaignEditor() {
       products={products.data ?? []}
       canPublish={canPublish}
       onSaved={(c) => {
-        qc.setQueryData(["campaign", String(c.id)], c);
-        void qc.invalidateQueries({ queryKey: ["campaigns"] });
+        qc.setQueryData([KEY.campaign, String(c.id)], c);
+        reload(KEY.campaigns);
         if (isNew) nav(`/campaigns/${c.id}`, { replace: true });
       }}
       onLeave={() => nav("/campaigns")}
@@ -293,8 +287,8 @@ function Editor({ campaign, loading, loadError, products, canPublish, onSaved, o
         {current?.status === "draft" && <button type="button" className="mh-btn mh-btn--secondary" style={{ color: "var(--danger)" }} disabled={remove.isPending}
           onClick={() => { if (window.confirm(t("ลบร่างนี้ใช่หรือไม่"))) remove.mutate(); }}>{t("ลบร่าง")}</button>}
         <button type="button" className="mh-btn mh-btn--secondary" disabled={previewMutation.isPending} onClick={() => previewMutation.mutate()}>{t("ดูตัวอย่าง")}</button>
-        <button type="submit" className="mh-btn mh-btn--secondary" disabled={save.isPending || (readOnly && !canPublish)}>{save.isPending ? t("กำลังบันทึก…") : t("บันทึกร่าง")}</button>
-        {canPublish && current?.status === "draft" && <button type="button" className="mh-btn mh-btn--primary" disabled={publish.isPending} onClick={() => publish.mutate()}>{publish.isPending ? t("กำลังเผยแพร่…") : t("เผยแพร่")}</button>}
+        <BusyButton busy={save.isPending} look="secondary" disabled={(readOnly && !canPublish)}>{t("บันทึกร่าง")}</BusyButton>
+        {canPublish && current?.status === "draft" && <BusyButton busy={publish.isPending} busyText={t("กำลังเผยแพร่…")} type="button" onClick={() => publish.mutate()}>{t("เผยแพร่")}</BusyButton>}
       </div>
     </form>
   );

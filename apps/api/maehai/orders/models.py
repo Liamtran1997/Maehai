@@ -1,10 +1,11 @@
 import secrets
+from enum import StrEnum
 
 from django.db import models
 from django.db.models import Q
-from django.utils import timezone
 
 from maehai.catalog.models import ProductVariant
+from maehai.core.thai import document_number
 from maehai.shipping.models import ShippingMethod
 
 
@@ -24,6 +25,23 @@ class OrderChannel(models.TextChoices):
     ONLINE = "online", "ออนไลน์"
     LINE = "line", "LINE"
     PHONE = "phone", "โทรศัพท์"
+
+
+# The money is in and the order was not cancelled since. Reports and campaign results count these.
+MONEY_IN_STATUSES = (OrderStatus.PAID, OrderStatus.PACKING, OrderStatus.SHIPPED, OrderStatus.DONE)
+
+
+class OrderEventKind(StrEnum):
+    """What the order's history can record."""
+
+    CREATED = "created"
+    TERMS = "terms"
+    FEE_QUOTED = "fee_quoted"
+    SLIP_SUBMITTED = "slip_submitted"
+    PAYMENT_REJECTED = "payment_rejected"
+    STATUS = "status"
+    BRANCH = "branch"
+    REFUNDED = "refunded"
 
 
 # Allowed moves. Money states (PENDING_QUOTE, WAITING_PAYMENT -> PAID) are driven by quoting and payment confirmation.
@@ -108,8 +126,7 @@ class Order(models.Model):
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
         if not self.number:
-            be_year = timezone.localtime(self.created_at).year + 543
-            self.number = f"MH-{be_year}-{self.pk:06d}"
+            self.number = document_number("MH", self.created_at, self.pk)
             super().save(update_fields=["number"])
 
     def __str__(self) -> str:

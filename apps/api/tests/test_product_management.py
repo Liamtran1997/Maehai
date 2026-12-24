@@ -250,7 +250,7 @@ def test_featured_filter_and_sort_order(client, staff_client, seeded):
 # ================================================================ back in stock
 @pytest.fixture
 def line(settings):
-    from tests.test_notifications import FakeLine, SECRET
+    from tests.test_notifications import SECRET, FakeLine
 
     FakeLine.pushed, FakeLine.replies, FakeLine.fail_with = [], [], None
     settings.LINE_CLIENT = "tests.test_notifications.FakeLine"

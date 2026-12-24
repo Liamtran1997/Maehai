@@ -1,7 +1,7 @@
 """Thin LINE Messaging API client (stdlib only). Swapped out in tests via settings.LINE_CLIENT."""
+import base64
 import hashlib
 import hmac
-import base64
 import json
 import urllib.error
 import urllib.request

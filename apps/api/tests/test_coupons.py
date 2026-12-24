@@ -259,8 +259,9 @@ def test_cancelling_gives_the_use_back(staff_client, place):
 
 
 def test_unpaid_expiry_also_gives_the_use_back(staff_client, place):
-    from django.core.management import call_command
     from io import StringIO
+
+    from django.core.management import call_command
 
     coupon(staff_client, usage_limit=1)
     n = order(place, "SAVE50").json()["number"]

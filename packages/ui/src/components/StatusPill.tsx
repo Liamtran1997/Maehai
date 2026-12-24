@@ -1,6 +1,6 @@
-export type OrderStatus = "waiting" | "paid" | "packing" | "shipped" | "done" | "cancelled";
+export type PillStatus = "waiting" | "paid" | "packing" | "shipped" | "done" | "cancelled";
 
-const META: Record<OrderStatus, { label: string; glyph: string; cls: string }> = {
+const META: Record<PillStatus, { label: string; glyph: string; cls: string }> = {
   waiting: { label: "รอชำระเงิน", glyph: "○", cls: "wait" },
   paid: { label: "ชำระแล้ว", glyph: "●", cls: "paid" },
   packing: { label: "กำลังจัดเตรียม", glyph: "◐", cls: "pack" },
@@ -9,8 +9,13 @@ const META: Record<OrderStatus, { label: string; glyph: string; cls: string }> =
   cancelled: { label: "ยกเลิก", glyph: "✕", cls: "cancel" },
 };
 
+/** An order's status in the API -> its pill. "Waiting for quote" and "waiting for payment" both show as waiting. */
+export const ORDER_PILL: Record<string, PillStatus> = {
+  pending_quote: "waiting", waiting_payment: "waiting", paid: "paid", packing: "packing", shipped: "shipped", done: "done", cancelled: "cancelled",
+};
+
 /** The label is Thai unless another one is given. */
-export function StatusPill({ status, label }: { status: OrderStatus; label?: string }) {
+export function StatusPill({ status, label }: { status: PillStatus; label?: string }) {
   const m = META[status];
   return (
     <span className={`mh-status mh-status--${m.cls}`} data-glyph={m.glyph}>

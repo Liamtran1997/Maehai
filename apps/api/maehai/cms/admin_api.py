@@ -10,15 +10,18 @@ from django.utils import timezone
 from ninja import File, Router
 from ninja.errors import HttpError
 from ninja.files import UploadedFile
-from PIL import Image, UnidentifiedImageError
 
 from maehai.catalog.models import Product
-from maehai.core.auth import requires
+from maehai.core import messages as common
+from maehai.core.auth import actor_of, requires
+from maehai.core.enums import Audit, Perm
 from maehai.core.i18n import tr
+from maehai.core.images import EXTENSION, STILL, check_image
 from maehai.core.models import audit
 from maehai.core.permissions import check
 from maehai.core.urls import public_file_url
 
+from . import messages as msg
 from . import services
 from .models import Campaign, CampaignProduct
 from .schemas import (
@@ -32,9 +35,7 @@ from .signing import make_preview_token
 
 router = Router(tags=["admin-campaigns"])
 
-ANIMATED_FORMATS = {"GIF": "animation", "WEBP": "animation"}
-STILL_FORMATS = {"JPEG": "image", "PNG": "image", "WEBP": "image"}
-IMAGE_EXT = {"JPEG": ".jpg", "PNG": ".png", "WEBP": ".webp", "GIF": ".gif"}
+HERO_MAX_MB = 8
 THEMES = {c for c, _ in Campaign.Theme.choices}
 HERO_KINDS = {c for c, _ in Campaign.HeroKind.choices}
 ENGLISH_FIELDS = ("hero_title_en", "hero_subtitle_en", "hero_cta_label_en", "bar_text_en", "collection_title_en")
@@ -67,14 +68,14 @@ def _get(pk: int) -> Campaign:
 def _guard_edit(request, c: Campaign) -> None:
     """A draft can be edited by anyone who may edit campaigns. Changing a published one needs the publish permission."""
     if services.status(c) != services.DRAFT:
-        check(request, "campaigns.publish")
+        check(request, Perm.CAMPAIGNS_PUBLISH)
 
 
 def _apply(c: Campaign, data: CampaignIn, request) -> None:
     if data.theme not in THEMES:
-        raise HttpError(422, "ไม่รู้จักธีมนี้")
+        raise HttpError(422, msg.UNKNOWN_THEME)
     if data.hero_kind not in HERO_KINDS:
-        raise HttpError(422, "ไม่รู้จักชนิดของส่วนหัว")
+        raise HttpError(422, msg.UNKNOWN_HERO_KIND)
     services.check_accent(data.accent_color)
     services.check_window(data.starts_at, data.ends_at, exclude_id=c.pk if c.published_at else None,
                           publishing=bool(c.published_at))
@@ -83,108 +84,98 @@ def _apply(c: Campaign, data: CampaignIn, request) -> None:
         setattr(c, field, getattr(data, field))
     if c.hero_kind == Campaign.HeroKind.NONE:
         c.hero_image = c.hero_poster = c.hero_video = c.hero_video_mobile = None
-    c.updated_by = request.user.get_username()
+    c.updated_by = actor_of(request)
     if not c.pk:
         c.created_by = c.updated_by
     c.save()
     ids = list(dict.fromkeys(data.product_ids))
     found = set(Product.objects.filter(pk__in=ids).values_list("pk", flat=True))
     if found != set(ids):
-        raise HttpError(422, "มีสินค้าที่ไม่พบในระบบ")
+        raise HttpError(422, msg.UNKNOWN_PRODUCTS)
     c.products.all().delete()
     CampaignProduct.objects.bulk_create([CampaignProduct(campaign=c, product_id=pid, sort_order=i) for i, pid in enumerate(ids)])
 
 
-@router.get("/campaigns", response=CampaignListOut, auth=requires("campaigns.edit"))
+@router.get("/campaigns", response=CampaignListOut, auth=requires(Perm.CAMPAIGNS_EDIT))
 def list_campaigns(request):
     qs = Campaign.objects.prefetch_related("products__product")
     return {"items": [_out(request, c) for c in qs]}
 
 
-@router.post("/campaigns", response=CampaignOut, auth=requires("campaigns.edit"))
+@router.post("/campaigns", response=CampaignOut, auth=requires(Perm.CAMPAIGNS_EDIT))
 def create_campaign(request, data: CampaignIn):
     c = Campaign()
     with transaction.atomic():
         _apply(c, data, request)
-    audit(request, "campaign.create", str(c.pk), c.name)
+    audit(request, Audit.CAMPAIGN_CREATE, str(c.pk), c.name)
     return _out(request, c)
 
 
-@router.get("/campaigns/{campaign_id}", response=CampaignOut, auth=requires("campaigns.edit"))
+@router.get("/campaigns/{campaign_id}", response=CampaignOut, auth=requires(Perm.CAMPAIGNS_EDIT))
 def get_campaign(request, campaign_id: int):
     return _out(request, _get(campaign_id))
 
 
-@router.put("/campaigns/{campaign_id}", response=CampaignOut, auth=requires("campaigns.edit"))
+@router.put("/campaigns/{campaign_id}", response=CampaignOut, auth=requires(Perm.CAMPAIGNS_EDIT))
 def update_campaign(request, campaign_id: int, data: CampaignIn):
     c = _get(campaign_id)
     _guard_edit(request, c)
     with transaction.atomic():
         _apply(c, data, request)
-    audit(request, "campaign.update", str(c.pk), c.name)
+    audit(request, Audit.CAMPAIGN_UPDATE, str(c.pk), c.name)
     return _out(request, c)
 
 
-@router.post("/campaigns/{campaign_id}/publish", response=CampaignOut, auth=requires("campaigns.publish"))
+@router.post("/campaigns/{campaign_id}/publish", response=CampaignOut, auth=requires(Perm.CAMPAIGNS_PUBLISH))
 def publish_campaign(request, campaign_id: int):
     c = _get(campaign_id)
     if c.published_at is not None:
-        raise HttpError(422, "แคมเปญนี้เผยแพร่แล้ว")
+        raise HttpError(422, msg.ALREADY_PUBLISHED)
     services.check_publishable(c)
     services.check_window(c.starts_at, c.ends_at, exclude_id=c.pk, publishing=True)
     if services.effective_end(c) <= timezone.now():
-        raise HttpError(422, "เวลาจบผ่านไปแล้ว ปรับเวลาก่อนเผยแพร่")
+        raise HttpError(422, msg.END_PASSED)
     c.published_at = timezone.now()
-    c.updated_by = request.user.get_username()
+    c.updated_by = actor_of(request)
     c.save(update_fields=["published_at", "updated_by", "updated_at"])
-    audit(request, "campaign.publish", str(c.pk), c.name)
+    audit(request, Audit.CAMPAIGN_PUBLISH, str(c.pk), c.name)
     return _out(request, c)
 
 
-@router.post("/campaigns/{campaign_id}/end", response=CampaignOut, auth=requires("campaigns.publish"))
+@router.post("/campaigns/{campaign_id}/end", response=CampaignOut, auth=requires(Perm.CAMPAIGNS_PUBLISH))
 def end_campaign(request, campaign_id: int):
     """Stops a live campaign now. On a scheduled one it cancels the schedule. Its time is kept for the record."""
     c = _get(campaign_id)
     if c.published_at is None:
-        raise HttpError(422, "แคมเปญนี้ยังเป็นร่าง")
+        raise HttpError(422, msg.STILL_DRAFT)
     if services.status(c) == services.ENDED:
-        raise HttpError(422, "แคมเปญนี้จบแล้ว")
+        raise HttpError(422, msg.ALREADY_ENDED)
     c.ended_at = timezone.now()
-    c.updated_by = request.user.get_username()
+    c.updated_by = actor_of(request)
     c.save(update_fields=["ended_at", "updated_by", "updated_at"])
-    audit(request, "campaign.end", str(c.pk), c.name)
+    audit(request, Audit.CAMPAIGN_END, str(c.pk), c.name)
     return _out(request, c)
 
 
-@router.delete("/campaigns/{campaign_id}", response={204: None}, auth=requires("campaigns.edit"))
+@router.delete("/campaigns/{campaign_id}", response={204: None}, auth=requires(Perm.CAMPAIGNS_EDIT))
 def delete_campaign(request, campaign_id: int):
     """Only drafts can be deleted. Anything that was shown to customers stays on record."""
     c = _get(campaign_id)
     if c.published_at is not None:
-        raise HttpError(422, "ลบได้เฉพาะแคมเปญที่ยังเป็นร่าง")
+        raise HttpError(422, msg.ONLY_DRAFTS_DELETED)
     name = c.name
     c.delete()
-    audit(request, "campaign.delete", str(campaign_id), name)
+    audit(request, Audit.CAMPAIGN_DELETE, str(campaign_id), name)
     return 204, None
 
 
-@router.post("/campaigns/{campaign_id}/hero", response=CampaignOut, auth=requires("campaigns.edit"))
+@router.post("/campaigns/{campaign_id}/hero", response=CampaignOut, auth=requires(Perm.CAMPAIGNS_EDIT))
 def upload_hero(request, campaign_id: int, image: File[UploadedFile]):
     """A still image (JPG, PNG, WebP) or an animation (GIF, animated WebP). An animation gets a still poster made from its first frame."""
     c = _get(campaign_id)
     _guard_edit(request, c)
-    if image.size > 8 * 1024 * 1024:
-        raise HttpError(422, "ไฟล์ใหญ่เกิน 8 MB")
-    try:
-        with Image.open(image) as im:
-            fmt = im.format
-            animated = bool(getattr(im, "is_animated", False))
-            im.verify()
-    except (UnidentifiedImageError, OSError):
-        raise HttpError(422, "ไฟล์นี้ไม่ใช่รูปภาพ") from None
-    image.seek(0)
-    if fmt not in IMAGE_EXT:
-        raise HttpError(422, "รองรับ JPG, PNG, WebP หรือ GIF")
+    fmt, animated = check_image(image, max_bytes=HERO_MAX_MB * 1024 * 1024, too_big=msg.HERO_TOO_BIG,
+                                allowed=EXTENSION, wrong_type=msg.HERO_TYPES)
     if fmt == "GIF" or (fmt == "WEBP" and animated):
         kind = Campaign.HeroKind.ANIMATION
         poster = services.poster_from_first_frame(image)
@@ -192,15 +183,15 @@ def upload_hero(request, campaign_id: int, image: File[UploadedFile]):
     else:
         kind = Campaign.HeroKind.IMAGE
         c.hero_poster.delete(save=False)
-    c.hero_image.save(f"{uuid.uuid4().hex}{IMAGE_EXT[fmt]}", image, save=False)
+    c.hero_image.save(f"{uuid.uuid4().hex}{EXTENSION[fmt]}", image, save=False)
     c.hero_kind = kind
-    c.updated_by = request.user.get_username()
+    c.updated_by = actor_of(request)
     c.save()
-    audit(request, "campaign.hero", str(c.pk), kind)
+    audit(request, Audit.CAMPAIGN_HERO, str(c.pk), kind)
     return _out(request, c)
 
 
-@router.post("/campaigns/{campaign_id}/hero-video", response=CampaignOut, auth=requires("campaigns.edit"))
+@router.post("/campaigns/{campaign_id}/hero-video", response=CampaignOut, auth=requires(Perm.CAMPAIGNS_EDIT))
 def upload_hero_video(request, campaign_id: int, video: File[UploadedFile]):
     """The hero video (MP4 or WebM). The poster is uploaded separately: it is what shows before the video loads."""
     c = _get(campaign_id)
@@ -208,49 +199,40 @@ def upload_hero_video(request, campaign_id: int, video: File[UploadedFile]):
     ext = services.check_video(video, settings.VIDEO_MAX_BYTES)
     c.hero_video.save(f"{uuid.uuid4().hex}{ext}", video, save=False)
     c.hero_kind = Campaign.HeroKind.VIDEO
-    c.updated_by = request.user.get_username()
+    c.updated_by = actor_of(request)
     c.save()
-    audit(request, "campaign.hero_video", str(c.pk), c.hero_video.name)
+    audit(request, Audit.CAMPAIGN_HERO_VIDEO, str(c.pk), c.hero_video.name)
     return _out(request, c)
 
 
-@router.post("/campaigns/{campaign_id}/hero-video-mobile", response=CampaignOut, auth=requires("campaigns.edit"))
+@router.post("/campaigns/{campaign_id}/hero-video-mobile", response=CampaignOut, auth=requires(Perm.CAMPAIGNS_EDIT))
 def upload_hero_video_mobile(request, campaign_id: int, video: File[UploadedFile]):
     """A vertical version for phones. Optional: without it, phones play the main video."""
     c = _get(campaign_id)
     _guard_edit(request, c)
     ext = services.check_video(video, settings.VIDEO_MAX_BYTES)
     c.hero_video_mobile.save(f"{uuid.uuid4().hex}-mobile{ext}", video, save=False)
-    c.updated_by = request.user.get_username()
+    c.updated_by = actor_of(request)
     c.save()
-    audit(request, "campaign.hero_video_mobile", str(c.pk), c.hero_video_mobile.name)
+    audit(request, Audit.CAMPAIGN_HERO_VIDEO_MOBILE, str(c.pk), c.hero_video_mobile.name)
     return _out(request, c)
 
 
-@router.post("/campaigns/{campaign_id}/hero-poster", response=CampaignOut, auth=requires("campaigns.edit"))
+@router.post("/campaigns/{campaign_id}/hero-poster", response=CampaignOut, auth=requires(Perm.CAMPAIGNS_EDIT))
 def upload_hero_poster(request, campaign_id: int, image: File[UploadedFile]):
     """A still picture (JPG, PNG or WebP) shown before a video loads, on slow connections, or when motion is reduced."""
     c = _get(campaign_id)
     _guard_edit(request, c)
-    if image.size > settings.IMAGE_MAX_BYTES:
-        raise HttpError(422, tr("รูปใหญ่เกิน {0} MB", settings.IMAGE_MAX_MB))
-    try:
-        with Image.open(image) as im:
-            fmt = im.format
-            im.verify()
-    except (UnidentifiedImageError, OSError):
-        raise HttpError(422, "ไฟล์นี้ไม่ใช่รูปภาพ") from None
-    image.seek(0)
-    if fmt not in STILL_FORMATS:
-        raise HttpError(422, "ภาพปกต้องเป็น JPG, PNG หรือ WebP")
-    c.hero_poster.save(f"{uuid.uuid4().hex}-poster{IMAGE_EXT[fmt]}", image, save=False)
-    c.updated_by = request.user.get_username()
+    fmt, _ = check_image(image, max_bytes=settings.IMAGE_MAX_BYTES, too_big=tr(common.IMAGE_TOO_BIG, settings.IMAGE_MAX_MB),
+                         allowed=STILL, wrong_type=msg.POSTER_TYPES)
+    c.hero_poster.save(f"{uuid.uuid4().hex}-poster{EXTENSION[fmt]}", image, save=False)
+    c.updated_by = actor_of(request)
     c.save()
-    audit(request, "campaign.hero_poster", str(c.pk), c.hero_poster.name)
+    audit(request, Audit.CAMPAIGN_HERO_POSTER, str(c.pk), c.hero_poster.name)
     return _out(request, c)
 
 
-@router.post("/campaigns/{campaign_id}/duplicate", response=CampaignOut, auth=requires("campaigns.edit"))
+@router.post("/campaigns/{campaign_id}/duplicate", response=CampaignOut, auth=requires(Perm.CAMPAIGNS_EDIT))
 def duplicate_campaign(request, campaign_id: int):
     """A new draft with the same look, text, products and media, moved one year later. Typical for a festival that repeats yearly."""
     src = _get(campaign_id)
@@ -263,15 +245,15 @@ def duplicate_campaign(request, campaign_id: int):
             hero_video=src.hero_video.name, hero_video_mobile=src.hero_video_mobile.name,
             hero_title=src.hero_title, hero_subtitle=src.hero_subtitle, hero_cta_label=src.hero_cta_label,
             hero_cta_url=src.hero_cta_url, bar_enabled=src.bar_enabled, bar_text=src.bar_text, bar_url=src.bar_url,
-            collection_title=src.collection_title, **{f: getattr(src, f) for f in ENGLISH_FIELDS}, created_by=request.user.get_username(), updated_by=request.user.get_username(),
+            collection_title=src.collection_title, **{f: getattr(src, f) for f in ENGLISH_FIELDS}, created_by=actor_of(request), updated_by=actor_of(request),
         )
         CampaignProduct.objects.bulk_create([CampaignProduct(campaign=c, product_id=cp.product_id, sort_order=cp.sort_order)
                                              for cp in src.products.all()])
-    audit(request, "campaign.duplicate", str(c.pk), f"จาก {src.pk}")
+    audit(request, Audit.CAMPAIGN_DUPLICATE, str(c.pk), f"จาก {src.pk}")
     return _out(request, c)
 
 
-@router.get("/campaign-summary", response=CampaignSummaryListOut, auth=requires("reports.view"))
+@router.get("/campaign-summary", response=CampaignSummaryListOut, auth=requires(Perm.REPORTS_VIEW))
 def campaign_summary(request):
     """Per campaign: orders, goods sold, and how many customers pressed its hero button."""
     items = []
@@ -285,7 +267,7 @@ def campaign_summary(request):
     return {"items": items}
 
 
-@router.post("/campaigns/{campaign_id}/preview-token", response=PreviewTokenOut, auth=requires("campaigns.edit"))
+@router.post("/campaigns/{campaign_id}/preview-token", response=PreviewTokenOut, auth=requires(Perm.CAMPAIGNS_EDIT))
 def preview_token(request, campaign_id: int):
     """A short-lived token the shop accepts to show this campaign before it goes live."""
     _get(campaign_id)

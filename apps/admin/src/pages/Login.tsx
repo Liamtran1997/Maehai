@@ -1,6 +1,7 @@
 import { BrandLogo } from "@maehai/ui";
 import { useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { BusyButton } from "../components/BusyButton";
 import { useAuth } from "../lib/auth";
 import { LangSwitch } from "../components/LangSwitch";
 import { ErrorNotice } from "../components/Notice";
@@ -32,7 +33,7 @@ export function Login() {
       <div className="mh-field"><label className="mh-label" htmlFor="u">{t("ชื่อผู้ใช้")}</label><input className="mh-input" id="u" name="u" autoComplete="username" required autoFocus /></div>
       <div className="mh-field"><label className="mh-label" htmlFor="p">{t("รหัสผ่าน")}</label><input className="mh-input" id="p" name="p" type="password" autoComplete="current-password" required /></div>
       <ErrorNotice error={error} />
-      <button className="mh-btn mh-btn--primary" type="submit" disabled={busy}>{busy ? t("กำลังเข้าสู่ระบบ…") : t("เข้าสู่ระบบ")}</button>
+      <BusyButton busy={busy} busyText={t("กำลังเข้าสู่ระบบ…")}>{t("เข้าสู่ระบบ")}</BusyButton>
     </form>
   );
 }

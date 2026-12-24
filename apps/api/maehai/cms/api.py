@@ -8,6 +8,7 @@ from ninja.errors import HttpError
 from maehai.core.i18n import localized
 from maehai.core.urls import public_file_url
 
+from . import messages as msg
 from . import services
 from .models import Campaign
 from .signing import read_preview_token
@@ -65,10 +66,10 @@ def current_campaign(request, preview: str = ""):
     if preview:
         pk = read_preview_token(preview)
         if pk is None:
-            raise HttpError(404, "ลิงก์ตัวอย่างหมดอายุหรือไม่ถูกต้อง")
+            raise HttpError(404, msg.BAD_PREVIEW_LINK)
         c = Campaign.objects.filter(pk=pk).first()
         if c is None:
-            raise HttpError(404, "ไม่พบแคมเปญนี้")
+            raise HttpError(404, msg.CAMPAIGN_NOT_FOUND)
         return _public(request, c, preview=True)
     c = services.current()
     return _public(request, c, preview=False) if c else None

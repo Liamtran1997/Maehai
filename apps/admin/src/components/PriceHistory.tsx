@@ -1,12 +1,13 @@
 import { formatTHB } from "@maehai/ui";
 import { useQuery } from "@tanstack/react-query";
+import { KEY } from "../lib/queries";
 import { api, unwrap } from "../lib/api";
 import { showDate, t } from "../i18n";
 
 /** Every price change of a product's sizes: who, when, from what to what. Pricing managers only. */
 export function PriceHistory({ productId }: { productId: number }) {
   const rows = useQuery({
-    queryKey: ["price-history", productId],
+    queryKey: [KEY.priceHistory, productId],
     queryFn: async () => unwrap(await api.GET("/api/admin/catalog/products/{product_id}/price-history", { params: { path: { product_id: productId } } })),
     retry: false,
   });

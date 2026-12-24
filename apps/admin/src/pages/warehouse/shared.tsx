@@ -1,22 +1,23 @@
 import { useQuery } from "@tanstack/react-query";
 import { formatTHB } from "@maehai/ui";
+import { KEY } from "../../lib/queries";
 import { api, bahtToSatang, unwrap } from "../../lib/api";
 import { t } from "../../i18n";
 
 export function useBranches() {
-  return useQuery({ queryKey: ["branches"], queryFn: async () => unwrap(await api.GET("/api/admin/inventory/branches")) });
+  return useQuery({ queryKey: [KEY.branches], queryFn: async () => unwrap(await api.GET("/api/admin/inventory/branches")) });
 }
 
 export function useStockItems() {
-  return useQuery({ queryKey: ["stock", ""], queryFn: async () => unwrap(await api.GET("/api/admin/inventory/stock", { params: { query: {} } })) });
+  return useQuery({ queryKey: [KEY.stock, ""], queryFn: async () => unwrap(await api.GET("/api/admin/inventory/stock", { params: { query: {} } })) });
 }
 
 export function useMaterials() {
-  return useQuery({ queryKey: ["materials"], queryFn: async () => unwrap(await api.GET("/api/admin/inventory/materials", { params: { query: {} } })) });
+  return useQuery({ queryKey: [KEY.materials], queryFn: async () => unwrap(await api.GET("/api/admin/inventory/materials", { params: { query: {} } })) });
 }
 
 export function useSources() {
-  return useQuery({ queryKey: ["sources"], queryFn: async () => unwrap(await api.GET("/api/admin/inventory/sources", { params: { query: { include_hidden: true } } })) });
+  return useQuery({ queryKey: [KEY.sources], queryFn: async () => unwrap(await api.GET("/api/admin/inventory/sources", { params: { query: { include_hidden: true } } })) });
 }
 
 /** Lines of a slip: a tracked size or a material, a quantity, and (receipts only) a unit cost. */
@@ -82,15 +83,6 @@ export function Created({ number }: { number: string | null }) {
   if (!number) return null;
   return <div className="notice notice--ok" role="status"><p>{t("บันทึกแล้ว เลขที่")} {number}</p></div>;
 }
-
-/** Why something is written off. "other" needs a note. */
-export const WASTE_KINDS = [
-  { v: "expired", l: t("หมดอายุ") },
-  { v: "damaged", l: t("แตก/เสียหาย") },
-  { v: "sample", l: t("ชิม/ตัวอย่าง") },
-  { v: "internal", l: t("ใช้ในร้าน") },
-  { v: "other", l: t("อื่นๆ") },
-];
 
 export const REFUSE = [
   { v: "damaged", l: t("ชำรุด") },

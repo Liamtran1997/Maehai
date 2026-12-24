@@ -1,6 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { DOC_KINDS, DOC_STATUSES } from "../../lib/options";
+import { Options } from "../../components/Options";
+import { KEY } from "../../lib/queries";
 import { EmptyState } from "../../components/EmptyState";
 import { ErrorNotice } from "../../components/Notice";
 import { api, unwrap } from "../../lib/api";
@@ -11,19 +14,17 @@ export function DocumentsTab() {
   const [kind, setKind] = useState("");
   const [status, setStatus] = useState("");
   const docs = useQuery({
-    queryKey: ["documents", kind, status],
+    queryKey: [KEY.documents, kind, status],
     queryFn: async () => unwrap(await api.GET("/api/admin/inventory/documents", { params: { query: { kind: kind || undefined, status: status || undefined, limit: 100 } } })),
   });
   return (
     <div style={{ display: "grid", gap: 12 }}>
       <div className="toolbar">
         <select className="mh-select" aria-label={t("ประเภทเอกสาร")} style={{ width: "auto" }} value={kind} onChange={(e) => setKind(e.target.value)}>
-          <option value="">{t("ทุกประเภท")}</option><option value="receipt">{t("ใบรับสินค้า (IN)")}</option><option value="transfer">{t("ใบส่งสินค้า (TR)")}</option><option value="return">{t("ใบคืนสินค้า (RT)")}</option><option value="count">{t("ใบนับสต็อก (CNT)")}</option>
+          <Options all={t("ทุกประเภท")} items={DOC_KINDS} />
         </select>
         <select className="mh-select" aria-label={t("สถานะ")} style={{ width: "auto" }} value={status} onChange={(e) => setStatus(e.target.value)}>
-          <option value="">{t("ทุกสถานะ")}</option><option value="sent">{t("กำลังส่ง / รอรับ")}</option><option value="sent_back">{t("กำลังส่งคืน")}</option>
-          <option value="received_full">{t("รับครบ")}</option><option value="received_partial">{t("รับบางส่วน")}</option><option value="received_none">{t("ไม่รับทั้งหมด")}</option>
-          <option value="cancelled">{t("ยกเลิก##status")}</option><option value="closed">{t("รับคืนแล้ว")}</option><option value="posted">{t("บันทึกแล้ว")}</option>
+          <Options all={t("ทุกสถานะ")} items={DOC_STATUSES} />
         </select>
       </div>
       <ErrorNotice error={docs.error} />

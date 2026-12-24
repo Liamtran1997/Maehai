@@ -1,5 +1,5 @@
 import { formatTHB } from "@maehai/ui";
-import { bahtToSatang, type AdminProduct, type ProductImage, type ProductIn } from "../../lib/api";
+import { bahtToSatang, satangToInput, type AdminProduct, type ProductImage, type ProductIn } from "../../lib/api";
 import { t } from "../../i18n";
 
 export type VariantForm = { sku: string; label: string; label_en: string; price: string; weight: string; existing: boolean };
@@ -19,7 +19,7 @@ export const fromProduct = (p: AdminProduct): Form => ({
   subtitle: p.subtitle, subtitle_en: p.subtitle_en, description: p.description, description_en: p.description_en,
   ingredients: p.ingredients, ingredients_en: p.ingredients_en, bands: p.bands, badge: p.badge, fda_number: p.fda_number,
   storage_note: p.storage_note, storage_note_en: p.storage_note_en, is_active: p.is_active, is_featured: p.is_featured, sort_order: p.sort_order,
-  variants: p.variants.map((v) => ({ sku: v.sku, label: v.label, label_en: v.label_en, price: String(v.price_satang / 100), weight: v.weight_grams ? String(v.weight_grams) : "", existing: true })),
+  variants: p.variants.map((v) => ({ sku: v.sku, label: v.label, label_en: v.label_en, price: satangToInput(v.price_satang), weight: v.weight_grams ? String(v.weight_grams) : "", existing: true })),
 });
 
 /** Validates the form and builds the API payload, or returns a message for staff. */

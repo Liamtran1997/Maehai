@@ -1,5 +1,8 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Perm } from "@maehai/api-client";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
+import { BusyButton } from "../components/BusyButton";
+import { KEY, useRefresh } from "../lib/queries";
 import { ErrorNotice } from "../components/Notice";
 import { api, unwrap, type AdminCategory } from "../lib/api";
 import { useAuth } from "../lib/auth";
@@ -9,12 +12,12 @@ type Form = { id?: number; name: string; name_en: string; slug: string; sort_ord
 const blank: Form = { name: "", name_en: "", slug: "", sort_order: 0, is_active: true };
 
 export function Categories() {
-  const qc = useQueryClient();
-  const canEdit = useAuth().can("catalog.edit");
-  const cats = useQuery({ queryKey: ["admin-categories"], queryFn: async () => unwrap(await api.GET("/api/admin/catalog/categories")) });
+  const reload = useRefresh();
+  const canEdit = useAuth().can(Perm.CATALOG_EDIT);
+  const cats = useQuery({ queryKey: [KEY.categories], queryFn: async () => unwrap(await api.GET("/api/admin/catalog/categories")) });
   const [form, setForm] = useState<Form | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<AdminCategory | null>(null);
-  const refresh = () => { void qc.invalidateQueries({ queryKey: ["admin-categories"] }); void qc.invalidateQueries({ queryKey: ["admin-products"] }); };
+  const refresh = () => reload(KEY.categories, KEY.products);
 
   const save = useMutation({
     mutationFn: async (f: Form) => {
@@ -80,7 +83,7 @@ export function Categories() {
               <div className="mh-field"><label className="mh-label" htmlFor="co">{t("ลำดับการแสดง")}</label><input className="mh-input num" id="co" inputMode="numeric" value={form.sort_order} onChange={(e) => setForm({ ...form, sort_order: Math.max(0, parseInt(e.target.value || "0", 10) || 0) })} /></div>
               <label className="mh-row" style={{ gap: 8 }}><input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} style={{ width: 20, height: 20, accentColor: "var(--leaf)" }} /> {t("แสดงบนหน้าร้าน")}</label>
               <ErrorNotice error={save.error} />
-              <button className="mh-btn mh-btn--primary" type="submit" disabled={save.isPending}>{save.isPending ? t("กำลังบันทึก…") : t("บันทึก")}</button>
+              <BusyButton busy={save.isPending}>{t("บันทึก")}</BusyButton>
             </form>
           )}
         </div>

@@ -21,3 +21,17 @@ These paths override the superpowers defaults. Do not create `docs/superpowers/`
 - **Changelog**: when a change is noticeable to customers, staff or operators, add one line at the top of `docs/changelog.md` under today's date, in the same commit as the code. Skip refactors and test-only changes.
 
 Small fixes need no spec or plan. Read the related spec before changing a feature that has one.
+
+# Shared names
+
+Reuse these before writing a new literal or helper. `apps/api/tests/test_conventions.py` and the type checker enforce most of it.
+
+**API (`apps/api/maehai`)**
+- Text sent to a person: a constant in the app's `messages.py`; in `core/messages.py` when several apps use it. Thai there, English in `core/translations.py`. Never type a text inside `HttpError(…)` or `tr(…)`.
+- `core/enums.py`: `Role`, `Perm`, `Audit`, `RunState`. An enum that belongs to one model stays beside it (`OrderStatus`, `OrderEventKind`, `Document.Kind`).
+- Helpers: `core/money.py` (`format_thb`), `core/dates.py` (whole days in Thailand), `core/thai.py` (Thai dates, document numbers), `core/images.py` (uploads), `core/periods.py` (discount limits and dates), `core/auth.py` (`actor_of`), `inventory/quantity.py`.
+
+**Front ends**
+- Enums come from the API: import them from `@maehai/api-client`. After changing one, run `pnpm gen:api`.
+- `packages/ui`: money, dates, order status pills. Used by both the shop and the back office.
+- Back office: `lib/queries.ts` (query keys, `useRefresh`), `lib/options.ts` with `<Options>`, `<BusyButton>`, `lib/datetime.ts`, `lib/status.ts`, `lib/auditLabels.ts`.

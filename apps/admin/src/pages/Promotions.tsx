@@ -1,24 +1,22 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Perm } from "@maehai/api-client";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
+import { BusyButton } from "../components/BusyButton";
+import { KEY, useRefresh } from "../lib/queries";
 import { EmptyState } from "../components/EmptyState";
 import { ErrorNotice } from "../components/Notice";
-import { api, bahtToSatang, unwrap, type Promotion, type PromotionIn } from "../lib/api";
+import { api, bahtToSatang, satangToInput, unwrap, type Promotion, type PromotionIn } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { fromLocalInput, showDateTime, toLocalInput } from "../lib/datetime";
+import { RUN_STATE } from "../lib/status";
 import { t } from "../i18n";
 
-const STATE: Record<string, { label: string; cls: string; glyph: string }> = {
-  running: { label: t("กำลังใช้"), cls: "done", glyph: "●" },
-  scheduled: { label: t("ตั้งเวลาไว้"), cls: "paid", glyph: "○" },
-  ended: { label: t("หมดเวลาแล้ว"), cls: "wait", glyph: "✓" },
-  off: { label: t("ปิดอยู่"), cls: "cancel", glyph: "✕" },
-};
 const SCOPE_LABEL: Record<string, string> = { products: t("สินค้าที่เลือก"), categories: t("ทั้งหมวดหมู่"), all: t("สินค้าทุกชิ้น") };
 
 
 type Form = { id?: number; name: string; name_en: string; kind: string; value: string; scope: string; product_ids: number[]; category_ids: number[]; starts: string; ends: string; is_active: boolean };
 const blank = (): Form => ({ name: "", name_en: "", kind: "percent", value: "", scope: "products", product_ids: [], category_ids: [], starts: toLocalInput(new Date().toISOString()), ends: "", is_active: true });
-const fromPromo = (p: Promotion): Form => ({ id: p.id, name: p.name, name_en: p.name_en, kind: p.kind, value: p.kind === "percent" ? String(p.value) : String(p.value / 100), scope: p.scope,
+const fromPromo = (p: Promotion): Form => ({ id: p.id, name: p.name, name_en: p.name_en, kind: p.kind, value: p.kind === "percent" ? String(p.value) : satangToInput(p.value), scope: p.scope,
   product_ids: p.product_ids, category_ids: p.category_ids, starts: toLocalInput(p.starts_at), ends: toLocalInput(p.ends_at), is_active: p.is_active });
 
 function toPayload(f: Form): PromotionIn | string {
@@ -35,14 +33,14 @@ function toPayload(f: Form): PromotionIn | string {
 }
 
 export function Promotions() {
-  const qc = useQueryClient();
-  const canManage = useAuth().can("pricing.manage");
-  const promos = useQuery({ queryKey: ["promotions"], queryFn: async () => unwrap(await api.GET("/api/admin/catalog/promotions")) });
-  const products = useQuery({ queryKey: ["admin-products"], queryFn: async () => unwrap(await api.GET("/api/admin/catalog/products")) });
-  const cats = useQuery({ queryKey: ["admin-categories"], queryFn: async () => unwrap(await api.GET("/api/admin/catalog/categories")) });
+  const reload = useRefresh();
+  const canManage = useAuth().can(Perm.PRICING_MANAGE);
+  const promos = useQuery({ queryKey: [KEY.promotions], queryFn: async () => unwrap(await api.GET("/api/admin/catalog/promotions")) });
+  const products = useQuery({ queryKey: [KEY.products], queryFn: async () => unwrap(await api.GET("/api/admin/catalog/products")) });
+  const cats = useQuery({ queryKey: [KEY.categories], queryFn: async () => unwrap(await api.GET("/api/admin/catalog/categories")) });
   const [form, setForm] = useState<Form | null>(null);
   const [pq, setPq] = useState("");
-  const refresh = () => { void qc.invalidateQueries({ queryKey: ["promotions"] }); void qc.invalidateQueries({ queryKey: ["admin-products"] }); };
+  const refresh = () => reload(KEY.promotions, KEY.products);
 
   const save = useMutation({
     mutationFn: async (f: Form) => {
@@ -82,7 +80,7 @@ export function Promotions() {
                   <td>{p.label}</td>
                   <td style={{ whiteSpace: "normal", maxWidth: 220 }}>{p.scope === "all" ? t("สินค้าทุกชิ้น") : p.scope === "products" ? nameOf(p.product_ids, products.data) : nameOf(p.category_ids, cats.data)}</td>
                   <td className="xs">{showDateTime(p.starts_at)}<br />{t("ถึง")} {showDateTime(p.ends_at)}</td>
-                  <td><span className={`mh-status mh-status--${STATE[p.state].cls}`} data-glyph={STATE[p.state].glyph}>{STATE[p.state].label}</span></td>
+                  <td><span className={`mh-status mh-status--${RUN_STATE[p.state].cls}`} data-glyph={RUN_STATE[p.state].glyph}>{RUN_STATE[p.state].label}</span></td>
                   <td className="mh-row" style={{ gap: 8 }}>
                     {canManage && <button className="mh-btn mh-btn--secondary mh-btn--sm" aria-label={t("แก้ไขโปรโมชัน {0}", p.name)} onClick={() => { save.reset(); setForm(fromPromo(p)); }}>{t("แก้ไข")}</button>}
                     {canManage && (p.state === "running" || p.state === "scheduled") && <button className="mh-btn mh-btn--secondary mh-btn--sm" disabled={end.isPending} onClick={() => end.mutate(p.id)}>{t("ปิดตอนนี้")}</button>}
@@ -131,7 +129,7 @@ export function Promotions() {
             {saved?.warnings.map((w) => <div key={w} className="notice notice--warn"><p>{w}</p></div>)}
             <ErrorNotice error={save.error} />
             {save.isSuccess && <div className="notice notice--ok" role="status"><p>{t("บันทึกแล้ว")}</p></div>}
-            <button className="mh-btn mh-btn--primary" type="submit" disabled={save.isPending}>{save.isPending ? t("กำลังบันทึก…") : t("บันทึก")}</button>
+            <BusyButton busy={save.isPending}>{t("บันทึก")}</BusyButton>
           </form>
         )}
       </div>

@@ -1,3 +1,4 @@
+import { Perm } from "@maehai/api-client";
 import "@maehai/ui/styles.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
@@ -44,21 +45,21 @@ createRoot(document.getElementById("root")!).render(
             <Route path="/login" element={<Login />} />
             <Route element={<Layout />}>
               <Route index element={<Dashboard />} />
-              <Route path="orders" element={<RequirePermission perm="orders.view"><Orders /></RequirePermission>} />
-              <Route path="orders/new" element={<RequirePermission perm="orders.create"><NewOrder /></RequirePermission>} />
-              <Route path="orders/:number" element={<RequirePermission perm="orders.view"><OrderDetail /></RequirePermission>} />
-              <Route path="products" element={<RequirePermission perm="catalog.view"><Products /></RequirePermission>} />
+              <Route path="orders" element={<RequirePermission perm={Perm.ORDERS_VIEW}><Orders /></RequirePermission>} />
+              <Route path="orders/new" element={<RequirePermission perm={Perm.ORDERS_CREATE}><NewOrder /></RequirePermission>} />
+              <Route path="orders/:number" element={<RequirePermission perm={Perm.ORDERS_VIEW}><OrderDetail /></RequirePermission>} />
+              <Route path="products" element={<RequirePermission perm={Perm.CATALOG_VIEW}><Products /></RequirePermission>} />
               <Route path="inventory" element={<Navigate to="/warehouse?tab=stock" replace />} />
-              <Route path="warehouse" element={<RequirePermission perm="inventory.view"><Warehouse /></RequirePermission>} />
-              <Route path="warehouse/documents/:number" element={<RequirePermission perm="inventory.view"><SlipPage /></RequirePermission>} />
-              <Route path="warehouse/new/:kind" element={<RequirePermission perm="inventory.view"><NewSlipPage /></RequirePermission>} />
-              <Route path="categories" element={<RequirePermission perm="catalog.view"><Categories /></RequirePermission>} />
-              <Route path="promotions" element={<RequirePermission perm="catalog.view"><Promotions /></RequirePermission>} />
-              <Route path="coupons" element={<RequirePermission perm="coupons.view"><Coupons /></RequirePermission>} />
-              <Route path="campaigns" element={<RequirePermission perm="campaigns.edit"><Campaigns /></RequirePermission>} />
-              <Route path="campaigns/new" element={<RequirePermission perm="campaigns.edit"><CampaignEditor /></RequirePermission>} />
-              <Route path="campaigns/:id" element={<RequirePermission perm="campaigns.edit"><CampaignEditor /></RequirePermission>} />
-              <Route path="staff" element={<RequirePermission perm="staff.manage"><Staff /></RequirePermission>} />
+              <Route path="warehouse" element={<RequirePermission perm={Perm.INVENTORY_VIEW}><Warehouse /></RequirePermission>} />
+              <Route path="warehouse/documents/:number" element={<RequirePermission perm={Perm.INVENTORY_VIEW}><SlipPage /></RequirePermission>} />
+              <Route path="warehouse/new/:kind" element={<RequirePermission perm={Perm.INVENTORY_VIEW}><NewSlipPage /></RequirePermission>} />
+              <Route path="categories" element={<RequirePermission perm={Perm.CATALOG_VIEW}><Categories /></RequirePermission>} />
+              <Route path="promotions" element={<RequirePermission perm={Perm.CATALOG_VIEW}><Promotions /></RequirePermission>} />
+              <Route path="coupons" element={<RequirePermission perm={Perm.COUPONS_VIEW}><Coupons /></RequirePermission>} />
+              <Route path="campaigns" element={<RequirePermission perm={Perm.CAMPAIGNS_EDIT}><Campaigns /></RequirePermission>} />
+              <Route path="campaigns/new" element={<RequirePermission perm={Perm.CAMPAIGNS_EDIT}><CampaignEditor /></RequirePermission>} />
+              <Route path="campaigns/:id" element={<RequirePermission perm={Perm.CAMPAIGNS_EDIT}><CampaignEditor /></RequirePermission>} />
+              <Route path="staff" element={<RequirePermission perm={Perm.STAFF_MANAGE}><Staff /></RequirePermission>} />
               <Route path="account" element={<Account />} />
             </Route>
           </Routes>

@@ -19,10 +19,19 @@ from ninja.errors import HttpError
 from maehai.catalog.models import ProductVariant
 from maehai.core.i18n import tr
 
-from . import documents, limits
-from .models import Branch, Document, DocumentLine, Material, MaterialLevel, MaterialMovement, StockLevel, StockMovement
+from . import documents, limits, quantity
+from . import messages as msg
+from .models import (
+    Branch,
+    Document,
+    DocumentLine,
+    Material,
+    MaterialLevel,
+    MaterialMovement,
+    StockLevel,
+    StockMovement,
+)
 from .services import refresh_low_alert, still_somewhere
-
 
 
 def _countable():
@@ -38,10 +47,6 @@ def _on_hand(branch: Branch, line: DocumentLine) -> Decimal:
     return ml.on_hand if ml else Decimal(0)
 
 
-def _item_name(line: DocumentLine) -> str:
-    return line.item_name
-
-
 @transaction.atomic
 def start_count(*, branch: Branch, actor: str, note: str = "", skus: list[str] | None = None, materials: list[str] | None = None) -> Document:
     """Everything at the branch, or only the given items."""
@@ -50,7 +55,7 @@ def start_count(*, branch: Branch, actor: str, note: str = "", skus: list[str] |
     stuff = list(Material.objects.filter(is_active=True, **({"code__in": materials or []} if chosen else {})))
     unknown = (set(skus or []) - {v.sku for v in sizes}) | (set(materials or []) - {m.code for m in stuff})
     if unknown:
-        raise HttpError(422, tr("นับรายการนี้ไม่ได้ (ไม่พบ หรือยังไม่เปิดนับสต็อก): {0}", ", ".join(sorted(unknown))))
+        raise HttpError(422, tr(msg.CANNOT_COUNT, ", ".join(sorted(unknown))))
     doc = Document.objects.create(kind=Document.Kind.COUNT, status=Document.Status.COUNTING, to_branch=branch,
                                   note=note[:500], created_by=actor)
     documents._number(doc)
@@ -65,9 +70,9 @@ def start_count(*, branch: Branch, actor: str, note: str = "", skus: list[str] |
 
 def _check_counting(doc: Document) -> None:
     if doc.kind != Document.Kind.COUNT:
-        raise HttpError(422, "ใบนี้ไม่ใช่ใบนับสต็อก")
+        raise HttpError(422, msg.NOT_A_COUNT)
     if doc.status != Document.Status.COUNTING:
-        raise HttpError(409, "ใบนี้ไม่ได้อยู่ในขั้นตอนนับ")
+        raise HttpError(409, msg.NOT_COUNTING)
 
 
 @transaction.atomic
@@ -79,23 +84,21 @@ def record_counts(doc: Document, *, entries) -> Document:
         try:
             lid = int(e.get("line_id"))
         except (TypeError, ValueError):
-            raise HttpError(422, "รายการไม่ถูกต้อง") from None
+            raise HttpError(422, msg.BAD_LINE) from None
         ln = lines.get(lid)
         if ln is None:
-            raise HttpError(422, "ไม่พบรายการนี้ในใบนับ")
-        raw = str(e.get("counted", "")).strip()
-        try:
-            value = Decimal(raw)
-        except Exception:
-            raise HttpError(422, tr("{0}: จำนวนไม่ถูกต้อง", _item_name(ln))) from None
-        if not value.is_finite() or value < 0 or value > Decimal(1_000_000):
-            raise HttpError(422, tr("{0}: จำนวนต้องอยู่ระหว่าง 0 ถึง 1,000,000", _item_name(ln)))
-        if value.quantize(Decimal("0.001")) != value:
-            raise HttpError(422, tr("{0}: ทศนิยมได้ไม่เกิน 3 ตำแหน่ง", _item_name(ln)))
-        if ln.variant_id and value != value.to_integral_value():
-            raise HttpError(422, tr("{0}: สินค้าสำเร็จรูปต้องเป็นจำนวนเต็ม", _item_name(ln)))
+            raise HttpError(422, msg.LINE_NOT_IN_COUNT)
+        value = quantity.parse(e.get("counted", ""))
+        if value is None:
+            raise HttpError(422, tr(msg.COUNTED_BAD, ln.item_name))
+        if not value.is_finite() or value < 0 or value > quantity.MAX:
+            raise HttpError(422, tr(msg.COUNTED_RANGE, ln.item_name))
+        if quantity.too_fine(value):
+            raise HttpError(422, tr(msg.COUNTED_TOO_FINE, ln.item_name))
+        if ln.variant_id and not quantity.is_whole(value):
+            raise HttpError(422, tr(msg.COUNTED_NOT_WHOLE, ln.item_name))
         ln.expected = _on_hand(doc.to_branch, ln)
-        ln.counted = value.quantize(Decimal("0.001"))
+        ln.counted = value.quantize(quantity.STEP)
         ln.counted_at = timezone.now()
         ln.save(update_fields=["expected", "counted", "counted_at"])
     return doc
@@ -122,12 +125,12 @@ def _value(ln: DocumentLine) -> int:
 def submit_count(doc: Document, *, actor: str) -> Document:
     _check_counting(doc)
     lines = list(doc.lines.select_related("variant__product", "material"))
-    missing = [_item_name(ln) for ln in lines if ln.counted is None]
+    missing = [ln.item_name for ln in lines if ln.counted is None]
     if missing:
-        raise HttpError(422, tr("ยังนับไม่ครบ {0} รายการ เช่น {1}", len(missing), missing[0]))
-    stale = [_item_name(ln) for ln in lines if _moved_since(doc, ln)]
+        raise HttpError(422, tr(msg.COUNT_INCOMPLETE, len(missing), missing[0]))
+    stale = [ln.item_name for ln in lines if _moved_since(doc, ln)]
     if stale:
-        raise HttpError(409, tr("สต็อกเปลี่ยนหลังนับ ต้องนับใหม่: {0}", ", ".join(stale[:5])))
+        raise HttpError(409, tr(msg.COUNT_STALE, ", ".join(stale[:5])))
     limits.lock(doc.to_branch)
     satang = sum(_value(ln) for ln in lines if ln.variant_id)
     units = sum((abs(variance(ln)) for ln in lines if ln.material_id), Decimal(0))
@@ -141,19 +144,19 @@ def submit_count(doc: Document, *, actor: str) -> Document:
 @transaction.atomic
 def approve_count(doc: Document, *, actor: str, is_owner: bool) -> Document:
     if doc.kind != Document.Kind.COUNT or doc.status != Document.Status.PENDING_APPROVAL:
-        raise HttpError(409, "ใบนี้ไม่รอการอนุมัติ")
+        raise HttpError(409, msg.NOT_WAITING_FOR_APPROVAL)
     if actor == doc.created_by and not is_owner:
-        raise HttpError(403, "อนุมัติใบที่ตัวเองสร้างไม่ได้ ให้เจ้าของร้านหรือผู้จัดการคนอื่นอนุมัติ")
+        raise HttpError(403, msg.CANNOT_APPROVE_OWN)
     return _post(doc, actor=actor, self_approved=False)
 
 
 @transaction.atomic
 def reject_count(doc: Document, *, actor: str, reason: str) -> Document:
     if doc.kind != Document.Kind.COUNT or doc.status != Document.Status.PENDING_APPROVAL:
-        raise HttpError(409, "ใบนี้ไม่รอการอนุมัติ")
+        raise HttpError(409, msg.NOT_WAITING_FOR_APPROVAL)
     reason = reason.strip()
     if not reason:
-        raise HttpError(422, "ต้องระบุเหตุผลที่ส่งกลับไปนับใหม่")
+        raise HttpError(422, msg.RECOUNT_NEEDS_REASON)
     doc.status = Document.Status.COUNTING
     doc.review_note = reason[:300]
     doc.save(update_fields=["status", "review_note"])
@@ -181,7 +184,7 @@ def _post(doc: Document, *, actor: str, self_approved: bool) -> Document:
             lv = StockLevel.objects.select_for_update().get(pk=lv.pk)
             new = lv.on_hand + int(diff)
             if new < lv.reserved:
-                raise HttpError(409, tr("{0}: ของที่นับได้น้อยกว่าที่จองไว้ ({1})", _item_name(ln), lv.reserved))
+                raise HttpError(409, tr(msg.COUNTED_BELOW_RESERVED, ln.item_name, lv.reserved))
             lv.on_hand = new
             lv.save(update_fields=["on_hand"])
             StockMovement.objects.create(branch=branch, variant_id=ln.variant_id, delta=int(diff), on_hand_after=new,
@@ -193,7 +196,7 @@ def _post(doc: Document, *, actor: str, self_approved: bool) -> Document:
             ml = MaterialLevel.objects.select_for_update().get(pk=ml.pk)
             new = ml.on_hand + diff
             if new < 0:
-                raise HttpError(409, tr("{0}: ของที่นับได้ติดลบ", _item_name(ln)))
+                raise HttpError(409, tr(msg.COUNTED_NEGATIVE, ln.item_name))
             ml.on_hand = new
             ml.save(update_fields=["on_hand"])
             MaterialMovement.objects.create(branch=branch, material_id=ln.material_id, delta=diff, on_hand_after=new,
@@ -215,12 +218,12 @@ def day_close(*, branch: Branch, sales: list[dict], actor: str, note: str = "") 
         try:
             qty = int(row.get("sold"))
         except (TypeError, ValueError):
-            raise HttpError(422, "จำนวนที่ขายไม่ถูกต้อง") from None
+            raise HttpError(422, msg.BAD_SOLD_QUANTITY) from None
         if qty <= 0:
             continue
         v = ProductVariant.objects.select_related("product").filter(sku=sku).first()
         if v is None or not v.track_stock:
-            raise HttpError(422, tr("{0} ไม่ได้เปิดนับสต็อก", sku))
+            raise HttpError(422, tr(msg.ITEM_NOT_TRACKED, sku))
         documents._take(branch, {"kind": "variant", "obj": v, "qty": Decimal(qty), "cost": None}, Decimal(qty),
                         StockMovement.Reason.COUNTER_SALE, None, actor)
         done.append({"sku": sku, "sold": qty})

@@ -87,7 +87,7 @@ def line_out(ln: DocumentLine, show_expected: bool = False, show_cost: bool = Fa
         "variance": str(var) if show_expected and var is not None else None,
         "id": ln.id, "item_kind": "product" if v else "material",
         "sku": v.sku if v else None, "material_code": m.code if m else None,
-        "name": (f"{v.product.name} ({v.label})" if v else m.name), "unit": "ชิ้น" if v else m.unit,
+        "name": str(v) if v else m.name, "unit": "ชิ้น" if v else m.unit,
         "sent": "0" if blind else str(ln.sent), "received": str(ln.received) if ln.received is not None else None,
         "refused": str(ln.refused), "missing": str(ln.missing), "restocked": str(ln.restocked),
         "discarded": str(ln.discarded), "refuse_reason": ln.refuse_reason, "refuse_note": ln.refuse_note,

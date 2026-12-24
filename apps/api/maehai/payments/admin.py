@@ -1,5 +1,7 @@
 from django.contrib import admin, messages
 
+from maehai.core.auth import actor_of
+
 from . import services
 from .models import Payment, PaymentStatus
 
@@ -14,5 +16,5 @@ class PaymentAdmin(admin.ModelAdmin):
     @admin.action(description="ยืนยันการชำระเงิน (ตรวจสลิปแล้ว)")
     def confirm_selected(self, request, queryset):
         for p in queryset.filter(status=PaymentStatus.SLIP_SUBMITTED):
-            services.confirm(p, actor=request.user.get_username())
+            services.confirm(p, actor=actor_of(request))
         self.message_user(request, "ยืนยันแล้ว", messages.SUCCESS)

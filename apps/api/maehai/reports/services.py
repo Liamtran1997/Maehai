@@ -10,21 +10,20 @@ from django.db.models.functions import TruncDate
 from django.utils import timezone
 
 from maehai.catalog.models import ProductVariant, Promotion
+from maehai.core.dates import day_range
 from maehai.coupons.models import Coupon, CouponRedemption
 from maehai.inventory.models import Document
 from maehai.inventory.services import low_stock_count
-from maehai.orders.models import Order, OrderItem, OrderStatus
+from maehai.orders.models import MONEY_IN_STATUSES, Order, OrderItem, OrderStatus
 from maehai.payments.models import Payment, PaymentStatus
 from maehai.payments.services import awaiting_refund
 
 
 def _window(days: int, end: date | None = None) -> tuple[datetime, datetime, date]:
     """[start, end) in local time covering the last `days` days including today."""
-    tz = timezone.get_current_timezone()
     last = end or timezone.localdate()
     first = last - timedelta(days=days - 1)
-    return (datetime.combine(first, datetime.min.time(), tz),
-            datetime.combine(last + timedelta(days=1), datetime.min.time(), tz), first)
+    return (*day_range(first, last), first)
 
 
 def _received(start: datetime, end: datetime):
@@ -101,9 +100,6 @@ def todo(branch_ids: set[int] | None = None) -> dict:
 
 
 # ---------------------------------------------------------------- campaign effectiveness
-COUNTED_STATUSES = ("paid", "packing", "shipped", "done")   # money is in: paid, and not cancelled since
-
-
 def _variant_ids(promo) -> list[int]:
     qs = ProductVariant.objects.filter(is_active=True)
     if promo.scope == Promotion.Scope.PRODUCTS:
@@ -114,7 +110,7 @@ def _variant_ids(promo) -> list[int]:
 
 
 def _units(variant_ids, start, end) -> int:
-    return OrderItem.objects.filter(variant_id__in=variant_ids, order__status__in=COUNTED_STATUSES,
+    return OrderItem.objects.filter(variant_id__in=variant_ids, order__status__in=MONEY_IN_STATUSES,
                                     order__created_at__gte=start, order__created_at__lt=end).aggregate(q=Sum("quantity"))["q"] or 0
 
 
@@ -133,7 +129,7 @@ def campaign_report(days: int = 30) -> dict:
         p_to = min(promo.ends_at or now, end, now)
         if p_to <= p_from:
             continue                                   # not running in this window
-        items = OrderItem.objects.filter(promotion=promo, order__status__in=COUNTED_STATUSES,
+        items = OrderItem.objects.filter(promotion=promo, order__status__in=MONEY_IN_STATUSES,
                                          order__created_at__gte=start, order__created_at__lt=end)
         rows = list(items.values_list("unit_price_satang", "list_price_satang", "quantity", "order_id"))
         orders = len({r[3] for r in rows})
@@ -159,7 +155,7 @@ def campaign_report(days: int = 30) -> dict:
         if not reds.exists():
             continue
         active = reds.filter(released_at__isnull=True)
-        counted = Order.objects.filter(coupon_redemption__in=active, status__in=COUNTED_STATUSES)
+        counted = Order.objects.filter(coupon_redemption__in=active, status__in=MONEY_IN_STATUSES)
         goods = [(o.subtotal_satang, o.coupon_discount_satang, o.shipping_waived) for o in counted]
         discount = sum(g[1] for g in goods)
         coupons.append({

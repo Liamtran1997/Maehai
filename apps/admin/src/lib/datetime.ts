@@ -1,12 +1,14 @@
-import { locale, t } from "../i18n";
-/** <input type="datetime-local"> works in the browser's local time (Thailand for the shop's staff). */
-export const toLocalInput = (iso?: string | null) => {
-  if (!iso) return "";
-  const d = new Date(iso);
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-};
-export const fromLocalInput = (v: string) => (v ? new Date(v).toISOString() : null);
-/** A start or end time as staff read it. Empty = no limit. */
-export const showDateTime = (iso?: string | null) => (iso ? new Date(iso).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" }) : t("ไม่กำหนด"));
+import { formatDateTime } from "@maehai/ui";
+import { lang, t } from "../i18n";
+
+/** Everything is shown and typed in Thailand's time, wherever the browser is. */
+const TZ = "Asia/Bangkok";
+const WALL_CLOCK = new Intl.DateTimeFormat("sv-SE", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
+
+/** A stored moment for <input type="datetime-local">, and back. Empty = no limit. */
+export const toLocalInput = (iso?: string | null) => (iso ? WALL_CLOCK.format(new Date(iso)).replace(" ", "T") : "");
+export const fromLocalInput = (v: string) => (v ? new Date(`${v}:00+07:00`).toISOString() : null);
+/** A moment as staff read it, or `empty` when there is none. */
+export const showDateTime = (iso?: string | null, empty: string = t("ไม่กำหนด")) => (iso ? formatDateTime(iso, lang) : empty);
 /** Today's date in Thailand as YYYY-MM-DD, for <input type="date">. The UTC date is still yesterday until 07:00. */
-export const today = (now = new Date()) => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Bangkok" }).format(now);
+export const today = (now = new Date()) => new Intl.DateTimeFormat("sv-SE", { timeZone: TZ }).format(now);

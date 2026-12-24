@@ -1,14 +1,16 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
+import { BusyButton } from "../../components/BusyButton";
+import { KEY, STOCK_KEYS, useRefresh } from "../../lib/queries";
 import { ErrorNotice } from "../../components/Notice";
 import { api, unwrap } from "../../lib/api";
 import { useBranches } from "./shared";
 import { t } from "../../i18n";
 
 export function DayCloseTab() {
-  const qc = useQueryClient();
+  const reload = useRefresh();
   const branches = useBranches();
-  const stock = useQuery({ queryKey: ["stock", "dayclose"], queryFn: async () => unwrap(await api.GET("/api/admin/inventory/stock", { params: { query: { tracked_only: true } } })) });
+  const stock = useQuery({ queryKey: [KEY.stock, "dayclose"], queryFn: async () => unwrap(await api.GET("/api/admin/inventory/stock", { params: { query: { tracked_only: true } } })) });
   const [branch, setBranch] = useState("");
   const [sold, setSold] = useState<Record<string, string>>({});
   const code = branch || branches.data?.[0]?.code || "";
@@ -18,7 +20,7 @@ export function DayCloseTab() {
       params: { path: { code } },
       body: { branch: code, lines: Object.entries(sold).filter(([, v]) => Number(v) > 0).map(([sku, v]) => ({ sku, sold: Number(v) })) },
     })),
-    onSuccess: () => { setSold({}); for (const k of ["stock", "report", "summary", "todo"]) void qc.invalidateQueries({ queryKey: [k] }); },
+    onSuccess: () => { setSold({}); reload(...STOCK_KEYS); },
   });
   return (
     <form className="apanel" style={{ maxWidth: 820 }} onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate(); }}>
@@ -50,9 +52,7 @@ export function DayCloseTab() {
       </div>
       <ErrorNotice error={save.error} />
       {save.isSuccess && <div className="notice notice--ok" role="status"><p>{t("ตัดยอดขายหน้าร้านแล้ว")}</p></div>}
-      <button className="mh-btn mh-btn--primary" type="submit" disabled={save.isPending || !Object.values(sold).some((v) => Number(v) > 0)} style={{ marginTop: 12 }}>
-        {save.isPending ? t("กำลังบันทึก…") : t("ปิดยอดวันนี้")}
-      </button>
+      <BusyButton busy={save.isPending} disabled={!Object.values(sold).some((v) => Number(v) > 0)} style={{ marginTop: 12 }}>{t("ปิดยอดวันนี้")}</BusyButton>
     </form>
   );
 }

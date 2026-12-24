@@ -1,6 +1,7 @@
 import { formatTHB } from "@maehai/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { KEY } from "../lib/queries";
 import { ErrorNotice } from "../components/Notice";
 import { api, unwrap } from "../lib/api";
 import { showDate, t } from "../i18n";
@@ -15,7 +16,7 @@ function lift(p: number | null) {
 
 export function CampaignReport() {
   const [days, setDays] = useState(30);
-  const q = useQuery({ queryKey: ["campaigns", days], queryFn: async () => unwrap(await api.GET("/api/admin/reports/campaigns", { params: { query: { days } } })) });
+  const q = useQuery({ queryKey: [KEY.campaigns, days], queryFn: async () => unwrap(await api.GET("/api/admin/reports/campaigns", { params: { query: { days } } })) });
 
   return (
     <>

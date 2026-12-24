@@ -1,37 +1,34 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { type AuditAction, BranchKind, Role } from "@maehai/api-client";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
+import { BusyButton } from "../components/BusyButton";
+import { KEY, useRefresh } from "../lib/queries";
 import { ErrorNotice } from "../components/Notice";
 import { api, unwrap, type StaffMember } from "../lib/api";
+import { AUDIT_LABEL } from "../lib/auditLabels";
 import { useAuth } from "../lib/auth";
-import { locale, t } from "../i18n";
+import { showDateTime } from "../lib/datetime";
+import { t } from "../i18n";
 
-const when = (iso?: string | null) => (iso ? new Date(iso).toLocaleString(locale, { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" }) : t("ยังไม่เคยเข้า"));
-
-const ACTION_LABEL: Record<string, string> = {
-  "staff.create": t("เพิ่มพนักงาน"), "staff.update": t("แก้ไขพนักงาน"), "staff.reset_password": t("รีเซ็ตรหัสผ่าน"), "password.change": t("เปลี่ยนรหัสผ่านตัวเอง"),
-  "price.change": t("แก้ราคา"), "product.create": t("เพิ่มสินค้า"), "promotion.create": t("สร้างโปรโมชัน"), "promotion.update": t("แก้โปรโมชัน"),
-  "promotion.end": t("ปิดโปรโมชัน"), "promotion.delete": t("ลบโปรโมชัน"), "coupon.create": t("สร้างโค้ด"), "coupon.update": t("แก้โค้ด"),
-  "coupon.end": t("ปิดโค้ด"), "inventory.import": t("นำเข้าสต็อกจากไฟล์"), "inventory.level_settings": t("ตั้งโควตาออนไลน์/จุดเตือนสต็อก"), "inventory.track": t("เปิด/ปิดการนับสต็อก"), "inventory.waste_over_limit": t("ตัดของเสียเกินวงเงิน"),
-  "inventory.substitute_receive": t("รับของแทน"), "coupon.delete": t("ลบโค้ด"), "order.cancel_paid": t("ยกเลิกคำสั่งซื้อที่ชำระแล้ว"), "order.refund": t("บันทึกการคืนเงิน"),
-};
+const when = (iso?: string | null) => showDateTime(iso, t("ยังไม่เคยเข้า"));
 
 type Form = { id?: number; username: string; display_name: string; role: string; password: string; is_active: boolean; branch_codes: string[] };
 
 // Roles that work with particular places. Owners and managers see every place, so no branch is picked for them.
-const PLACE_ROLES = ["branch_manager", "warehouse", "sales"];
+const PLACE_ROLES: string[] = [Role.BRANCH_MANAGER, Role.WAREHOUSE, Role.SALES];
 
 export function Staff() {
-  const qc = useQueryClient();
+  const reload = useRefresh();
   const { user } = useAuth();
   const [tab, setTab] = useState<"people" | "roles" | "audit">("people");
-  const staff = useQuery({ queryKey: ["staff"], queryFn: async () => unwrap(await api.GET("/api/admin/staff")) });
-  const roles = useQuery({ queryKey: ["roles"], queryFn: async () => unwrap(await api.GET("/api/admin/roles")) });
-  const branches = useQuery({ queryKey: ["branches"], queryFn: async () => unwrap(await api.GET("/api/admin/inventory/branches")) });
-  const audit = useQuery({ queryKey: ["audit"], enabled: tab === "audit", queryFn: async () => unwrap(await api.GET("/api/admin/audit", { params: { query: { limit: 200 } } })) });
+  const staff = useQuery({ queryKey: [KEY.staff], queryFn: async () => unwrap(await api.GET("/api/admin/staff")) });
+  const roles = useQuery({ queryKey: [KEY.roles], queryFn: async () => unwrap(await api.GET("/api/admin/roles")) });
+  const branches = useQuery({ queryKey: [KEY.branches], queryFn: async () => unwrap(await api.GET("/api/admin/inventory/branches")) });
+  const audit = useQuery({ queryKey: [KEY.audit], enabled: tab === "audit", queryFn: async () => unwrap(await api.GET("/api/admin/audit", { params: { query: { limit: 200 } } })) });
   const [form, setForm] = useState<Form | null>(null);
   const [resetFor, setResetFor] = useState<StaffMember | null>(null);
   const [resetPw, setResetPw] = useState("");
-  const refresh = () => { void qc.invalidateQueries({ queryKey: ["staff"] }); void qc.invalidateQueries({ queryKey: ["audit"] }); };
+  const refresh = () => reload(KEY.staff, KEY.audit);
 
   const save = useMutation({
     mutationFn: async (f: Form) => f.id
@@ -52,7 +49,7 @@ export function Staff() {
       <div className="page-head">
         <div><h1>{t("พนักงานและสิทธิ์")}</h1><p>{t("บัญชีพนักงาน ตารางสิทธิ์ และประวัติการใช้งาน")}</p></div>
         <div className="actions">
-          <button className="mh-btn mh-btn--primary mh-btn--sm" onClick={() => open({ username: "", display_name: "", role: "sales", password: "", is_active: true, branch_codes: [] })}>{t("เพิ่มพนักงาน")}</button>
+          <button className="mh-btn mh-btn--primary mh-btn--sm" onClick={() => open({ username: "", display_name: "", role: Role.SALES, password: "", is_active: true, branch_codes: [] })}>{t("เพิ่มพนักงาน")}</button>
         </div>
       </div>
       <div className="list-tabs" role="group" aria-label={t("หัวข้อ")}>
@@ -109,22 +106,22 @@ export function Staff() {
                 </div>
                 {PLACE_ROLES.includes(form.role) && (
                   <div className="mh-field">
-                    <span className="mh-label">{form.role === "branch_manager" ? t("สาขาที่ดูแล (เลือกหนึ่งสาขา)") : t("สาขาที่ทำงาน")}</span>
-                    {branches.data?.filter((b) => form.role !== "branch_manager" || b.kind === "store").map((b) => (
+                    <span className="mh-label">{form.role === Role.BRANCH_MANAGER ? t("สาขาที่ดูแล (เลือกหนึ่งสาขา)") : t("สาขาที่ทำงาน")}</span>
+                    {branches.data?.filter((b) => form.role !== Role.BRANCH_MANAGER || b.kind === BranchKind.STORE).map((b) => (
                       <label key={b.code} className="mh-row" style={{ gap: 8 }}>
-                        <input type={form.role === "branch_manager" ? "radio" : "checkbox"} name="sb" checked={form.branch_codes.includes(b.code)}
-                          onChange={(e) => setForm({ ...form, branch_codes: form.role === "branch_manager" ? [b.code] : e.target.checked ? [...form.branch_codes, b.code] : form.branch_codes.filter((c) => c !== b.code) })} />
-                        {b.name}{b.kind === "central" ? t(" (คลังกลาง)") : ""}
+                        <input type={form.role === Role.BRANCH_MANAGER ? "radio" : "checkbox"} name="sb" checked={form.branch_codes.includes(b.code)}
+                          onChange={(e) => setForm({ ...form, branch_codes: form.role === Role.BRANCH_MANAGER ? [b.code] : e.target.checked ? [...form.branch_codes, b.code] : form.branch_codes.filter((c) => c !== b.code) })} />
+                        {b.name}{b.kind === BranchKind.CENTRAL ? t(" (คลังกลาง)") : ""}
                       </label>
                     ))}
-                    <span className="mh-help">{form.role === "branch_manager" ? t("ผู้จัดการสาขารับของเข้าสาขาและดูแลสาขานี้เท่านั้น") : t("เห็นและทำรายการเฉพาะสาขาที่เลือก")}</span>
+                    <span className="mh-help">{form.role === Role.BRANCH_MANAGER ? t("ผู้จัดการสาขารับของเข้าสาขาและดูแลสาขานี้เท่านั้น") : t("เห็นและทำรายการเฉพาะสาขาที่เลือก")}</span>
                   </div>
                 )}
                 {!form.id && <div className="mh-field"><label className="mh-label" htmlFor="sp">{t("รหัสผ่านชั่วคราว")}</label><input className="mh-input" id="sp" type="text" autoComplete="off" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} required minLength={10} /><span className="mh-help">{t("อย่างน้อย 10 ตัวอักษร พนักงานต้องตั้งรหัสใหม่ตอนเข้าครั้งแรก")}</span></div>}
                 {form.id && <label className="mh-row" style={{ gap: 8 }}><input type="checkbox" checked={form.is_active} onChange={(e) => setForm({ ...form, is_active: e.target.checked })} style={{ width: 20, height: 20, accentColor: "var(--leaf)" }} /> {t("เปิดใช้งานบัญชี")}</label>}
                 {form.id && !form.is_active && <div className="notice notice--warn"><p>{t("ปิดบัญชีแล้ว พนักงานจะถูกออกจากระบบทันที ประวัติที่เขาทำไว้ยังอยู่")}</p></div>}
                 <ErrorNotice error={save.error} />
-                <button className="mh-btn mh-btn--primary" type="submit" disabled={save.isPending}>{save.isPending ? t("กำลังบันทึก…") : t("บันทึก")}</button>
+                <BusyButton busy={save.isPending}>{t("บันทึก")}</BusyButton>
               </form>
             )}
           </div>
@@ -160,7 +157,7 @@ export function Staff() {
             <tbody>
               {audit.data?.map((a, i) => (
                 <tr key={i}>
-                  <td className="xs">{when(a.created_at)}</td><td>{a.actor}</td><td>{ACTION_LABEL[a.action] ?? a.action}</td>
+                  <td className="xs">{when(a.created_at)}</td><td>{a.actor}</td><td>{AUDIT_LABEL[a.action as AuditAction] ?? a.action}</td>
                   <td className="mh-code">{a.target}</td><td style={{ whiteSpace: "normal", maxWidth: 320 }}>{a.detail}</td><td className="xs ink-muted">{a.ip}</td>
                 </tr>
               ))}

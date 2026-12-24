@@ -1,7 +1,10 @@
+import { DocKind, DocStatus, Perm, Role } from "@maehai/api-client";
 import { formatTHB, formatThaiDate } from "@maehai/ui";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
+import { BusyButton } from "../../components/BusyButton";
+import { KEY, STOCK_KEYS, useRefresh } from "../../lib/queries";
 import { ErrorNotice } from "../../components/Notice";
 import { api, unwrap } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
@@ -11,21 +14,21 @@ import { showDate, unitText, t } from "../../i18n";
 /** One slip (IN-, TR-, RT-): its lines, the counting a branch or the central warehouse does, and the steps it has passed. */
 export function SlipPage() {
   const { number = "" } = useParams();
-  const qc = useQueryClient();
+  const reload = useRefresh();
   const { can, user } = useAuth();
   const branches = useBranches();
   const detail = useQuery({
-    queryKey: ["document", number],
+    queryKey: [KEY.document, number],
     queryFn: async () => unwrap(await api.GET("/api/admin/inventory/documents/{number}", { params: { path: { number } } })),
   });
-  const refresh = () => { for (const k of ["documents", "document", "stock", "materials", "report", "summary", "todo"]) void qc.invalidateQueries({ queryKey: [k] }); };
+  const refresh = () => reload(...STOCK_KEYS);
   const doc = detail.data;
   if (detail.error) return <div className="notice notice--warn" role="alert"><p>{t("ไม่พบเอกสารนี้ หรือไม่มีสิทธิ์ดูสาขานี้")}</p></div>;
   if (!doc) return <p className="ink-muted">{t("กำลังโหลด…")}</p>;
   const mine = doc.created_by === user?.username;                 // whoever sent it may not also receive it, except the owner
-  const blocked = mine && user?.role !== "owner";
-  const receiving = doc.kind === "transfer" && doc.status === "sent" && can("inventory.receive_transfer") && !blocked;
-  const returning = doc.kind === "return" && doc.status === "sent_back" && can("inventory.receive_return") && !blocked;
+  const blocked = mine && user?.role !== Role.OWNER;
+  const receiving = doc.kind === DocKind.TRANSFER && doc.status === DocStatus.SENT && can(Perm.INVENTORY_RECEIVE_TRANSFER) && !blocked;
+  const returning = doc.kind === DocKind.RETURN && doc.status === DocStatus.SENT_BACK && can(Perm.INVENTORY_RECEIVE_RETURN) && !blocked;
   const aside = (
     <aside className="slip-aside">
       <section className="panel" aria-labelledby="info-h">
@@ -46,11 +49,11 @@ export function SlipPage() {
         <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column", gap: 12, fontSize: 14 }}>
           <li><b>{t("สร้างใบ")}</b><br /><span className="small muted">{showDate(doc.created_at)} · {doc.created_by}</span></li>
           {doc.sent_at && <li><b>{t("ส่งออก")}</b><br /><span className="small muted">{showDate(doc.sent_at)}</span></li>}
-          {doc.closed_at && <li><b>{doc.status === "cancelled" ? t("ยกเลิก##status") : t("ปิดใบ")}</b><br /><span className="small muted">{showDate(doc.closed_at)} · {doc.closed_by}</span>{doc.substitute_reason && <><br /><span className="small">{t("รับแทนสาขา:")} {doc.substitute_reason}</span></>}</li>}
+          {doc.closed_at && <li><b>{doc.status === DocStatus.CANCELLED ? t("ยกเลิก##status") : t("ปิดใบ")}</b><br /><span className="small muted">{showDate(doc.closed_at)} · {doc.closed_by}</span>{doc.substitute_reason && <><br /><span className="small">{t("รับแทนสาขา:")} {doc.substitute_reason}</span></>}</li>}
           {doc.cancel_reason && <li><span className="small">{t("เหตุผลที่ยกเลิก:")} {doc.cancel_reason}</span></li>}
         </ol>
       </section>
-      {doc.kind === "transfer" && doc.status === "sent" && can("inventory.transfer") && <CancelSlip number={doc.number} onDone={refresh} />}
+      {doc.kind === DocKind.TRANSFER && doc.status === DocStatus.SENT && can(Perm.INVENTORY_TRANSFER) && <CancelSlip number={doc.number} onDone={refresh} />}
     </aside>
   );
   return (
@@ -66,15 +69,15 @@ export function SlipPage() {
           <p>{routeLine(doc)}</p>
         </div>
         <div className="actions">
-          {doc.kind === "transfer" && <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => window.print()}>{t("พิมพ์ใบส่งสินค้า")}</button>}
+          {doc.kind === DocKind.TRANSFER && <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => window.print()}>{t("พิมพ์ใบส่งสินค้า")}</button>}
         </div>
       </div>
 
       <Steps doc={doc} />
-      {blocked && ((doc.status === "sent" && can("inventory.receive_transfer")) || (doc.status === "sent_back" && can("inventory.receive_return"))) && <div className="notice notice--info"><p>{t("คุณเป็นผู้ส่งใบนี้ ต้องให้อีกคนตรวจรับ")}</p></div>}
+      {blocked && ((doc.status === DocStatus.SENT && can(Perm.INVENTORY_RECEIVE_TRANSFER)) || (doc.status === DocStatus.SENT_BACK && can(Perm.INVENTORY_RECEIVE_RETURN))) && <div className="notice notice--info"><p>{t("คุณเป็นผู้ส่งใบนี้ ต้องให้อีกคนตรวจรับ")}</p></div>}
 
       {receiving
-        ? <ReceiveSlip doc={doc} toName={branches.data?.find((b) => b.code === doc.to_branch)?.name ?? doc.to_branch ?? ""} isSubstitute={user?.role !== "branch_manager"} onDone={refresh} aside={aside} />
+        ? <ReceiveSlip doc={doc} toName={branches.data?.find((b) => b.code === doc.to_branch)?.name ?? doc.to_branch ?? ""} isSubstitute={user?.role !== Role.BRANCH_MANAGER} onDone={refresh} aside={aside} />
         : returning
           ? <ReceiveReturnSlip doc={doc} needsReason={mine} onDone={refresh} aside={aside} />
           : (
@@ -86,39 +89,32 @@ export function SlipPage() {
               {aside}
             </div>
           )}
-      {doc.kind === "transfer" && <PrintSlip doc={doc} />}
+      {doc.kind === DocKind.TRANSFER && <PrintSlip doc={doc} />}
     </div>
   );
 }
 
-function statusTone(status: string) {
-  if (status === "received_full" || status === "posted" || status === "closed") return "mh-status--done";
-  if (status === "cancelled" || status === "received_none") return "mh-status--cancel";
-  if (status === "sent" || status === "sent_back" || status === "pending_approval" || status === "counting" || status === "received_partial") return "mh-status--wait";
-  return "mh-status--paid";
-}
+const FINISHED = new Set<string>([DocStatus.RECEIVED_FULL, DocStatus.POSTED, DocStatus.CLOSED]);
+const FAILED = new Set<string>([DocStatus.CANCELLED, DocStatus.RECEIVED_NONE]);
 
-function statusGlyph(status: string) {
-  if (status === "received_full" || status === "posted" || status === "closed") return "✓";
-  if (status === "cancelled" || status === "received_none") return "✕";
-  return "○";
-}
+const statusTone = (status: string) => (FINISHED.has(status) ? "mh-status--done" : FAILED.has(status) ? "mh-status--cancel" : "mh-status--wait");
+const statusGlyph = (status: string) => (FINISHED.has(status) ? "✓" : FAILED.has(status) ? "✕" : "○");
 
 function routeLine(doc: FullDoc) {
-  if (doc.kind === "receipt") return t("แหล่ง {0} → {1}", doc.source ?? "—", doc.to_branch ?? t("คลังกลาง"));
-  if (doc.kind === "transfer") return t("{0} → {1} · ส่งเมื่อ {2}", doc.from_branch ?? "—", doc.to_branch ?? "—", doc.sent_at ? showDate(doc.sent_at) : "—");
+  if (doc.kind === DocKind.RECEIPT) return t("แหล่ง {0} → {1}", doc.source ?? "—", doc.to_branch ?? t("คลังกลาง"));
+  if (doc.kind === DocKind.TRANSFER) return t("{0} → {1} · ส่งเมื่อ {2}", doc.from_branch ?? "—", doc.to_branch ?? "—", doc.sent_at ? showDate(doc.sent_at) : "—");
   return `${doc.from_branch ?? "—"} → ${doc.to_branch ?? "—"}`;
 }
 
 /** The path a slip has travelled, with the step it is on now highlighted. */
 function Steps({ doc }: { doc: FullDoc }) {
   const steps: { label: string; state: "done" | "now" | "todo" }[] =
-    doc.kind === "transfer"
-      ? [{ label: t("ส่งออกจากคลังกลาง"), state: "done" }, { label: t("สาขาตรวจรับ"), state: doc.status === "sent" ? "now" : "done" }, { label: t("ปิดใบ"), state: doc.status === "sent" ? "todo" : "done" }]
-      : doc.kind === "return"
-        ? [{ label: t("สาขาส่งคืน"), state: "done" }, { label: t("คลังกลางรับคืน"), state: doc.status === "sent_back" ? "now" : "done" }]
+    doc.kind === DocKind.TRANSFER
+      ? [{ label: t("ส่งออกจากคลังกลาง"), state: "done" }, { label: t("สาขาตรวจรับ"), state: doc.status === DocStatus.SENT ? "now" : "done" }, { label: t("ปิดใบ"), state: doc.status === DocStatus.SENT ? "todo" : "done" }]
+      : doc.kind === DocKind.RETURN
+        ? [{ label: t("สาขาส่งคืน"), state: "done" }, { label: t("คลังกลางรับคืน"), state: doc.status === DocStatus.SENT_BACK ? "now" : "done" }]
         : [{ label: t("บันทึกใบ"), state: "done" }];
-  if (doc.status === "cancelled") return <div className="slip-steps"><span className="slip-step slip-step--now"><i>✕</i>{t("ยกเลิกแล้ว")}</span></div>;
+  if (doc.status === DocStatus.CANCELLED) return <div className="slip-steps"><span className="slip-step slip-step--now"><i>✕</i>{t("ยกเลิกแล้ว")}</span></div>;
   return (
     <div className="slip-steps" aria-label={t("ขั้นตอน")}>
       {steps.map((s, i) => (
@@ -229,7 +225,7 @@ function ReceiveSlip({ doc, toName, isSubstitute, onDone, aside }: { doc: FullDo
       </div>
       <div className="action-bar">
         <span className="grow">{shortTotal > 0 ? <><b style={{ color: "var(--ink)" }}>{t("ไม่ครบ")} {shortTotal} {t("ชิ้น")}</b> {t("· จะมีใบคืนสินค้าสำหรับส่วนที่ไม่รับ")}</> : <>{t("รับครบทุกรายการ")}</>}</span>
-        <button form="receive-form" className="mh-btn mh-btn--primary" type="submit" disabled={confirm.isPending}>{confirm.isPending ? t("กำลังบันทึก…") : t("ยืนยันรับของ")}</button>
+        <BusyButton busy={confirm.isPending} form="receive-form">{t("ยืนยันรับของ")}</BusyButton>
       </div>
     </>
   );
@@ -275,7 +271,7 @@ function ReceiveReturnSlip({ doc, needsReason, onDone, aside }: { doc: FullDoc; 
       </div>
       <div className="action-bar">
         <span className="grow">{t("รับคืนเข้าคลังกลาง")}</span>
-        <button form="receive-form" className="mh-btn mh-btn--primary" type="submit" disabled={confirm.isPending}>{confirm.isPending ? t("กำลังบันทึก…") : t("ยืนยันรับคืน")}</button>
+        <BusyButton busy={confirm.isPending} form="receive-form">{t("ยืนยันรับคืน")}</BusyButton>
       </div>
     </>
   );

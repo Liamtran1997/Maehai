@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { KEY } from "../../lib/queries";
 import { ErrorNotice } from "../../components/Notice";
 import { api, unwrap } from "../../lib/api";
 import { today } from "../../lib/datetime";
@@ -13,7 +14,7 @@ export function ReportTab() {
   const [to, setTo] = useState(today());
   const code = branch || branches.data?.[0]?.code || "";
   const report = useQuery({
-    queryKey: ["report", code, from, to],
+    queryKey: [KEY.report, code, from, to],
     enabled: !!code && !!from && !!to,
     queryFn: async () => unwrap(await api.GET("/api/admin/inventory/reports/reconcile", { params: { query: { branch: code, date_from: from, date_to: to } } })),
   });

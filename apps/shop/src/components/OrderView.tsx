@@ -1,5 +1,6 @@
 "use client";
-import { StatusPill, formatDate, formatTHB, type OrderStatus } from "@maehai/ui";
+import { OrderEventKind, OrderStatus, PaymentStatus } from "@maehai/api-client";
+import { ORDER_PILL, StatusPill, formatDate, formatDateTime, formatTHB } from "@maehai/ui";
 import { QRCodeSVG } from "qrcode.react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { to } from "../i18n";
@@ -7,10 +8,7 @@ import { useLang } from "../i18n/context";
 import { ui } from "../i18n/ui";
 import { API_URL, LANG_HEADERS, api, errorText, type Order, type Payment } from "../lib/client-api";
 
-const PILL: Record<string, OrderStatus> = {
-  pending_quote: "waiting", waiting_payment: "waiting", paid: "paid", packing: "packing", shipped: "shipped", done: "done", cancelled: "cancelled",
-};
-const POLL_STATUSES = new Set(["pending_quote", "waiting_payment"]);
+const POLL_STATUSES = new Set<string>([OrderStatus.PENDING_QUOTE, OrderStatus.WAITING_PAYMENT]);
 
 function useCountdown(iso?: string | null) {
   const [left, setLeft] = useState<number | null>(null);
@@ -42,7 +40,7 @@ export function OrderView({ number, token }: { number: string; token: string }) 
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
-    if (!order || !POLL_STATUSES.has(order.status) && order.payment?.status !== "slip_submitted") return;
+    if (!order || !POLL_STATUSES.has(order.status) && order.payment?.status !== PaymentStatus.SLIP_SUBMITTED) return;
     const id = setInterval(load, 5000);
     return () => clearInterval(id);
   }, [order, load]);
@@ -58,18 +56,18 @@ export function OrderView({ number, token }: { number: string; token: string }) 
     <section className="sec sec--tight order-grid" style={{ gap: 20 }}>
       <div className="order-main">
       <div className="panel">
-        <div className="rowline"><span className="mh-code">{order.number}</span><StatusPill status={PILL[order.status]} label={t.status[PILL[order.status]]} /></div>
+        <div className="rowline"><span className="mh-code">{order.number}</span><StatusPill status={ORDER_PILL[order.status]} label={t.status[ORDER_PILL[order.status]]} /></div>
         <p className="sm ink-muted">{order.status_label} · {t.date(formatDate(order.requested_date, lang))} · {order.shipping_method.name}</p>
       </div>
 
-      {order.status === "pending_quote" && (
+      {order.status === OrderStatus.PENDING_QUOTE && (
         <div className="notice notice--info" role="status"><p>{t.quoting}</p></div>
       )}
-      {order.status === "waiting_payment" && (order.needs_terms ? <TermsPanel order={order} onAccepted={setOrder} /> : <PayPanel order={order} onChange={load} />)}
-      {order.status === "cancelled" && (order.refund
+      {order.status === OrderStatus.WAITING_PAYMENT && (order.needs_terms ? <TermsPanel order={order} onAccepted={setOrder} /> : <PayPanel order={order} onChange={load} />)}
+      {order.status === OrderStatus.CANCELLED && (order.refund
         ? <div className="notice notice--ok"><p>{t.refunded(formatTHB(order.refund.amount_satang), formatDate(order.refund.paid_on, lang))}</p></div>
         : <div className="notice notice--warn"><p>{t.cancelled}</p></div>)}
-      {!["done", "cancelled"].includes(order.status) && (order.line_linked ? (
+      {order.status !== OrderStatus.DONE && order.status !== OrderStatus.CANCELLED && (order.line_linked ? (
         <div className="notice notice--ok"><p>{t.lineOn}</p></div>
       ) : order.line_link_url && (
         <div className="panel">
@@ -101,7 +99,7 @@ export function OrderView({ number, token }: { number: string; token: string }) 
           {order.events.map((e, i) => (
             <li key={i} className={i === order.events.length - 1 ? "now" : "done"}>
               <span className="pt">{i === order.events.length - 1 ? "" : "✓"}</span>
-              <div><h3>{e.kind === "created" ? t.created : e.kind === "slip_submitted" ? t.slipSent(e.detail) : e.detail || e.kind}</h3><p className="xs ink-muted">{new Date(e.created_at).toLocaleString(lang === "th" ? "th-TH" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" })}</p></div>
+              <div><h3>{e.kind === OrderEventKind.CREATED ? t.created : e.kind === OrderEventKind.SLIP_SUBMITTED ? t.slipSent(e.detail) : e.detail || e.kind}</h3><p className="xs ink-muted">{formatDateTime(e.created_at, lang)}</p></div>
             </li>
           ))}
         </ol>
@@ -147,7 +145,7 @@ function PayPanel({ order, onChange }: { order: Order; onChange: () => void | Pr
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  const left = useCountdown(payment?.status === "pending" ? payment.expires_at : null);
+  const left = useCountdown(payment?.status === PaymentStatus.PENDING ? payment.expires_at : null);
 
   const charge = useCallback(async () => {
     setBusy(true); setError(null);
@@ -156,9 +154,9 @@ function PayPanel({ order, onChange }: { order: Order; onChange: () => void | Pr
     if (res?.data) setPayment(res.data); else setError(res ? errorText(res.error) : u.netError);
   }, [order.number, order.token]);
 
-  useEffect(() => { if (!payment || (payment.status === "pending" && !payment.qr_payload)) void charge(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!payment || (payment.status === PaymentStatus.PENDING && !payment.qr_payload)) void charge(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const expired = payment?.status === "pending" && left === 0;
+  const expired = payment?.status === PaymentStatus.PENDING && left === 0;
 
   async function sendSlip() {
     const file = fileRef.current?.files?.[0];
@@ -176,14 +174,14 @@ function PayPanel({ order, onChange }: { order: Order; onChange: () => void | Pr
 
   const mm = left === null ? "" : `${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`;
 
-  if (payment?.status === "slip_submitted") {
+  if (payment?.status === PaymentStatus.SLIP_SUBMITTED) {
     return <div className="notice notice--info" role="status"><p>{t.received}</p></div>;
   }
 
   return (
     <div className="mh-pay" style={{ maxWidth: "none" }}>
       <div className="mh-pay__bar"><span>{t.title}</span>{mm && !expired && <span className="num" style={{ color: "var(--warning)" }}>{t.left(mm)}</span>}</div>
-      {payment?.status === "rejected" && <div className="notice notice--warn"><p>{t.rejected} {payment.reject_reason || t.rejectedHelp}</p></div>}
+      {payment?.status === PaymentStatus.REJECTED && <div className="notice notice--warn"><p>{t.rejected} {payment.reject_reason || t.rejectedHelp}</p></div>}
       {payment?.qr_payload && !expired ? (
         <div className="mh-pay__qr" style={{ width: 240, maxWidth: "100%", marginInline: "auto", border: "none", background: "#fff", padding: 12 }} role="img" aria-label={t.qrLabel(formatTHB(payment.amount_satang))}>
           <QRCodeSVG value={payment.qr_payload} size={216} marginSize={0} />

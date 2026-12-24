@@ -1,12 +1,13 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { KEY, useRefresh } from "../../lib/queries";
 import { ErrorNotice } from "../../components/Notice";
 import { api, unwrap } from "../../lib/api";
 import { t } from "../../i18n";
 
 export function PlacesTab() {
-  const qc = useQueryClient();
-  const places = useQuery({ queryKey: ["branch-settings"], queryFn: async () => unwrap(await api.GET("/api/admin/inventory/branches/settings")) });
+  const reload = useRefresh();
+  const places = useQuery({ queryKey: [KEY.branchSettings], queryFn: async () => unwrap(await api.GET("/api/admin/inventory/branches/settings")) });
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const save = useMutation({
     mutationFn: async (code: string) => unwrap(await api.PUT("/api/admin/inventory/branches/{code}/line-group", {
@@ -14,7 +15,7 @@ export function PlacesTab() {
     })),
     onSuccess: (_d, code) => {
       setDrafts((d) => { const next = { ...d }; delete next[code]; return next; });
-      void qc.invalidateQueries({ queryKey: ["branch-settings"] });
+      reload(KEY.branchSettings);
     },
   });
   return (

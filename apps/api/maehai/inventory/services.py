@@ -26,6 +26,7 @@ from maehai.core.i18n import localized, tr
 from maehai.notifications import events as notify
 
 from . import limits
+from . import messages as msg
 from .models import (
     Branch,
     Document,
@@ -39,6 +40,7 @@ from .models import (
     StockReservation,
     WasteKind,
 )
+from .quantity import STEP
 
 
 class _Short(Exception):
@@ -84,7 +86,7 @@ def _try_reserve(order, lines, branch) -> list[str]:
                     if have:
                         sold = OnlineSale.objects.filter(level=have, day=today).values_list("units", flat=True).first() or 0
                         left = have.online_available(sold)
-                    shortages.append(tr("{name} ({size}) เหลือ {left}", name=localized(variant.product, "name"),
+                    shortages.append(tr(msg.ONLY_LEFT, name=localized(variant.product, "name"),
                                         size=localized(variant, "label"), left=left))
                     continue
                 StockReservation.objects.create(order=order, variant=variant, branch=branch, quantity=qty, quota_day=quota_day)
@@ -115,7 +117,7 @@ def reserve_for_order(order, lines, method) -> Branch | None:
                     refresh_low_alert(b, variant, decreased=True)
             return b
         first_shortages = first_shortages or shortages
-    raise HttpError(409, tr("สินค้าไม่พอสำหรับคำสั่งซื้อนี้: {items}", items=", ".join(first_shortages)))
+    raise HttpError(409, tr(msg.NOT_ENOUGH_FOR_ORDER, items=", ".join(first_shortages)))
 
 
 def refresh_low_alert(branch, variant, *, decreased: bool) -> None:
@@ -175,7 +177,7 @@ def reassign_branch(order, branch: Branch) -> None:
     shortages = _try_reserve(order, lines, branch)
     if shortages:
         transaction.savepoint_rollback(sid)
-        raise HttpError(409, tr("{0} มีสินค้าไม่พอ: {1}", branch.name, ", ".join(shortages)))
+        raise HttpError(409, tr(msg.BRANCH_IS_SHORT, branch.name, ", ".join(shortages)))
     transaction.savepoint_commit(sid)
     order.fulfillment_branch = branch
     order.save(update_fields=["fulfillment_branch", "updated_at"])
@@ -189,13 +191,9 @@ def _level_for_update(branch, variant) -> StockLevel:
 
 def _check_waste_kind(waste_kind: str, note: str) -> None:
     if waste_kind not in WasteKind.values:
-        raise HttpError(422, "เลือกเหตุผลที่ตัดของเสีย")
+        raise HttpError(422, msg.CHOOSE_WASTE_KIND)
     if waste_kind == WasteKind.OTHER and not note.strip():
-        raise HttpError(422, "เลือก “อื่นๆ” ต้องเขียนหมายเหตุ")
-
-
-OVER_LIMIT = "เกินวงเงินตัดของเสียของสาขาวันนี้ ให้เจ้าของร้านหรือผู้จัดการเป็นผู้บันทึก"
-USE_A_COUNT = "แก้จำนวนสต็อกต้องทำผ่านใบนับสต็อก"
+        raise HttpError(422, msg.OTHER_NEEDS_NOTE)
 
 
 @transaction.atomic
@@ -204,15 +202,15 @@ def write_off(*, branch: Branch, variant, waste_kind: str, quantity: int, actor:
     branch's daily limit. Returns the level, and whether this went over the limit (an approver did it)."""
     _check_waste_kind(waste_kind, note)
     if quantity <= 0:
-        raise HttpError(422, "จำนวนไม่ถูกต้อง")
+        raise HttpError(422, msg.BAD_QUANTITY)
     limits.lock(branch)
     lv = _level_for_update(branch, variant)
     if lv.on_hand - quantity < lv.reserved:
-        raise HttpError(409, tr("สต็อกต่ำกว่าที่จองไว้ ({0}) ไม่ได้ ต้องยกเลิกหรือย้ายคำสั่งซื้อก่อน", lv.reserved))
+        raise HttpError(409, tr(msg.BELOW_RESERVED, lv.reserved))
     value = quantity * variant.price_satang
     over = not limits.fits(branch, satang=value)
     if over and not approver:
-        raise HttpError(403, OVER_LIMIT)
+        raise HttpError(403, msg.OVER_LIMIT)
     lv.on_hand -= quantity
     lv.save(update_fields=["on_hand"])
     StockMovement.objects.create(branch=branch, variant=variant, delta=-quantity, on_hand_after=lv.on_hand,
@@ -229,24 +227,24 @@ def take_material(*, branch: Branch, material, reason: str, quantity, actor: str
     Receipts go through a document, corrections through a count."""
     R = MaterialMovement.Reason
     if reason == R.COUNT:
-        raise HttpError(422, USE_A_COUNT)
+        raise HttpError(422, msg.USE_A_COUNT)
     if reason not in (R.WASTE, R.CONSUME):
-        raise HttpError(422, "เหตุผลไม่ถูกต้อง")
+        raise HttpError(422, msg.BAD_REASON)
     if reason == R.WASTE:
         _check_waste_kind(waste_kind, note)
     elif not note.strip():
-        raise HttpError(422, "เขียนหมายเหตุว่าเบิกไปทำอะไร")
-    qty = Decimal(str(quantity)).quantize(Decimal("0.001"))
+        raise HttpError(422, msg.USE_NEEDS_NOTE)
+    qty = Decimal(str(quantity)).quantize(STEP)
     if qty <= 0:
-        raise HttpError(422, "จำนวนไม่ถูกต้อง")
+        raise HttpError(422, msg.BAD_QUANTITY)
     limits.lock(branch)
     ml, _ = MaterialLevel.objects.get_or_create(branch=branch, material=material)
     ml = MaterialLevel.objects.select_for_update().get(pk=ml.pk)
     if ml.on_hand < qty:
-        raise HttpError(409, tr("{0} ที่{1}มีแค่ {2:g} {3}", material.name, branch.name, ml.on_hand, material.unit))
+        raise HttpError(409, tr(msg.NOT_ENOUGH_MATERIAL, material.name, branch.name, ml.on_hand, material.unit))
     over = reason == R.WASTE and not limits.fits(branch, units=qty)
     if over and not approver:
-        raise HttpError(403, OVER_LIMIT)
+        raise HttpError(403, msg.OVER_LIMIT)
     ml.on_hand -= qty
     ml.save(update_fields=["on_hand"])
     MaterialMovement.objects.create(branch=branch, material=material, delta=-qty, on_hand_after=ml.on_hand, reason=reason,
@@ -271,7 +269,7 @@ def where_left(variant) -> str:
               .select_related("branch").order_by("branch__sort_order")]
     moving = DocumentLine.objects.filter(variant=variant, document__status__in=IN_TRANSIT).aggregate(s=Sum("sent"))["s"]
     if moving:
-        places.append(f"{tr('กำลังส่ง')} {int(moving)}")
+        places.append(f"{tr(msg.ON_THE_WAY)} {int(moving)}")
     return ", ".join(places)
 
 
@@ -281,7 +279,7 @@ def set_tracking(variant, track: bool) -> bool:
     if variant.track_stock == track:
         return False
     if not track and (left := where_left(variant)):
-        raise HttpError(409, tr("ปิดการนับไม่ได้ ยังมีของอยู่: {0}", left))
+        raise HttpError(409, tr(msg.STILL_IN_STOCK, left))
     variant.track_stock = track
     variant.save(update_fields=["track_stock"])
     return True
@@ -322,7 +320,7 @@ def set_level_settings(*, branch: Branch, variant, online_quota: int | None, low
     """Daily online quota and low-stock line for one variant at one branch. None = no quota / use the shop default."""
     for v in (online_quota, low_stock_threshold):
         if v is not None and not 0 <= v <= 1_000_000:
-            raise HttpError(422, "ตัวเลขไม่ถูกต้อง")
+            raise HttpError(422, msg.BAD_NUMBER)
     lv = _level_for_update(branch, variant)
     lv.online_quota, lv.low_stock_threshold = online_quota, low_stock_threshold
     lv.save(update_fields=["online_quota", "low_stock_threshold"])
@@ -335,7 +333,7 @@ def sold_out_at_counter(*, branch: Branch, variant, actor: str, note: str = "") 
     """The counter sold the rest. Take on_hand down to what online orders have already been promised, so the shop
     stops selling at once and the orders already placed can still be filled."""
     if not variant.track_stock:
-        raise HttpError(409, "สินค้านี้ยังไม่ได้เปิดนับสต็อก")
+        raise HttpError(409, msg.NOT_TRACKED)
     lv = _level_for_update(branch, variant)
     delta = lv.reserved - lv.on_hand
     if delta == 0:
@@ -360,7 +358,7 @@ def _number(raw: str | None, label: str, errors: list[str]) -> int | None:
     if raw == "":
         return None
     if not raw.isdigit() or int(raw) > _NUMBER_MAX:
-        errors.append(tr("{0} ต้องเป็นจำนวนเต็มตั้งแต่ 0 ถึง {1}", label, _NUMBER_MAX))
+        errors.append(tr(msg.CSV_BAD_NUMBER, label, _NUMBER_MAX))
         return None
     return int(raw)
 
@@ -368,16 +366,16 @@ def _number(raw: str | None, label: str, errors: list[str]) -> int | None:
 def parse_import(text: str, allowed_branch_codes=None) -> dict:
     """Read and check a stock file without writing anything. Returns the rows with their problems."""
     if len(text) > IMPORT_MAX_CHARS:
-        raise HttpError(422, "ไฟล์ใหญ่เกินไป")
+        raise HttpError(422, msg.CSV_TOO_BIG)
     reader = csv.DictReader(io.StringIO(text.lstrip("﻿")))
     header = [h.strip().lower() for h in (reader.fieldnames or [])]
     missing = [c for c in ("sku", "branch_code", "tracking") if c not in header]
     if missing:
-        raise HttpError(422, tr("ไฟล์ขาดคอลัมน์: {0}", ", ".join(missing)))
+        raise HttpError(422, tr(msg.CSV_MISSING_COLUMNS, ", ".join(missing)))
     reader.fieldnames = header
     raw_rows = list(reader)
     if len(raw_rows) > IMPORT_MAX_ROWS:
-        raise HttpError(422, tr("ไฟล์มีได้ไม่เกิน {0} แถว", IMPORT_MAX_ROWS))
+        raise HttpError(422, tr(msg.CSV_TOO_MANY_ROWS, IMPORT_MAX_ROWS))
 
     variants = {v.sku: v for v in ProductVariant.objects.select_related("product")
                 .filter(sku__in={(r.get("sku") or "").strip() for r in raw_rows})}
@@ -398,33 +396,33 @@ def parse_import(text: str, allowed_branch_codes=None) -> dict:
         line = _number(r.get("low_stock_threshold"), "low_stock_threshold", errors)
         v = variants.get(sku)
         if v is None:
-            errors.append("ไม่พบ SKU นี้")
+            errors.append(msg.CSV_UNKNOWN_SKU)
         if code not in branches:
-            errors.append("ไม่พบสาขานี้")
+            errors.append(msg.CSV_UNKNOWN_BRANCH)
         elif allowed_branch_codes is not None and code not in allowed_branch_codes:
-            errors.append("ไม่มีสิทธิ์สาขานี้")
+            errors.append(msg.CSV_NOT_YOUR_BRANCH)
         if tracking == "daily":
-            errors.append("ยังไม่รองรับ tracking=daily (ใช้ none หรือ stock)")
+            errors.append(msg.CSV_NO_DAILY)
         elif tracking not in ("none", "stock"):
-            errors.append("tracking ต้องเป็น none หรือ stock")
+            errors.append(msg.CSV_BAD_TRACKING)
         if (sku, code) in seen:
-            errors.append("SKU และสาขานี้ซ้ำในไฟล์")
+            errors.append(msg.CSV_DUPLICATE_ROW)
         seen.add((sku, code))
         if tracking in ("none", "stock"):
             if sku in tracking_of and tracking_of[sku] != tracking:
-                errors.append("SKU เดียวกันกำหนด tracking ไม่ตรงกันในไฟล์")
+                errors.append(msg.CSV_TRACKING_CONFLICT)
             tracking_of.setdefault(sku, tracking)
         current = levels.get((code, sku))
         if tracking == "stock" and on_hand is None and (r.get("on_hand") or "").strip() == "":
-            errors.append("tracking=stock ต้องระบุ on_hand")
+            errors.append(msg.CSV_STOCK_NEEDS_ON_HAND)
         if tracking == "none" and any(x is not None for x in (on_hand, quota, line)):
-            errors.append("tracking=none ต้องเว้น on_hand, online_quota, low_stock_threshold ว่างไว้")
+            errors.append(msg.CSV_NONE_NEEDS_BLANKS)
         if v and tracking == "none" and v.track_stock and (left := where_left(v)):
-            errors.append(tr("ปิดการนับไม่ได้ ยังมีของอยู่: {0}", left))
+            errors.append(tr(msg.STILL_IN_STOCK, left))
         if tracking == "stock" and on_hand is not None and (code, sku) in moved and on_hand != (current.on_hand if current else 0):
-            errors.append("มีประวัติสต็อกแล้ว ไฟล์ใช้ได้เฉพาะยอดยกมา ให้แก้จำนวนผ่านใบนับสต็อก")
+            errors.append(msg.CSV_ONLY_OPENING)
         if on_hand is not None and current and on_hand < current.reserved:
-            errors.append(tr("on_hand ต่ำกว่าที่จองไว้ ({0})", current.reserved))
+            errors.append(tr(msg.CSV_BELOW_RESERVED, current.reserved))
         rows.append({
             "line": n, "sku": sku, "branch_code": code, "tracking": tracking,
             "product_name": v.product.name if v else "", "variant_label": v.label if v else "",
@@ -442,7 +440,7 @@ def apply_import(text: str, *, actor: str, allowed_branch_codes=None) -> dict:
     """Write a checked stock file. Refuses the whole file if any row has a problem, so a half-applied file never happens."""
     parsed = parse_import(text, allowed_branch_codes)
     if parsed["error_count"]:
-        raise HttpError(422, tr("ไฟล์ยังมี {0} แถวที่ผิด แก้ก่อนแล้วลองใหม่", parsed["error_count"]))
+        raise HttpError(422, tr(msg.CSV_HAS_ERRORS, parsed["error_count"]))
     branches = {b.code: b for b in Branch.objects.filter(is_active=True)}
     changed = 0
     for r in parsed["rows"]:

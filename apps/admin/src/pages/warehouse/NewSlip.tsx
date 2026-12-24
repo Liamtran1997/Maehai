@@ -1,6 +1,9 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { BranchKind } from "@maehai/api-client";
+import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
+import { BusyButton } from "../../components/BusyButton";
+import { STOCK_KEYS, useRefresh } from "../../lib/queries";
 import { ErrorNotice } from "../../components/Notice";
 import { api, unwrap } from "../../lib/api";
 import { Created, LineBuilder, itemOptions, toApiLines, useBranches, useMaterials, useSources, useStockItems, type Line } from "./shared";
@@ -31,7 +34,7 @@ export function NewSlipPage() {
 }
 
 export function ReceiptTab() {
-  const qc = useQueryClient();
+  const reload = useRefresh();
   const sources = useSources();
   const stock = useStockItems();
   const mats = useMaterials();
@@ -46,7 +49,7 @@ export function ReceiptTab() {
     })),
     onSuccess: (d) => {
       setCreated(d.number); setLines([{ item: "", quantity: "", cost: "" }]); setSupplierRef(""); setNote("");
-      for (const k of ["documents", "stock", "materials", "report"]) void qc.invalidateQueries({ queryKey: [k] });
+      reload(...STOCK_KEYS);
     },
   });
   const onSubmit = (e: FormEvent) => { e.preventDefault(); setCreated(null); save.mutate(); };
@@ -69,7 +72,7 @@ export function ReceiptTab() {
       <div className="mh-field"><label className="mh-label" htmlFor="rnote">{t("หมายเหตุ")}</label><input className="mh-input" id="rnote" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} /></div>
       <Created number={created} />
       <ErrorNotice error={save.error} />
-      <button className="mh-btn mh-btn--primary" type="submit" disabled={save.isPending || !sourceId || !lines.some((l) => l.item)}>{save.isPending ? t("กำลังบันทึก…") : t("บันทึกใบรับสินค้า")}</button>
+      <BusyButton busy={save.isPending} disabled={!sourceId || !lines.some((l) => l.item)}>{t("บันทึกใบรับสินค้า")}</BusyButton>
       <p className="xs ink-muted">{t("ยังไม่มีรายการ? สร้างแหล่งสินค้า วัตถุดิบ หรือวัสดุก่อนในแท็บที่เกี่ยวข้อง")}</p>
       <p className="xs"><Link to="/warehouse?tab=stock">{t("กลับไปหน้าสต็อก")}</Link></p>
     </form>
@@ -77,11 +80,11 @@ export function ReceiptTab() {
 }
 
 export function TransferTab() {
-  const qc = useQueryClient();
+  const reload = useRefresh();
   const branches = useBranches();
   const stock = useStockItems();
   const mats = useMaterials();
-  const stores = branches.data?.filter((b) => b.kind === "store") ?? [];
+  const stores = branches.data?.filter((b) => b.kind === BranchKind.STORE) ?? [];
   const [to, setTo] = useState("");
   const [vehicle, setVehicle] = useState("");
   const [carrier, setCarrier] = useState("");
@@ -94,7 +97,7 @@ export function TransferTab() {
     })),
     onSuccess: (d) => {
       setCreated(d.number); setLines([{ item: "", quantity: "", cost: "" }]); setVehicle(""); setCarrier(""); setNote("");
-      for (const k of ["documents", "stock", "materials", "report", "summary", "todo"]) void qc.invalidateQueries({ queryKey: [k] });
+      reload(...STOCK_KEYS);
     },
   });
   const onSubmit = (e: FormEvent) => { e.preventDefault(); setCreated(null); save.mutate(); };
@@ -116,17 +119,17 @@ export function TransferTab() {
       <div className="mh-field"><label className="mh-label" htmlFor="tnote">{t("หมายเหตุ")}</label><input className="mh-input" id="tnote" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} /></div>
       <Created number={created} />
       <ErrorNotice error={save.error} />
-      <button className="mh-btn mh-btn--primary" type="submit" disabled={save.isPending || !vehicle.trim() || !lines.some((l) => l.item)}>{save.isPending ? t("กำลังบันทึก…") : t("บันทึกใบส่งสินค้า")}</button>
+      <BusyButton busy={save.isPending} disabled={!vehicle.trim() || !lines.some((l) => l.item)}>{t("บันทึกใบส่งสินค้า")}</BusyButton>
     </form>
   );
 }
 
 export function StoreReturnTab() {
-  const qc = useQueryClient();
+  const reload = useRefresh();
   const branches = useBranches();
   const stock = useStockItems();
   const mats = useMaterials();
-  const stores = branches.data?.filter((b) => b.kind === "store") ?? [];
+  const stores = branches.data?.filter((b) => b.kind === BranchKind.STORE) ?? [];
   const [branch, setBranch] = useState("");
   const [note, setNote] = useState("");
   const [lines, setLines] = useState<Line[]>([{ item: "", quantity: "", cost: "" }]);
@@ -137,7 +140,7 @@ export function StoreReturnTab() {
     })),
     onSuccess: (d) => {
       setCreated(d.number); setLines([{ item: "", quantity: "", cost: "" }]); setNote("");
-      for (const k of ["documents", "stock", "materials", "report", "summary", "todo"]) void qc.invalidateQueries({ queryKey: [k] });
+      reload(...STOCK_KEYS);
     },
   });
   const onSubmit = (e: FormEvent) => { e.preventDefault(); setCreated(null); save.mutate(); };
@@ -155,7 +158,7 @@ export function StoreReturnTab() {
       <div className="mh-field"><label className="mh-label" htmlFor="rnote2">{t("เหตุผล")}</label><input className="mh-input" id="rnote2" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} /></div>
       <Created number={created} />
       <ErrorNotice error={save.error} />
-      <button className="mh-btn mh-btn--primary" type="submit" disabled={save.isPending || !lines.some((l) => l.item)}>{save.isPending ? t("กำลังบันทึก…") : t("บันทึกใบคืนสินค้า")}</button>
+      <BusyButton busy={save.isPending} disabled={!lines.some((l) => l.item)}>{t("บันทึกใบคืนสินค้า")}</BusyButton>
     </form>
   );
 }

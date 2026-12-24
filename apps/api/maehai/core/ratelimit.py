@@ -19,9 +19,6 @@ class RateLimited(Exception):
         self.retry_after = max(1, int(retry_after))
 
 
-MESSAGE = "ส่งคำขอถี่เกินไป กรุณารอสักครู่แล้วลองใหม่"
-
-
 def _now() -> float:  # replaced in tests
     return time.time()
 

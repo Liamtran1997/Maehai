@@ -1,32 +1,38 @@
-import type { OrderStatus } from "@maehai/ui";
+import { OrderStatus } from "@maehai/api-client";
+import type { PillStatus } from "@maehai/ui";
 import { t } from "../i18n";
 
-/** API order status -> pill. "Waiting for quote" and "waiting for payment" both show as waiting. */
-export const PILL: Record<string, OrderStatus> = {
-  pending_quote: "waiting", waiting_payment: "waiting", paid: "paid", packing: "packing", shipped: "shipped", done: "done", cancelled: "cancelled",
-};
-
 /** What the pill says. "Waiting" covers both the fee and the payment, as on the customer's page. */
-export const PILL_LABEL: Record<OrderStatus, string> = {
+export const PILL_LABEL: Record<PillStatus, string> = {
   waiting: t("รอชำระเงิน"), paid: t("ชำระแล้ว"), packing: t("กำลังจัดเตรียม"), shipped: t("จัดส่งแล้ว"), done: t("สำเร็จ"), cancelled: t("ยกเลิก##status"),
 };
 
 export const STATUS_TABS = [
   { key: "", label: t("ทั้งหมด") },
-  { key: "pending_quote", label: t("รอแจ้งค่าส่ง") },
-  { key: "waiting_payment", label: t("รอชำระเงิน") },
-  { key: "paid", label: t("ชำระแล้ว") },
-  { key: "packing", label: t("กำลังจัดเตรียม") },
-  { key: "shipped", label: t("จัดส่งแล้ว") },
-  { key: "done", label: t("สำเร็จ") },
-  { key: "cancelled", label: t("ยกเลิก##status") },
+  { key: OrderStatus.PENDING_QUOTE, label: t("รอแจ้งค่าส่ง") },
+  { key: OrderStatus.WAITING_PAYMENT, label: t("รอชำระเงิน") },
+  { key: OrderStatus.PAID, label: t("ชำระแล้ว") },
+  { key: OrderStatus.PACKING, label: t("กำลังจัดเตรียม") },
+  { key: OrderStatus.SHIPPED, label: t("จัดส่งแล้ว") },
+  { key: OrderStatus.DONE, label: t("สำเร็จ") },
+  { key: OrderStatus.CANCELLED, label: t("ยกเลิก##status") },
 ] as const;
 
 /** Staff-driven next steps. Money states move through the fee form and payment confirmation instead. */
-export const NEXT_STATUS: Record<string, { to: string; label: string; askTracking?: boolean }[]> = {
-  paid: [{ to: "packing", label: t("เริ่มจัดเตรียม") }],
-  packing: [{ to: "shipped", label: t("ฝากขนส่งแล้ว"), askTracking: true }, { to: "done", label: t("ลูกค้ารับของแล้ว") }],
-  shipped: [{ to: "done", label: t("ลูกค้ารับของแล้ว") }],
+export const NEXT_STATUS: Record<string, { to: OrderStatus; label: string; askTracking?: boolean }[]> = {
+  [OrderStatus.PAID]: [{ to: OrderStatus.PACKING, label: t("เริ่มจัดเตรียม") }],
+  [OrderStatus.PACKING]: [{ to: OrderStatus.SHIPPED, label: t("ฝากขนส่งแล้ว"), askTracking: true }, { to: OrderStatus.DONE, label: t("ลูกค้ารับของแล้ว") }],
+  [OrderStatus.SHIPPED]: [{ to: OrderStatus.DONE, label: t("ลูกค้ารับของแล้ว") }],
 };
 
-export const CAN_CANCEL = new Set(["pending_quote", "waiting_payment", "paid", "packing"]);
+/** The goods are still at the shop: the order can be cancelled or packed at another branch. */
+export const STILL_HERE = new Set<string>([OrderStatus.PENDING_QUOTE, OrderStatus.WAITING_PAYMENT, OrderStatus.PAID, OrderStatus.PACKING]);
+
+/** Where a promotion or coupon is in its life (`state` in the API), with the look of its pill. */
+export const RUN_STATE: Record<string, { label: string; cls: string; glyph: string }> = {
+  running: { label: t("กำลังใช้"), cls: "done", glyph: "●" },
+  scheduled: { label: t("ตั้งเวลาไว้"), cls: "paid", glyph: "○" },
+  ended: { label: t("หมดเวลาแล้ว"), cls: "wait", glyph: "✓" },
+  exhausted: { label: t("ใช้ครบแล้ว"), cls: "wait", glyph: "◐" },
+  off: { label: t("ปิดอยู่"), cls: "cancel", glyph: "✕" },
+};

@@ -46,6 +46,7 @@ def test_charge_is_idempotent_while_live(client, order):
 
 def test_expired_qr_is_replaced(client, order):
     from datetime import timedelta
+
     from django.utils import timezone
 
     first = charge(client, order).json()["id"]

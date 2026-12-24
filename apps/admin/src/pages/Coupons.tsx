@@ -1,22 +1,18 @@
+import { Perm } from "@maehai/api-client";
 import { formatTHB } from "@maehai/ui";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
+import { BusyButton } from "../components/BusyButton";
+import { KEY, useRefresh } from "../lib/queries";
 import { EmptyState } from "../components/EmptyState";
 import { ErrorNotice } from "../components/Notice";
-import { api, bahtToSatang, unwrap, type Coupon, type CouponIn } from "../lib/api";
+import { api, bahtToSatang, satangToInput, unwrap, type Coupon, type CouponIn } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { fromLocalInput, showDateTime, toLocalInput } from "../lib/datetime";
+import { RUN_STATE } from "../lib/status";
 import { t } from "../i18n";
 
-const STATE: Record<string, { label: string; cls: string; glyph: string }> = {
-  running: { label: t("ใช้ได้"), cls: "done", glyph: "●" },
-  scheduled: { label: t("ตั้งเวลาไว้"), cls: "paid", glyph: "○" },
-  ended: { label: t("หมดเวลาแล้ว"), cls: "wait", glyph: "✓" },
-  exhausted: { label: t("ใช้ครบแล้ว"), cls: "wait", glyph: "◐" },
-  off: { label: t("ปิดอยู่"), cls: "cancel", glyph: "✕" },
-};
-
-const baht = (satang: number) => String(satang / 100);
+const STATE: typeof RUN_STATE = { ...RUN_STATE, running: { ...RUN_STATE.running, label: t("ใช้ได้") } };
 
 type Form = {
   id?: number; code: string; name: string; kind: string; value: string; max_discount: string; min_subtotal: string;
@@ -31,8 +27,8 @@ const randomCode = () => {
 };
 const blank = (): Form => ({ code: "", name: "", kind: "percent", value: "", max_discount: "", min_subtotal: "", exclude_discounted_items: false,
   usage_limit: "", per_phone_limit: "1", starts: toLocalInput(new Date().toISOString()), ends: "", is_active: true });
-const fromCoupon = (c: Coupon): Form => ({ id: c.id, code: c.code, name: c.name, kind: c.kind, value: c.kind === "percent" ? String(c.value) : baht(c.value),
-  max_discount: c.max_discount_satang ? baht(c.max_discount_satang) : "", min_subtotal: c.min_subtotal_satang ? baht(c.min_subtotal_satang) : "",
+const fromCoupon = (c: Coupon): Form => ({ id: c.id, code: c.code, name: c.name, kind: c.kind, value: c.kind === "percent" ? String(c.value) : satangToInput(c.value),
+  max_discount: c.max_discount_satang ? satangToInput(c.max_discount_satang) : "", min_subtotal: c.min_subtotal_satang ? satangToInput(c.min_subtotal_satang) : "",
   exclude_discounted_items: c.exclude_discounted_items, usage_limit: c.usage_limit ? String(c.usage_limit) : "",
   per_phone_limit: c.per_phone_limit ? String(c.per_phone_limit) : "", starts: toLocalInput(c.starts_at), ends: toLocalInput(c.ends_at), is_active: c.is_active });
 
@@ -61,14 +57,14 @@ function toPayload(f: Form): CouponIn | string {
 }
 
 export function Coupons() {
-  const qc = useQueryClient();
-  const canManage = useAuth().can("pricing.manage");
-  const list = useQuery({ queryKey: ["coupons"], queryFn: async () => unwrap(await api.GET("/api/admin/coupons")) });
+  const reload = useRefresh();
+  const canManage = useAuth().can(Perm.PRICING_MANAGE);
+  const list = useQuery({ queryKey: [KEY.coupons], queryFn: async () => unwrap(await api.GET("/api/admin/coupons")) });
   const [form, setForm] = useState<Form | null>(null);
   const [historyOf, setHistoryOf] = useState<Coupon | null>(null);
-  const history = useQuery({ queryKey: ["coupon-uses", historyOf?.id], enabled: !!historyOf,
+  const history = useQuery({ queryKey: [KEY.couponUses, historyOf?.id], enabled: !!historyOf,
     queryFn: async () => unwrap(await api.GET("/api/admin/coupons/{coupon_id}/redemptions", { params: { path: { coupon_id: historyOf!.id } } })) });
-  const refresh = () => void qc.invalidateQueries({ queryKey: ["coupons"] });
+  const refresh = () => reload(KEY.coupons);
 
   const save = useMutation({
     mutationFn: async (f: Form) => {
@@ -156,7 +152,7 @@ export function Coupons() {
               <label className="mh-row" style={{ gap: 8 }}><input type="checkbox" checked={form.is_active} onChange={(e) => set("is_active", e.target.checked)} style={{ width: 20, height: 20, accentColor: "var(--leaf)" }} /> {t("เปิดใช้")}</label>
               <ErrorNotice error={save.error ?? remove.error} />
               {save.isSuccess && <div className="notice notice--ok" role="status"><p>{t("บันทึกแล้ว")}</p></div>}
-              <button className="mh-btn mh-btn--primary" type="submit" disabled={save.isPending}>{save.isPending ? t("กำลังบันทึก…") : t("บันทึก")}</button>
+              <BusyButton busy={save.isPending}>{t("บันทึก")}</BusyButton>
               {editing && (
                 <div className="mh-row" style={{ gap: 8 }}>
                   {(editing.state === "running" || editing.state === "scheduled") && <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" disabled={end.isPending} onClick={() => end.mutate(editing.id)}>{t("ปิดโค้ดตอนนี้")}</button>}

@@ -4,6 +4,8 @@ from datetime import date, datetime, timedelta
 from django.conf import settings
 from django.utils import timezone
 
+from . import messages as msg
+
 
 def _working(d: date) -> bool:
     return d.weekday() not in settings.NO_FULFILLMENT_WEEKDAYS and d.isoformat() not in settings.NON_WORKING_DATES
@@ -24,7 +26,7 @@ def earliest_fulfillment_date(now: datetime | None = None) -> date:
 def validate_fulfillment_date(d: date, now: datetime | None = None) -> str | None:
     """Returns a Thai error message, or None if the date is acceptable."""
     if d < earliest_fulfillment_date(now):
-        return "สั่งก่อน 13:00 น. รับของได้วันถัดไป เลือกวันที่ใหม่"
+        return msg.DATE_TOO_SOON
     if not _working(d):
-        return "วันที่เลือกร้านไม่มีรอบจัดส่ง (วันอาทิตย์และวันหยุดนักขัตฤกษ์)"
+        return msg.SHOP_CLOSED_THAT_DAY
     return None

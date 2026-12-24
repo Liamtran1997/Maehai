@@ -11,6 +11,7 @@ from PIL import Image, UnidentifiedImageError
 
 from maehai.core.i18n import tr
 
+from . import messages as msg
 from .models import Campaign
 
 DRAFT, SCHEDULED, LIVE, ENDED = "draft", "scheduled", "live", "ended"
@@ -67,37 +68,37 @@ def check_accent(hex_color: str) -> None:
     if not hex_color:
         return
     if not HEX.match(hex_color):
-        raise HttpError(422, "สีต้องอยู่ในรูปแบบ #RRGGBB เช่น #0B5D82")
+        raise HttpError(422, msg.BAD_COLOR)
     if contrast_with_white(hex_color) < WHITE_TEXT_MIN_CONTRAST:
-        raise HttpError(422, "สีนี้ทำให้ตัวอักษรขาวอ่านยาก เลือกสีที่เข้มกว่านี้")
+        raise HttpError(422, msg.COLOR_TOO_LIGHT)
 
 
 def check_window(starts_at: datetime, ends_at: datetime, exclude_id: int | None = None, publishing: bool = False) -> None:
     if ends_at <= starts_at:
-        raise HttpError(422, "เวลาจบต้องอยู่หลังเวลาเริ่ม")
+        raise HttpError(422, msg.CAMPAIGN_END_BEFORE_START)
     if publishing:
         clashes = overlapping(starts_at, ends_at, exclude_id)
         if clashes:
             names = ", ".join(c.name for c in clashes)
-            raise HttpError(422, tr("ช่วงเวลานี้ชนกับแคมเปญที่เผยแพร่แล้ว: {0}", names))
+            raise HttpError(422, tr(msg.CAMPAIGN_OVERLAP, names))
 
 
 def check_publishable(c: Campaign) -> None:
     """Everything the shop needs must be present before a campaign goes live."""
     problems = []
     if c.hero_kind in (Campaign.HeroKind.IMAGE, Campaign.HeroKind.ANIMATION) and not c.hero_image:
-        problems.append("ยังไม่มีรูปส่วนหัว")
+        problems.append(msg.NO_HERO_IMAGE)
     if c.hero_kind == Campaign.HeroKind.ANIMATION and not c.hero_poster:
-        problems.append("ยังไม่มีภาพปกของภาพเคลื่อนไหว")
+        problems.append(msg.NO_ANIMATION_POSTER)
     if c.hero_kind == Campaign.HeroKind.VIDEO:
         if not c.hero_video:
-            problems.append("ยังไม่มีไฟล์วิดีโอ")
+            problems.append(msg.NO_VIDEO)
         if not c.hero_poster:
-            problems.append("ยังไม่มีภาพปกของวิดีโอ")
+            problems.append(msg.NO_VIDEO_POSTER)
     if c.bar_enabled and not c.bar_text.strip():
-        problems.append("เปิดแถบประกาศแล้วต้องมีข้อความ")
+        problems.append(msg.BAR_NEEDS_TEXT)
     if problems:
-        raise HttpError(422, tr("เผยแพร่ไม่ได้: {0}", " · ".join(tr(p) for p in problems)))
+        raise HttpError(422, tr(msg.CANNOT_PUBLISH, " · ".join(tr(p) for p in problems)))
 
 
 def poster_from_first_frame(upload) -> ContentFile:
@@ -107,7 +108,7 @@ def poster_from_first_frame(upload) -> ContentFile:
             im.seek(0)
             frame = im.convert("RGB")
     except (UnidentifiedImageError, OSError):
-        raise HttpError(422, "ไฟล์นี้ไม่ใช่ภาพเคลื่อนไหว") from None
+        raise HttpError(422, msg.NOT_AN_ANIMATION) from None
     buf = io.BytesIO()
     frame.save(buf, format="JPEG", quality=85)
     upload.seek(0)
@@ -120,23 +121,20 @@ VIDEO_MAGIC = {"mp4": (4, b"ftyp"), "webm": (0, b"\x1a\x45\xdf\xa3")}
 def check_video(upload, max_bytes: int) -> str:
     """MP4 or WebM within the size limit. Judged by the file's first bytes, never by its name. Returns the extension."""
     if upload.size > max_bytes:
-        raise HttpError(422, tr("วิดีโอใหญ่เกิน {0} MB", max_bytes // (1024 * 1024)))
+        raise HttpError(422, tr(msg.VIDEO_TOO_BIG, max_bytes // (1024 * 1024)))
     head = upload.read(12)
     upload.seek(0)
     for ext, (offset, magic) in VIDEO_MAGIC.items():
         if head[offset:offset + len(magic)] == magic:
             return f".{ext}"
-    raise HttpError(422, "รองรับเฉพาะวิดีโอ MP4 หรือ WebM")
-
-
-COUNTED_ORDER_STATUSES = ("paid", "packing", "shipped", "done")   # money is in and not cancelled, as in the promotion report
+    raise HttpError(422, msg.VIDEO_TYPES)
 
 
 def campaign_orders(c: Campaign):
     """Orders placed while the campaign was running, paid and not cancelled."""
-    from maehai.orders.models import Order
+    from maehai.orders.models import MONEY_IN_STATUSES, Order
 
-    return Order.objects.filter(status__in=COUNTED_ORDER_STATUSES, created_at__gte=c.starts_at, created_at__lt=effective_end(c))
+    return Order.objects.filter(status__in=MONEY_IN_STATUSES, created_at__gte=c.starts_at, created_at__lt=effective_end(c))
 
 
 def safe_redirect(url: str, *, english: bool = False) -> str:

@@ -28,3 +28,8 @@ export function formatDate(d: Date | string, lang: "th" | "en") {
   if (lang === "th") return formatThaiDate(d);
   return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Bangkok" }).format(new Date(d));
 }
+
+/** Day and time in Thailand: "12 ต.ค. 2569 14:05" or "12 Oct 2026, 14:05". */
+export function formatDateTime(d: Date | string, lang: "th" | "en") {
+  return new Date(d).toLocaleString(lang === "th" ? "th-TH" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" });
+}

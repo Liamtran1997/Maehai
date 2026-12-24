@@ -1,3 +1,4 @@
+import { DocStatus, Perm, Role } from "@maehai/api-client";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { ErrorNotice } from "../../components/Notice";
@@ -8,8 +9,8 @@ import { unitText, t } from "../../i18n";
 
 export function CountSheet({ doc, onDone, onClose }: { doc: FullDoc; onDone: () => void; onClose: () => void }) {
   const { can, user } = useAuth();
-  const approver = can("inventory.approve");
-  const counting = doc.status === "counting";
+  const approver = can(Perm.INVENTORY_APPROVE);
+  const counting = doc.status === DocStatus.COUNTING;
   const [values, setValues] = useState<Record<number, string>>({});
   const [reason, setReason] = useState("");
   const [result, setResult] = useState<string | null>(null);
@@ -22,7 +23,7 @@ export function CountSheet({ doc, onDone, onClose }: { doc: FullDoc; onDone: () 
   });
   const submit = useMutation({
     mutationFn: async () => unwrap(await api.POST("/api/admin/inventory/counts/{number}/submit", { params: { path: { number: doc.number } } })),
-    onSuccess: (d) => { setResult(d.status === "posted" ? t("ปรับสต็อกตามที่นับแล้ว") : t("ส่งให้ผู้จัดการอนุมัติแล้ว เพราะเกินวงเงินของสาขาวันนี้ สต็อกยังไม่เปลี่ยน")); onDone(); },
+    onSuccess: (d) => { setResult(d.status === DocStatus.POSTED ? t("ปรับสต็อกตามที่นับแล้ว") : t("ส่งให้ผู้จัดการอนุมัติแล้ว เพราะเกินวงเงินของสาขาวันนี้ สต็อกยังไม่เปลี่ยน")); onDone(); },
   });
   const approve = useMutation({
     mutationFn: async () => unwrap(await api.POST("/api/admin/inventory/counts/{number}/approve", { params: { path: { number: doc.number } } })),
@@ -32,8 +33,8 @@ export function CountSheet({ doc, onDone, onClose }: { doc: FullDoc; onDone: () 
     mutationFn: async () => unwrap(await api.POST("/api/admin/inventory/counts/{number}/reject", { params: { path: { number: doc.number } }, body: { reason } })),
     onSuccess: () => { setResult(t("ส่งกลับไปนับใหม่แล้ว")); setReason(""); onDone(); },
   });
-  const pending = doc.status === "pending_approval";
-  const own = doc.created_by === user?.username && user?.role !== "owner";      // the server refuses it too
+  const pending = doc.status === DocStatus.PENDING_APPROVAL;
+  const own = doc.created_by === user?.username && user?.role !== Role.OWNER;      // the server refuses it too
   return (
     <section className="apanel">
       <div className="apanel-head"><h2>{doc.number}</h2><button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={onClose}>{t("ปิด")}</button></div>

@@ -338,5 +338,5 @@ class DocumentLine(models.Model):
     @property
     def item_name(self) -> str:
         if self.variant_id:
-            return f"{self.variant.product.name} ({self.variant.label})"
+            return str(self.variant)
         return self.material.name

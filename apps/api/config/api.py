@@ -2,15 +2,16 @@
 from ninja import NinjaAPI
 from ninja.errors import HttpError
 
+from maehai.core import messages as common
 from maehai.core.i18n import tr
-from maehai.core.ratelimit import MESSAGE, RateLimited
+from maehai.core.ratelimit import RateLimited
 
 api = NinjaAPI(title="Maehai API", version="0.1.0")
 
 
 @api.exception_handler(RateLimited)
 def on_rate_limited(request, exc: RateLimited):
-    response = api.create_response(request, {"detail": tr(MESSAGE), "retry_after": exc.retry_after}, status=429)
+    response = api.create_response(request, {"detail": tr(common.TOO_MANY_REQUESTS), "retry_after": exc.retry_after}, status=429)
     response["Retry-After"] = str(exc.retry_after)
     return response
 

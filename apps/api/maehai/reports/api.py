@@ -4,6 +4,7 @@ from ninja import Query, Router, Schema
 from pydantic import Field
 
 from maehai.core.auth import requires
+from maehai.core.enums import Perm
 from maehai.core.permissions import visible_branch_ids
 
 from . import services
@@ -64,7 +65,7 @@ class SummaryQuery(Schema):
     days: int = Field(default=7, ge=1, le=90)
 
 
-@router.get("/summary", response=SummaryOut, auth=requires("reports.view"))
+@router.get("/summary", response=SummaryOut, auth=requires(Perm.REPORTS_VIEW))
 def summary(request, params: Query[SummaryQuery]):
     return services.summary(params.days)
 
@@ -111,6 +112,6 @@ class CampaignsOut(Schema):
     coupons: list[CouponReportOut]
 
 
-@router.get("/campaigns", response=CampaignsOut, auth=requires("reports.view"))
+@router.get("/campaigns", response=CampaignsOut, auth=requires(Perm.REPORTS_VIEW))
 def campaigns(request, params: Query[SummaryQuery]):
     return services.campaign_report(params.days)

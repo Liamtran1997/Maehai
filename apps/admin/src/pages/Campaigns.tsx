@@ -1,13 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Perm } from "@maehai/api-client";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { formatTHB } from "@maehai/ui";
+import { KEY, useRefresh } from "../lib/queries";
 import { EmptyState } from "../components/EmptyState";
 import { ErrorNotice } from "../components/Notice";
 import { api, unwrap } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { CampaignReport } from "./CampaignReport";
 import { CampaignCalendar } from "./CampaignCalendar";
-import { formatTHB } from "@maehai/ui";
 import { showDate, t } from "../i18n";
 
 const THEMES: Record<string, string> = {
@@ -28,7 +30,7 @@ export function bangkokRange(c: { starts_at: string; ends_at: string }) {
 export function Campaigns() {
   const [params, setParams] = useSearchParams();
   const { can } = useAuth();
-  const canReport = can("reports.view");
+  const canReport = can(Perm.REPORTS_VIEW);
   const requested = params.get("tab");
   const tab = requested === "report" || requested === "calendar" ? requested : "list";
   const view = tab === "report" && !canReport ? "list" : tab;
@@ -54,13 +56,13 @@ export function Campaigns() {
 }
 
 function CalendarTab() {
-  const list = useQuery({ queryKey: ["campaigns"], queryFn: async () => unwrap(await api.GET("/api/admin/campaigns")) });
+  const list = useQuery({ queryKey: [KEY.campaigns], queryFn: async () => unwrap(await api.GET("/api/admin/campaigns")) });
   return <><ErrorNotice error={list.error} />{list.data && <CampaignCalendar campaigns={list.data.items} />}</>;
 }
 
 /** Orders, goods sold and hero presses per campaign, for the whole life of each campaign. */
 function CampaignSummary() {
-  const q = useQuery({ queryKey: ["campaign-summary"], queryFn: async () => unwrap(await api.GET("/api/admin/campaign-summary")) });
+  const q = useQuery({ queryKey: [KEY.campaignSummary], queryFn: async () => unwrap(await api.GET("/api/admin/campaign-summary")) });
   return (
     <section className="apanel" style={{ marginBottom: 16 }}>
       <h2>{t("ผลของแคมเปญ")}</h2>
@@ -90,20 +92,20 @@ function CampaignSummary() {
 }
 
 function CampaignList() {
-  const qc = useQueryClient();
+  const reload = useRefresh();
   const nav = useNavigate();
   const { can } = useAuth();
-  const canPublish = can("campaigns.publish");
-  const canEdit = can("campaigns.edit");
+  const canPublish = can(Perm.CAMPAIGNS_PUBLISH);
+  const canEdit = can(Perm.CAMPAIGNS_EDIT);
   const copy = useMutation({
     mutationFn: async (id: number) => unwrap(await api.POST("/api/admin/campaigns/{campaign_id}/duplicate", { params: { path: { campaign_id: id } } })),
-    onSuccess: (c) => { void qc.invalidateQueries({ queryKey: ["campaigns"] }); nav(`/campaigns/${c.id}`); },
+    onSuccess: (c) => { reload(KEY.campaigns); nav(`/campaigns/${c.id}`); },
   });
   const [filter, setFilter] = useState("");
-  const list = useQuery({ queryKey: ["campaigns"], queryFn: async () => unwrap(await api.GET("/api/admin/campaigns")) });
+  const list = useQuery({ queryKey: [KEY.campaigns], queryFn: async () => unwrap(await api.GET("/api/admin/campaigns")) });
   const end = useMutation({
     mutationFn: async (id: number) => unwrap(await api.POST("/api/admin/campaigns/{campaign_id}/end", { params: { path: { campaign_id: id } } })),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["campaigns"] }),
+    onSuccess: () => reload(KEY.campaigns),
   });
   const items = (list.data?.items ?? []).filter((c) => !filter || c.status === filter);
 

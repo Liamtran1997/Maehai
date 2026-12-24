@@ -7,6 +7,10 @@ from django.shortcuts import get_object_or_404
 from ninja import Field, Router, Schema
 from ninja.errors import HttpError
 
+from maehai.core.auth import actor_of
+from maehai.core.enums import Audit, Perm, Role
+
+from . import messages as msg
 from .api import password_errors
 from .auth import requires
 from .i18n import tr
@@ -15,7 +19,7 @@ from .permissions import ALL_BRANCH_ROLES, PERMISSIONS, ROLES
 
 User = get_user_model()
 router = Router(tags=["admin-staff"])
-MANAGE = requires("staff.manage")
+MANAGE = requires(Perm.STAFF_MANAGE)
 
 USERNAME_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{2,29}$")
 
@@ -96,10 +100,10 @@ def _apply_branches(p: StaffProfile, role: str, codes: list[str]) -> None:
         return
     wanted = list(Branch.objects.filter(code__in=set(codes), is_active=True))
     if len(wanted) != len(set(codes)):
-        raise HttpError(422, "มีสาขาที่ไม่รู้จัก หรือถูกซ่อนอยู่")
-    if role == "branch_manager":
+        raise HttpError(422, msg.UNKNOWN_BRANCHES)
+    if role == Role.BRANCH_MANAGER:
         if len(wanted) != 1 or wanted[0].kind != Branch.Kind.STORE:
-            raise HttpError(422, "ผู้จัดการสาขาต้องผูกกับสาขาเดียวที่เป็นสาขาร้าน")
+            raise HttpError(422, msg.BRANCH_MANAGER_NEEDS_ONE_STORE)
     p.branches.set(wanted)
 
 
@@ -107,12 +111,12 @@ def _ensure_superuser_profiles() -> None:
     """A superuser made with `createsuperuser` is an owner (see role_of) but has no profile yet.
     Give each one a profile, so the staff list and the last-owner guard both see them."""
     for u in get_user_model().objects.filter(is_superuser=True, staff_profile__isnull=True):
-        StaffProfile.objects.create(user=u, role="owner", display_name=ROLES["owner"]["label"], created_by="createsuperuser")
+        StaffProfile.objects.create(user=u, role=Role.OWNER, display_name=Role.OWNER.label, created_by="createsuperuser")
 
 
 def _active_owners() -> int:
     _ensure_superuser_profiles()
-    return StaffProfile.objects.filter(role="owner", user__is_active=True).count()
+    return StaffProfile.objects.filter(role=Role.OWNER, user__is_active=True).count()
 
 
 @router.get("/roles", auth=MANAGE, response=RolesOut)
@@ -132,11 +136,11 @@ def list_staff(request):
 def create_staff(request, data: StaffIn):
     username = data.username.strip().lower()
     if not USERNAME_RE.match(username):
-        raise HttpError(422, "ชื่อผู้ใช้ใช้ a-z ตัวเลข จุด ขีดกลาง หรือขีดล่าง ยาว 3 ถึง 30 ตัว")
+        raise HttpError(422, msg.BAD_USERNAME)
     if data.role not in ROLES:
-        raise HttpError(422, "ตำแหน่งไม่ถูกต้อง")
+        raise HttpError(422, msg.BAD_ROLE)
     if User.objects.filter(username__iexact=username).exists():
-        raise HttpError(409, "ชื่อผู้ใช้นี้มีอยู่แล้ว")
+        raise HttpError(409, msg.USERNAME_TAKEN)
     user = User(username=username, is_staff=True)
     errors = password_errors(user, data.password)
     if errors:
@@ -144,9 +148,9 @@ def create_staff(request, data: StaffIn):
     user.set_password(data.password)
     user.save()
     p = StaffProfile.objects.create(user=user, role=data.role, display_name=data.display_name.strip(),
-                                    must_change_password=True, created_by=request.user.get_username())
+                                    must_change_password=True, created_by=actor_of(request))
     _apply_branches(p, data.role, data.branch_codes)
-    audit(request, "staff.create", username, f"ตำแหน่ง {ROLES[data.role]['label']}")
+    audit(request, Audit.STAFF_CREATE, username, f"ตำแหน่ง {ROLES[data.role]['label']}")
     return 201, _out(p)
 
 
@@ -155,12 +159,12 @@ def create_staff(request, data: StaffIn):
 def update_staff(request, user_id: int, data: StaffUpdate):
     p = get_object_or_404(StaffProfile.objects.select_related("user"), user_id=user_id)
     if data.role not in ROLES:
-        raise HttpError(422, "ตำแหน่งไม่ถูกต้อง")
+        raise HttpError(422, msg.BAD_ROLE)
     if p.user_id == request.user.id and (data.role != p.role or not data.is_active):
-        raise HttpError(409, "เปลี่ยนตำแหน่งหรือปิดบัญชีของตัวเองไม่ได้ ให้เจ้าของร้านคนอื่นทำแทน")
-    leaving_owner = p.role == "owner" and p.user.is_active and (data.role != "owner" or not data.is_active)
+        raise HttpError(409, msg.CANNOT_DEMOTE_YOURSELF)
+    leaving_owner = p.role == Role.OWNER and p.user.is_active and (data.role != Role.OWNER or not data.is_active)
     if leaving_owner and _active_owners() <= 1:
-        raise HttpError(409, "ต้องมีเจ้าของร้านที่ใช้งานอยู่อย่างน้อย 1 คน")
+        raise HttpError(409, msg.LAST_OWNER)
     changes = []
     if data.role != p.role:
         changes.append(f"ตำแหน่ง {ROLES[p.role]['label']} → {ROLES[data.role]['label']}")
@@ -176,7 +180,7 @@ def update_staff(request, user_id: int, data: StaffUpdate):
     p.user.is_active = data.is_active
     p.user.save(update_fields=["is_active"])
     if changes:
-        audit(request, "staff.update", p.user.get_username(), "; ".join(changes))
+        audit(request, Audit.STAFF_UPDATE, p.user.get_username(), "; ".join(changes))
     return _out(p)
 
 
@@ -185,7 +189,7 @@ def update_staff(request, user_id: int, data: StaffUpdate):
 def reset_password(request, user_id: int, data: ResetIn):
     p = get_object_or_404(StaffProfile.objects.select_related("user"), user_id=user_id)
     if p.user_id == request.user.id:
-        raise HttpError(409, "รหัสผ่านของตัวเองให้ใช้เมนู “เปลี่ยนรหัสผ่าน”")
+        raise HttpError(409, msg.OWN_PASSWORD_ELSEWHERE)
     errors = password_errors(p.user, data.password)
     if errors:
         raise HttpError(422, " ".join(errors))
@@ -193,7 +197,7 @@ def reset_password(request, user_id: int, data: ResetIn):
     p.user.save(update_fields=["password"])
     p.must_change_password = True
     p.save(update_fields=["must_change_password"])
-    audit(request, "staff.reset_password", p.user.get_username())
+    audit(request, Audit.STAFF_RESET_PASSWORD, p.user.get_username())
     return _out(p)
 
 

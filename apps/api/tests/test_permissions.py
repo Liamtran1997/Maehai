@@ -186,6 +186,7 @@ def test_price_changes_are_audited_with_old_and_new(staff_client, seeded):
 
 def test_promotions_and_coupons_are_manager_only_and_audited(as_role, staff_client, seeded):
     from datetime import timedelta
+
     from django.utils import timezone
 
     start = (timezone.now() - timedelta(hours=1)).isoformat()

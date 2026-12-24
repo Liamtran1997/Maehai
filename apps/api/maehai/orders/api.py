@@ -5,6 +5,7 @@ from ninja.errors import HttpError
 from maehai.core import ratelimit
 from maehai.coupons.services import CouponError
 
+from . import messages as msg
 from . import services
 from .access import order_by_token
 from .models import Order
@@ -55,7 +56,7 @@ def lookup(request, data: LookupIn):
         phone = services.normalize_phone(data.phone)
         order = Order.objects.filter(number=number, phone=phone).first()
         if order is None:
-            raise HttpError(404, "ไม่พบคำสั่งซื้อ ตรวจสอบเลขที่และเบอร์โทรอีกครั้ง")
+            raise HttpError(404, msg.LOOKUP_FAILED)
     except HttpError:
         ratelimit.failed("lookup_fail_ip", ip)
         ratelimit.failed("lookup_fail_order", number)

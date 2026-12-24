@@ -1,3 +1,4 @@
+import { Perm } from "@maehai/api-client";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../lib/auth";
@@ -11,18 +12,18 @@ import { t } from "../i18n";
 
 // Sections of the warehouse page. The tab is kept in the address (?tab=) so links can open a section directly.
 const TABS = [
-  { key: "stock", label: t("สต็อก"), perm: "inventory.view" },
-  { key: "docs", label: t("เอกสาร"), perm: "inventory.view" },
-  { key: "counts", label: t("นับสต็อก"), perm: "inventory.adjust" },
-  { key: "dayclose", label: t("ปิดยอดหน้าร้าน"), perm: "inventory.adjust" },
-  { key: "report", label: t("รายงาน"), perm: "inventory.view" },
-  { key: "settings", label: t("ตั้งค่า"), perm: "inventory.receive" },
+  { key: "stock", label: t("สต็อก"), perm: Perm.INVENTORY_VIEW },
+  { key: "docs", label: t("เอกสาร"), perm: Perm.INVENTORY_VIEW },
+  { key: "counts", label: t("นับสต็อก"), perm: Perm.INVENTORY_ADJUST },
+  { key: "dayclose", label: t("ปิดยอดหน้าร้าน"), perm: Perm.INVENTORY_ADJUST },
+  { key: "report", label: t("รายงาน"), perm: Perm.INVENTORY_VIEW },
+  { key: "settings", label: t("ตั้งค่า"), perm: Perm.INVENTORY_RECEIVE },
 ] as const;
 
 const NEW_SLIPS = [
-  { to: "/warehouse/new/receipt", title: t("รับของเข้าคลังกลาง"), sub: t("จากแหล่งสินค้า · IN-"), perm: "inventory.receive" },
-  { to: "/warehouse/new/transfer", title: t("ส่งของไปสาขา"), sub: t("จากคลังกลาง · TR-"), perm: "inventory.transfer" },
-  { to: "/warehouse/new/return", title: t("สาขาส่งคืนคลัง"), sub: t("ของเกินหรือใกล้หมดอายุ · RT-"), perm: "inventory.adjust" },
+  { to: "/warehouse/new/receipt", title: t("รับของเข้าคลังกลาง"), sub: t("จากแหล่งสินค้า · IN-"), perm: Perm.INVENTORY_RECEIVE },
+  { to: "/warehouse/new/transfer", title: t("ส่งของไปสาขา"), sub: t("จากคลังกลาง · TR-"), perm: Perm.INVENTORY_TRANSFER },
+  { to: "/warehouse/new/return", title: t("สาขาส่งคืนคลัง"), sub: t("ของเกินหรือใกล้หมดอายุ · RT-"), perm: Perm.INVENTORY_ADJUST },
 ] as const;
 
 export function Warehouse() {

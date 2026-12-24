@@ -6,7 +6,14 @@ import pytest
 
 from maehai.catalog.models import ProductVariant
 from maehai.core.models import StaffProfile
-from maehai.inventory.models import Branch, Material, MaterialLevel, Source, StockLevel, StockMovement
+from maehai.inventory.models import (
+    Branch,
+    Material,
+    MaterialLevel,
+    Source,
+    StockLevel,
+    StockMovement,
+)
 from tests.conftest import login_as, make_staff
 from tests.warehouse import stock_in
 

@@ -69,6 +69,7 @@ def test_todo_slips(staff_client, place, client):
     o = place().json()
     client.post(f"/api/payments/{o['number']}/charge?token={o['token']}")
     from io import BytesIO
+
     from django.core.files.uploadedfile import SimpleUploadedFile
     from PIL import Image
 
