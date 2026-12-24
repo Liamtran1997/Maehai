@@ -11,7 +11,7 @@ from maehai.catalog.models import ProductVariant
 from maehai.inventory import services
 from maehai.inventory.models import OnlineSale, StockLevel, StockMovement
 from maehai.notifications.models import Outbox
-from maehai.orders.models import Order
+from maehai.orders.models import Order, OrderEvent
 from tests.test_inventory import adjust, api_post, level, order_for, paid_packing, set_status
 from tests.warehouse import NAEM, PEPPER, stock_in
 
@@ -288,6 +288,43 @@ def test_unpaid_order_is_released_after_the_hold(place, stocked, settings):
     call_command("expire_unpaid_orders", stdout=StringIO())
     assert Order.objects.get(number=old).status == "cancelled" and level("srinarong", PEPPER).reserved == 0
     assert Order.objects.get(number=young).status == "waiting_payment"
+
+
+def _age_events(number, minutes):
+    OrderEvent.objects.filter(order__number=number).update(created_at=timezone.now() - timedelta(minutes=minutes))
+
+
+def _expire(number):
+    call_command("expire_unpaid_orders", stdout=StringIO())
+    return Order.objects.get(number=number).status
+
+
+def test_the_hold_starts_when_the_shipping_fee_is_quoted(place, stocked):
+    """The shop took two hours to quote: the customer still gets the full 60 minutes to pay."""
+    n = order_for(place, [(PEPPER, 1)], method="cargo-ubon").json()["number"]
+    age_minutes(n, 120)
+    _age_events(n, 120)
+    assert stocked.post(f"/api/admin/orders/{n}/fee", {"fee_satang": 12000}, content_type="application/json").status_code == 200
+    assert _expire(n) == "waiting_payment" and level("srinarong", PEPPER).reserved == 1
+    _age_events(n, 59)
+    assert _expire(n) == "waiting_payment"
+    _age_events(n, 61)
+    assert _expire(n) == "cancelled" and level("srinarong", PEPPER).reserved == 0
+
+
+def test_a_refused_slip_gives_time_to_send_another(client, place, stocked):
+    from tests.test_payments import charge, upload
+
+    o = order_for(place, [(PEPPER, 1)]).json()
+    charge(client, o)
+    upload(client, o)
+    age_minutes(o["number"], 120)
+    _age_events(o["number"], 120)
+    payment = Order.objects.get(number=o["number"]).payments.get()
+    assert stocked.post(f"/api/admin/payments/{payment.pk}/reject", {"reason": "ยอดไม่ตรง"}, content_type="application/json").status_code == 200
+    assert _expire(o["number"]) == "waiting_payment"
+    _age_events(o["number"], 61)
+    assert _expire(o["number"]) == "cancelled"
 
 
 def test_the_hold_can_be_set_on_the_command_line(place, stocked):

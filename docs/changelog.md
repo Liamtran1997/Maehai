@@ -4,6 +4,7 @@ Mới nhất ở trên. Mỗi dòng: thay đổi gì, kèm link spec hoặc ghi 
 Các mục trước 23/12/2026 được tóm tắt lại từ git, bắt đầu từ 13/10/2026; cũ hơn thì xem `git log`.
 
 ## 24/12/2026
+- Đơn hàng: sửa lỗi đơn tự huỷ gần như ngay sau khi báo phí ship hoặc từ chối slip nếu đã đặt quá 60 phút; giờ khách có đủ 60 phút tính từ lúc đó.
 - Kho: sửa tồn chỉ qua phiếu kiểm kê (đếm được từng món); ghi hỏng phải chọn lý do; quá ฿300 mỗi chi nhánh mỗi ngày phải có quản lý; không tự duyệt phiếu mình tạo, không tự nhận phiếu mình gửi ([spec](specs/loss-prevention.md)). Khi cập nhật cần chạy migration.
 - Kho: giá nhập gõ bằng baht, chỉ chủ tiệm và quản lý thấy; tắt theo dõi tồn và nhập CSV cần quản lý; món đã ẩn mà còn hàng vẫn hiện ở trang tồn.
 - Báo cáo: doanh thu không tính đơn đã huỷ, nên số của ngày cũ có thể giảm; thêm dòng "ยกเลิกหลังชำระเงิน".

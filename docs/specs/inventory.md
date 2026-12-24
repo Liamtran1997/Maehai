@@ -321,7 +321,7 @@ Lưu ý: khi chưa có lô (mục 13), truy vết là **theo chứng từ và s�
 
 ## 11. Giữ hàng cho đơn chưa thanh toán *(giai đoạn 1, đã làm)*
 
-1. Giữ tối đa 60 phút (`ORDER_UNPAID_EXPIRY_MINUTES`). Job kiểm tra mỗi 5 phút.
+1. Giữ tối đa 60 phút (`ORDER_UNPAID_EXPIRY_MINUTES`), tính từ lúc đặt, lúc báo phí ship hoặc lúc từ chối slip, lấy lần gần nhất. Job kiểm tra mỗi 5 phút.
 2. Đơn đã gửi slip không tự hủy.
 3. *Chưa làm:* nhắc báo phí ship sau 4 giờ làm việc; đếm ngược thời hạn trên trang đơn của khách.
 
