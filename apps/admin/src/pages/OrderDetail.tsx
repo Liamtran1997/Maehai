@@ -126,7 +126,8 @@ export function OrderDetail() {
             ))}
             {!nextSteps.length && !mayCancel && <p className="ink-muted">{STILL_HERE.has(o.status) || NEXT_STATUS[o.status]?.length ? t("ไม่มีการดำเนินการที่ตำแหน่งของคุณทำได้ในขั้นตอนนี้") : t("คำสั่งซื้อนี้ปิดแล้ว")}</p>}
             {o.tracking_ref && <p className="sm">{t("เลขพัสดุ:")} <span className="mh-code">{o.tracking_ref}</span></p>}
-            {mayCancel && (confirmCancel ? (
+            {mayCancel && reviewing && <p className="sm ink-muted">{t("ยกเลิกได้หลังตรวจสลิปแล้ว ถ้าได้รับเงินให้ยืนยันก่อน แล้วระบบจะเตือนให้คืนเงิน")}</p>}
+            {mayCancel && !reviewing && (confirmCancel ? (
               <div className="notice notice--warn" role="alert" style={{ flexDirection: "column" }}>
                 <p>{o.status === OrderStatus.PAID || o.status === OrderStatus.PACKING ? t("ลูกค้าชำระเงินแล้ว ระบบไม่คืนเงินให้ ต้องโอนคืนเองนอกระบบ แล้วบันทึกการคืนเงินในหน้านี้ ") : ""}{t("ยืนยันยกเลิก")} {o.number}{t("? ย้อนกลับไม่ได้")}</p>
                 <div className="mh-row"><button className="mh-btn mh-btn--danger mh-btn--sm" disabled={status.isPending} onClick={() => status.mutate({ to: OrderStatus.CANCELLED })}>{t("ยืนยันยกเลิก")}</button><button className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setConfirmCancel(false)}>{t("ไม่ยกเลิก")}</button></div>

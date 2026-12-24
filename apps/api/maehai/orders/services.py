@@ -208,13 +208,18 @@ def staff_set_status(order: Order, to: str, actor: str, tracking_ref: str = "", 
     order = Order.objects.select_for_update().get(pk=order.pk)
     if to == OrderStatus.SHIPPED and order.shipping_method.kind == ShippingMethod.Kind.PICKUP:
         raise ApiError(409, msg.PICKUP_NOT_SHIPPED)
+    if to == OrderStatus.CANCELLED:
+        from maehai.payments.models import PaymentStatus
+        # Closing the open QR first: a slip sent at this very moment is then either refused or seen by the check below.
+        order.payments.filter(status=PaymentStatus.PENDING).update(status=PaymentStatus.EXPIRED)
+        if order.payments.filter(status=PaymentStatus.SLIP_SUBMITTED).exists():
+            # The money may have arrived. Cancelling now would hide it from both the slips to check and the refunds due.
+            raise ApiError(409, msg.CHECK_SLIP_BEFORE_CANCEL)
     if tracking_ref:
         order.tracking_ref = tracking_ref.strip()[:60]
         order.save(update_fields=["tracking_ref"])
     change_status(order, to, actor=actor, detail=tracking_ref, **why)
     if to == OrderStatus.CANCELLED:
-        from maehai.payments.models import PaymentStatus
-        order.payments.filter(status=PaymentStatus.PENDING).update(status=PaymentStatus.EXPIRED)
         stock.release_for_order(order)
         coupon_services.release_for_order(order)
         notify.cancelled(order)

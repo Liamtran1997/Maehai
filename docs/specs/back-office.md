@@ -24,6 +24,7 @@ Quyền theo vai trò: [staff-permissions.md](staff-permissions.md). Kho: [inven
 ## 3. Trang đơn hàng
 
 - Việc phải làm ngay nằm trên cùng, viền xanh: báo phí, kiểm slip, hoặc bước giao hàng tiếp theo. Các ô khác giữ chỗ cũ.
+- Đơn có slip chưa kiểm thì **không huỷ được** (`CHECK_SLIP_BEFORE_CANCEL`). Tiền đã vào: xác nhận rồi mới huỷ, đơn vào danh sách chờ hoàn tiền. Tiền chưa vào: trả slip lại rồi huỷ. Lý do: huỷ thẳng thì khoản tiền có thể đã nhận không còn hiện ở đâu.
 - Ảnh slip thu nhỏ, bấm để xem lớn.
 - Xác nhận tiền phải bấm hai lần, vì không hoàn tác được. Chưa có slip thì câu hỏi nói rõ điều đó.
 

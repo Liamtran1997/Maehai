@@ -5,6 +5,7 @@ from django.core.management.base import BaseCommand
 from django.db.models import Exists, OuterRef
 from django.utils import timezone
 
+from maehai.core.errors import ApiError
 from maehai.orders import services
 from maehai.orders.models import Order, OrderEvent, OrderStatus
 from maehai.orders.services import RESTARTS_THE_CLOCK
@@ -31,6 +32,11 @@ class Command(BaseCommand):
         restarted = OrderEvent.objects.filter(order=OuterRef("pk"), kind__in=RESTARTS_THE_CLOCK, created_at__gte=cutoff)
         stale = list(orders.filter(status=OrderStatus.WAITING_PAYMENT, created_at__lt=cutoff)
                      .exclude(payments__status=PaymentStatus.SLIP_SUBMITTED).exclude(Exists(restarted)))
+        cancelled = 0
         for o in stale:
-            services.staff_set_status(o, OrderStatus.CANCELLED, actor="system", reason="unpaid", minutes=minutes)
-        return len(stale)
+            try:
+                services.staff_set_status(o, OrderStatus.CANCELLED, actor="system", reason="unpaid", minutes=minutes)
+                cancelled += 1
+            except ApiError:
+                pass          # paid, or a slip arrived, since the list was made: leave it, and go on with the others
+        return cancelled

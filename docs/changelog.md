@@ -4,6 +4,7 @@ Mới nhất ở trên. Mỗi dòng: thay đổi gì, kèm link spec hoặc ghi 
 Các mục trước 23/12/2026 được tóm tắt lại từ git, bắt đầu từ 13/10/2026; cũ hơn thì xem `git log`.
 
 ## 24/12/2026
+- Đơn hàng: không huỷ được đơn khi khách đã gửi slip mà chưa ai kiểm; phải xác nhận hoặc trả slip lại trước. Trước đây huỷ thẳng thì không ai được nhắc hoàn tiền ([spec](specs/back-office.md), mục 3).
 - Quản trị, đơn hàng: nhãn và tab riêng "สลิปรอตรวจ"; việc phải làm nằm đầu trang đơn; xác nhận tiền phải bấm hai lần; các dòng "ต้องจัดการ" mở đúng danh sách ([spec](specs/back-office.md)).
 - Quản trị: lưu xong có thông báo ở góc màn hình; hỏi lại trước khi rời form dài đang gõ dở; hết phiên thì đăng nhập lại ngay tại chỗ mà không mất form. Trang tồn trên điện thoại gọn hơn ([spec](specs/back-office.md)).
 - Shop, trang thanh toán: chọn cách nhận theo hai bước; mỗi chi nhánh ghi đủ hàng hay thiếu món nào; lỗi báo ngay dưới ô sai; tải lại trang không mất thông tin đã gõ ([spec](specs/checkout.md)).

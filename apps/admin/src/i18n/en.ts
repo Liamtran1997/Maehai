@@ -949,4 +949,5 @@ export const EN = {
   "รับของแล้ว": "Goods received",
   "ยกเลิกใบส่งแล้ว": "Transfer cancelled",
   "ตัวเลขในหน้านี้หมายถึงอะไร": "What do these numbers mean?",
+  "ยกเลิกได้หลังตรวจสลิปแล้ว ถ้าได้รับเงินให้ยืนยันก่อน แล้วระบบจะเตือนให้คืนเงิน": "You can cancel after the slip is checked. If the money arrived, confirm it first; the refund is then listed as due",
 } as const;
