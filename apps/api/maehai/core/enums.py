@@ -100,6 +100,9 @@ class Audit(StrEnum):
     STAFF_CREATE = "staff.create"
     STAFF_RESET_PASSWORD = "staff.reset_password"
     STAFF_UPDATE = "staff.update"
+    TWO_STEP_OFF = "two_step.off"
+    TWO_STEP_ON = "two_step.on"
+    TWO_STEP_RESET = "two_step.reset"
 
 
 class RunState(StrEnum):

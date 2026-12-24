@@ -14,7 +14,7 @@ from maehai.core.errors import ApiError
 from . import messages as msg
 from .api import password_errors
 from .auth import requires
-from .models import AuditLog, StaffProfile, audit
+from .models import AuditLog, StaffProfile, TwoStep, audit
 from .permissions import ALL_BRANCH_ROLES, PERMISSIONS, ROLES
 
 User = get_user_model()
@@ -31,6 +31,7 @@ class StaffOut(Schema):
     role: str
     is_active: bool
     must_change_password: bool
+    two_step: bool
     last_login: str | None
     created_at: str
     branch_codes: list[str] = []
@@ -79,6 +80,7 @@ def _out(p: StaffProfile) -> dict:
     u = p.user
     return {"id": u.id, "username": u.get_username(), "display_name": p.display_name, "role": p.role,
             "is_active": u.is_active, "must_change_password": p.must_change_password,
+            "two_step": hasattr(u, "two_step"),
             "last_login": u.last_login.isoformat() if u.last_login else None, "created_at": p.created_at.isoformat(),
             "branch_codes": sorted(p.branches.values_list("code", flat=True)) if p.pk else []}
 
@@ -120,7 +122,7 @@ def roles(request):
 @router.get("/staff", auth=MANAGE, response=list[StaffOut])
 def list_staff(request):
     _ensure_superuser_profiles()
-    return [_out(p) for p in StaffProfile.objects.select_related("user").order_by("user__username")]
+    return [_out(p) for p in StaffProfile.objects.select_related("user__two_step").order_by("user__username")]
 
 
 @router.post("/staff", auth=MANAGE, response={201: StaffOut})
@@ -191,6 +193,18 @@ def reset_password(request, user_id: int, data: ResetIn):
     p.save(update_fields=["must_change_password"])
     audit(request, Audit.STAFF_RESET_PASSWORD, p.user.get_username())
     return _out(p)
+
+
+@router.post("/staff/{user_id}/reset-two-step", auth=MANAGE, response=StaffOut)
+def reset_two_step(request, user_id: int):
+    """For somebody who lost the phone and the recovery codes. Make sure it is really them who asks."""
+    p = get_object_or_404(StaffProfile.objects.select_related("user"), user_id=user_id)
+    if p.user_id == request.user.id:
+        raise ApiError(409, msg.OWN_TWO_STEP_ELSEWHERE)
+    if not TwoStep.objects.filter(user_id=user_id).delete()[0]:
+        raise ApiError(409, msg.TWO_STEP_OFF)
+    audit(request, Audit.TWO_STEP_RESET, p.user.get_username())
+    return _out(get_object_or_404(StaffProfile.objects.select_related("user"), user_id=user_id))
 
 
 @router.get("/audit", auth=MANAGE, response=list[AuditOut])

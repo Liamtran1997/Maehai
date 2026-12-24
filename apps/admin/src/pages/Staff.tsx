@@ -41,6 +41,11 @@ export function Staff() {
     mutationFn: async () => unwrap(await api.POST("/api/admin/staff/{user_id}/reset-password", { params: { path: { user_id: resetFor!.id } }, body: { password: resetPw } })),
     onSuccess: () => { setResetFor(null); setResetPw(""); refresh(); },
   });
+  const [phoneFor, setPhoneFor] = useState<StaffMember | null>(null);
+  const resetTwoStep = useMutation({ meta: { done: t("ปิดการยืนยันสองขั้นตอนแล้ว") },
+    mutationFn: async (id: number) => unwrap(await api.POST("/api/admin/staff/{user_id}/reset-two-step", { params: { path: { user_id: id } } })),
+    onSuccess: () => { setPhoneFor(null); refresh(); },
+  });
   const onSubmit = (e: FormEvent) => { e.preventDefault(); if (form) save.mutate(form); };
   const open = (f: Form) => { save.reset(); setForm(f); };
   const roleDesc = form && label("RoleDescription", form.role);
@@ -75,10 +80,12 @@ export function Staff() {
                       {!s.is_active ? <span className="mh-status mh-status--cancel" data-glyph="✕">{t("ปิดบัญชี")}</span>
                         : s.must_change_password ? <span className="mh-status mh-status--wait" data-glyph="○">{t("รอตั้งรหัสผ่าน")}</span>
                         : <span className="mh-status mh-status--done" data-glyph="●">{t("ใช้งานอยู่")}</span>}
+                      {s.two_step && <><br /><span className="xs ink-muted">{t("ยืนยันสองขั้นตอน")}</span></>}
                     </td>
                     <td className="mh-row" style={{ gap: 8 }}>
                       <button className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => open({ id: s.id, username: s.username, display_name: s.display_name, role: s.role, password: "", is_active: s.is_active, branch_codes: s.branch_codes })}>{t("แก้ไข")}</button>
                       {s.username !== user?.username && <button className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => { reset.reset(); setResetFor(s); setResetPw(""); }}>{t("รีเซ็ตรหัสผ่าน")}</button>}
+                      {s.username !== user?.username && s.two_step && <button className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => { resetTwoStep.reset(); setPhoneFor(s); }}>{t("ทำโทรศัพท์หาย")}</button>}
                     </td>
                   </tr>
                 ))}
@@ -87,6 +94,14 @@ export function Staff() {
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
+            {phoneFor && (
+              <section className="apanel" role="alert">
+                <h2>{t("ทำโทรศัพท์หาย")}: {phoneFor.username}</h2>
+                <p className="sm">{t("ปิดการยืนยันสองขั้นตอนของบัญชีนี้ ให้เข้าด้วยรหัสผ่านอย่างเดียวจนกว่าจะตั้งใหม่ โทรหรือเจอตัวก่อน ให้แน่ใจว่าเป็นเจ้าของบัญชีจริง")}</p>
+                <ErrorNotice error={resetTwoStep.error} />
+                <div className="mh-row" style={{ gap: 8 }}><button type="button" className="mh-btn mh-btn--danger mh-btn--sm" disabled={resetTwoStep.isPending} onClick={() => resetTwoStep.mutate(phoneFor.id)}>{t("ปิดให้บัญชีนี้")}</button><button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setPhoneFor(null)}>{t("ไม่เปลี่ยน")}</button></div>
+              </section>
+            )}
             {resetFor && (
               <form className="apanel" onSubmit={(e) => { e.preventDefault(); reset.mutate(); }}>
                 <div className="apanel-head"><h2>{t("รีเซ็ตรหัสผ่าน")} {resetFor.username}</h2><button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setResetFor(null)}>{t("ปิด")}</button></div>

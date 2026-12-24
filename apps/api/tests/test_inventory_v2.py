@@ -335,8 +335,8 @@ def test_the_hold_can_be_set_on_the_command_line(place, stocked):
 
 
 def test_scheduler_checks_every_five_minutes():
-    from maehai.core.management.commands.run_scheduler import JOBS
-    assert dict(JOBS)["expire_unpaid_orders"] == 5
+    from maehai.core.health import JOBS
+    assert JOBS["expire_unpaid_orders"] == 5
 
 
 @pytest.mark.django_db(transaction=True)

@@ -1,10 +1,11 @@
 import { useState, type FormEvent } from "react";
 import { BusyButton } from "../components/BusyButton";
 import { ErrorNotice } from "../components/Notice";
+import { TwoStepPanel } from "../components/TwoStepPanel";
 import { useAuth } from "../lib/auth";
 import { label, t } from "../i18n";
 
-/** Change your own password. Also shown full-screen to someone with a temporary password. */
+/** Change your own password, and sign in with a code as well. Also shown full-screen to someone with a temporary password. */
 export function Account() {
   const { user, changePassword } = useAuth();
   const [busy, setBusy] = useState(false);
@@ -24,7 +25,7 @@ export function Account() {
     finally { setBusy(false); }
   }
 
-  return (
+  const form = (
     <form onSubmit={onSubmit} className="apanel" style={{ maxWidth: 440, margin: forced ? "8vh auto" : 0, gap: 16 }}>
       <h1 style={{ font: "500 24px/1.4 var(--font-display)" }}>{forced ? t("ตั้งรหัสผ่านใหม่ก่อนเริ่มใช้งาน") : t("เปลี่ยนรหัสผ่าน")}</h1>
       <p className="sm ink-muted">{forced ? t("บัญชีของคุณใช้รหัสผ่านชั่วคราวที่เจ้าของร้านตั้งให้ กรุณาตั้งรหัสผ่านของตัวเอง") : `${user?.display_name} · ${user && label("Role", user.role)}`}</p>
@@ -36,4 +37,5 @@ export function Account() {
       <BusyButton busy={busy}>{t("บันทึกรหัสผ่านใหม่")}</BusyButton>
     </form>
   );
+  return forced ? form : <>{form}<TwoStepPanel /></>;
 }

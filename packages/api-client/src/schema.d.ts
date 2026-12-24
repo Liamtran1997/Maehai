@@ -109,6 +109,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/two-step/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Two Step Start
+         * @description A new secret. It counts for nothing until a code made with it comes back.
+         */
+        post: operations["maehai_core_api_two_step_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/two-step/on": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Two Step On */
+        post: operations["maehai_core_api_two_step_on"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/two-step/off": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Two Step Off */
+        post: operations["maehai_core_api_two_step_off"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/csrf": {
         parameters: {
             query?: never;
@@ -192,6 +246,26 @@ export interface paths {
         put?: never;
         /** Reset Password */
         post: operations["maehai_core_staff_api_reset_password"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/staff/{user_id}/reset-two-step": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Two Step
+         * @description For somebody who lost the phone and the recovery codes. Make sure it is really them who asks.
+         */
+        post: operations["maehai_core_staff_api_reset_two_step"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2321,6 +2395,10 @@ export interface components {
             permissions: string[];
             /** Must Change Password */
             must_change_password: boolean;
+            /** Two Step */
+            two_step: boolean;
+            /** Two Step Advised */
+            two_step_advised: boolean;
         };
         /** LoginIn */
         LoginIn: {
@@ -2328,6 +2406,11 @@ export interface components {
             username: string;
             /** Password */
             password: string;
+            /**
+             * Code
+             * @default
+             */
+            code: string;
         };
         /** PasswordIn */
         PasswordIn: {
@@ -2335,6 +2418,36 @@ export interface components {
             current_password: string;
             /** New Password */
             new_password: string;
+        };
+        /** TwoStepStartOut */
+        TwoStepStartOut: {
+            /** Secret */
+            secret: string;
+            /** Link */
+            link: string;
+        };
+        /** PasswordOnlyIn */
+        PasswordOnlyIn: {
+            /** Password */
+            password: string;
+        };
+        /** TwoStepOnOut */
+        TwoStepOnOut: {
+            me: components["schemas"]["MeOut"];
+            /** Recovery Codes */
+            recovery_codes: string[];
+        };
+        /** CodeIn */
+        CodeIn: {
+            /** Code */
+            code: string;
+        };
+        /** TwoStepOffIn */
+        TwoStepOffIn: {
+            /** Password */
+            password: string;
+            /** Code */
+            code: string;
         };
         /** RoleOut */
         RoleOut: {
@@ -2364,6 +2477,8 @@ export interface components {
             is_active: boolean;
             /** Must Change Password */
             must_change_password: boolean;
+            /** Two Step */
+            two_step: boolean;
             /** Last Login */
             last_login: string | null;
             /** Created At */
@@ -5333,6 +5448,78 @@ export interface operations {
             };
         };
     };
+    maehai_core_api_two_step_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordOnlyIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoStepStartOut"];
+                };
+            };
+        };
+    };
+    maehai_core_api_two_step_on: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CodeIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoStepOnOut"];
+                };
+            };
+        };
+    };
+    maehai_core_api_two_step_off: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoStepOffIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeOut"];
+                };
+            };
+        };
+    };
     maehai_core_api_csrf: {
         parameters: {
             query?: never;
@@ -5455,6 +5642,28 @@ export interface operations {
                 "application/json": components["schemas"]["ResetIn"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StaffOut"];
+                };
+            };
+        };
+    };
+    maehai_core_staff_api_reset_two_step: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {

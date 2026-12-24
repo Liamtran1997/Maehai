@@ -35,6 +35,16 @@ class AuditLog(models.Model):
         ordering = ["-id"]
 
 
+class TwoStep(models.Model):
+    """Somebody who signs in with a code as well. No row = the password is enough. See two_step.py."""
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="two_step")
+    secret = models.CharField(max_length=64)
+    last_step = models.BigIntegerField(default=0, help_text="The newest code that was used. Older ones and this one do not work again")
+    recovery = models.JSONField(default=list, help_text="Hashes of the recovery codes that are left")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
 class Heartbeat(models.Model):
     """When something that runs in the background last did its work. See health.py."""
 

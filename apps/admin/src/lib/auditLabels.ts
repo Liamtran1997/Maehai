@@ -50,4 +50,7 @@ export const AUDIT_LABEL: Record<AuditAction, string> = {
   "staff.create": t("เพิ่มพนักงาน"),
   "staff.reset_password": t("รีเซ็ตรหัสผ่าน"),
   "staff.update": t("แก้ไขพนักงาน"),
+  "two_step.off": t("ปิดการยืนยันสองขั้นตอน"),
+  "two_step.on": t("เปิดการยืนยันสองขั้นตอน"),
+  "two_step.reset": t("ปิดการยืนยันสองขั้นตอนให้ผู้อื่น"),
 };

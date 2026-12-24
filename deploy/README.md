@@ -20,7 +20,7 @@ Một máy chủ, một tên miền, một lệnh. Toàn bộ hệ thống chạ
 | `/` | Website bán hàng |
 | `/admin` | Trang quản trị |
 | `/api/…` | API |
-| `/django-admin/` | Xem bản ghi gốc và hàng đợi LINE. **Chỉ chủ tiệm, chỉ xem**; mọi thay đổi làm ở `/admin` |
+| `/django-admin/` | Xem bản ghi gốc và hàng đợi LINE. **Chỉ chủ tiệm, chỉ xem**, đăng nhập ở `/admin` trước |
 | `/media/products/…` | Ảnh sản phẩm (công khai) |
 | `/media/…` còn lại | **Luôn 404**. Ảnh slip chuyển khoản không bao giờ được phục vụ công khai; nhân viên xem slip qua `/api/admin/payments/<id>/slip` (phải đăng nhập) |
 
@@ -83,6 +83,12 @@ Tài khoản tạo bằng `createsuperuser` là **เจ้าของร้า
 | พนักงานดูแลสินค้า | Thêm và sửa sản phẩm, ảnh, danh mục. Không sửa giá, không làm khuyến mãi |
 
 Nhân viên mới nhận mật khẩu tạm và **phải đổi ngay lần đăng nhập đầu**. Khóa tài khoản hoặc đặt lại mật khẩu sẽ đẩy người đó ra khỏi mọi thiết bị lập tức. Chi tiết: `docs/specs/staff-permissions.md`.
+
+Chủ tiệm và quản lý nên bật đăng nhập hai bước ở "บัญชีของฉัน", và cất mã dự phòng ngoài điện thoại. Chủ tiệm duy nhất mất cả điện thoại lẫn mã dự phòng thì chạy trên máy chủ:
+
+```bash
+dc exec api python manage.py reset_two_step <tên đăng nhập>
+```
 
 ## Cập nhật phiên bản mới
 

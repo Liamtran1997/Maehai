@@ -12,7 +12,7 @@ import { Sales } from "./dashboard/Sales";
 
 /** Everybody sees what needs doing. Whoever runs the shop or a branch sees its sales as well. */
 export function Dashboard() {
-  const { can } = useAuth();
+  const { can, user } = useAuth();
   const showSales = can(Perm.REPORTS_BRANCH);
   const todoOnly = useQuery({ queryKey: [KEY.todo], enabled: !showSales, queryFn: async () => unwrap(await api.GET("/api/admin/reports/todo")) });
   const recent = useQuery({ queryKey: [KEY.orders, "recent"], enabled: can(Perm.ORDERS_VIEW), queryFn: async () => unwrap(await api.GET("/api/admin/orders", { params: { query: { limit: 5 } } })) });
@@ -20,6 +20,7 @@ export function Dashboard() {
   return (
     <div className="dash">
       <div className="topbar"><h1>{t("ภาพรวม")}</h1></div>
+      {user?.two_step_advised && <div className="notice notice--info" role="note"><p>{t("บัญชีนี้ทำได้หลายอย่างแต่มีแค่รหัสผ่านป้องกัน")} <Link className="bold" to="/account">{t("เปิดการยืนยันสองขั้นตอน")}</Link></p></div>}
       {showSales && <Sales />}
       {!showSales && todoOnly.data && (
         <section className="apanel">

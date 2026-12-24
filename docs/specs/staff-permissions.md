@@ -160,9 +160,26 @@ Nguồn: `inventory.md` mục 16, quyết định D12, D25, D32–D34.
 ## 9. Chưa làm (đề xuất)
 
 1. ~~Giới hạn theo chi nhánh~~ đã chốt, xem mục 8 (làm cùng giai đoạn 2 kho).
-2. **Xác thực hai bước (2FA)** cho chủ tiệm và quản lý.
+2. ~~Xác thực hai bước (2FA)~~ đã làm, xem mục 10.
 3. **Đăng nhập bằng LINE** thay mật khẩu.
 4. **Nhật ký đăng nhập** (thành công và thất bại, theo thiết bị) và cảnh báo đăng nhập lạ.
 5. **Vai trò tùy chỉnh** chỉnh được trong giao diện (hiện cố định trong mã nguồn có chủ đích).
 6. **Phê duyệt hai người** cho việc nhạy cảm (ví dụ giảm giá lớn, hủy đơn đã trả tiền có giá trị cao).
 7. **Mở rộng nhật ký** cho cả xác nhận thanh toán và thay đổi tồn kho trong cùng một màn hình.
+
+## 10. Đăng nhập hai bước (24/12/2026)
+
+- Mọi nhân viên tự bật ở "บัญชีของฉัน". **Không bắt buộc**; chủ tiệm và quản lý chưa bật thì trang ภาพรวม nhắc.
+- Dùng ứng dụng tạo mã (Google Authenticator, Microsoft Authenticator…), chuẩn TOTP, 6 số, 30 giây. Không dùng SMS.
+- Bật: nhập lại mật khẩu, quét QR, nhập mã đầu tiên. Chưa nhập đúng mã thì chưa có gì thay đổi.
+- Nhận **10 mã dự phòng**, mỗi mã dùng một lần, chỉ hiện một lần. Máy chủ chỉ lưu bản băm.
+- Mỗi mã chỉ dùng được một lần, kể cả khi còn trong 30 giây. Nhập sai mã bị đếm chung với nhập sai mật khẩu (5 lần trong 15 phút).
+- Tắt: cần mật khẩu và một mã. Đặt lại mật khẩu **không** tắt bước hai.
+
+| Mất điện thoại | Cách vào lại |
+|---|---|
+| Còn mã dự phòng | Nhập mã dự phòng thay cho mã 6 số |
+| Nhân viên mất cả hai | Chủ tiệm bấm "ทำโทรศัพท์หาย" ở trang nhân viên, sau khi chắc chắn đúng người |
+| Chủ tiệm duy nhất mất cả hai | Trên máy chủ: `python manage.py reset_two_step <tên đăng nhập>` |
+
+Bật, tắt và tắt hộ đều ghi nhật ký. `/django-admin/` không còn ô đăng nhập riêng: vào bằng trang quản trị, nên không có đường nào bỏ qua bước hai.

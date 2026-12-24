@@ -12,7 +12,7 @@ type AuthCtx = {
   expired: boolean;
   /** UI convenience only: the server checks every request. */
   can: (permission: Perm) => boolean;
-  login: (u: string, p: string) => Promise<void>;
+  login: (u: string, p: string, code?: string) => Promise<void>;
   logout: () => Promise<void>;
   changePassword: (current: string, next: string) => Promise<void>;
 };
@@ -44,9 +44,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     loading: me.isLoading,
     expired,
     can: (p) => !!user?.permissions.includes(p),
-    async login(username, password) {
+    async login(username, password, code = "") {
       await api.GET("/api/auth/csrf"); // sets the csrftoken cookie
-      const res = await api.POST("/api/auth/login", { body: { username, password } });
+      const res = await api.POST("/api/auth/login", { body: { username, password, code } });
       qc.setQueryData([KEY.me], unwrap(res));
       setExpired(false);
       void qc.invalidateQueries({ predicate: (q) => q.queryKey[0] !== KEY.me });

@@ -3,16 +3,12 @@
 Every change goes through the back office, where prices are logged, payments are checked and stock moves along.
 To add a model, register it with `LookOnly`; tests/test_django_admin.py fails for anything that can be edited.
 """
-from django import forms
 from django.conf import settings
 from django.contrib import admin
-from django.contrib.admin.forms import AdminAuthenticationForm
 from django.shortcuts import redirect
 
 from .enums import Role
-from .logins import staff_user
 from .permissions import role_of
-from .ratelimit import RateLimited
 
 
 def _is_owner(user) -> bool:
@@ -20,30 +16,15 @@ def _is_owner(user) -> bool:
     return role_of(user) == Role.OWNER and user.is_staff and not (profile and profile.must_change_password)
 
 
-class OwnerLoginForm(AdminAuthenticationForm):
-    def clean(self):
-        username, password = self.cleaned_data.get("username"), self.cleaned_data.get("password")
-        if username and password:
-            try:
-                self.user_cache = staff_user(self.request, username, password)
-            except RateLimited as e:
-                raise forms.ValidationError(f"Too many wrong passwords. Try again in {e.retry_after // 60 + 1} minutes.") from None
-            if self.user_cache is None:
-                raise self.get_invalid_login_error()
-            self.confirm_login_allowed(self.user_cache)
-        return self.cleaned_data
-
-    def confirm_login_allowed(self, user):
-        if not _is_owner(user):
-            raise forms.ValidationError("Only the owner can sign in here. Everybody else uses the back office.")
-
-
 class OwnerSite(admin.AdminSite):
     site_header = site_title = "Maehai records (read only)"
-    login_form = OwnerLoginForm
 
     def has_permission(self, request):
         return _is_owner(request.user)
+
+    def login(self, request, extra_context=None):
+        """There is one place to sign in, with its limits and its codes. The back office shares its session with these pages."""
+        return redirect("admin:index" if self.has_permission(request) else settings.ADMIN_URL)
 
     def password_change(self, request, extra_context=None):
         return redirect(f"{settings.ADMIN_URL}/account")      # there it is limited and logged

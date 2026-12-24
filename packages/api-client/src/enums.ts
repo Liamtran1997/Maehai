@@ -127,6 +127,9 @@ export const AuditAction = {
   STAFF_CREATE: "staff.create",
   STAFF_RESET_PASSWORD: "staff.reset_password",
   STAFF_UPDATE: "staff.update",
+  TWO_STEP_OFF: "two_step.off",
+  TWO_STEP_ON: "two_step.on",
+  TWO_STEP_RESET: "two_step.reset",
 } as const;
 export type AuditAction = (typeof AuditAction)[keyof typeof AuditAction];
 
@@ -423,6 +426,12 @@ export type MessageCode =
   | "JOB_FAILING"
   | "BACKUP_MISSING"
   | "LINE_NOT_SENT"
+  | "TWO_STEP_REQUIRED"
+  | "TWO_STEP_WRONG"
+  | "TWO_STEP_NOT_STARTED"
+  | "TWO_STEP_ALREADY_ON"
+  | "TWO_STEP_OFF"
+  | "OWN_TWO_STEP_ELSEWHERE"
   | "BAD_CODE"
   | "CAP_ONLY_FOR_PERCENT"
   | "FREE_SHIPPING_HAS_NO_CAP"

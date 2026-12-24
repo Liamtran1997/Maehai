@@ -56,5 +56,5 @@ Quyền theo vai trò: [staff-permissions.md](staff-permissions.md). Kho: [inven
 ## 8. `/django-admin/` chỉ để xem
 
 - Chỉ chủ tiệm vào được, và **không sửa, thêm, xoá được gì**. Trước đây sửa giá hay trạng thái thanh toán ở đó sẽ bỏ qua lịch sử giá, nhật ký và các bước kiểm tra tiền.
-- Nhập sai mật khẩu bị đếm chung với trang quản trị: 5 lần sai một tài khoản hoặc 10 lần một địa chỉ thì khoá đến hết khung 15 phút.
+- Không có ô đăng nhập riêng: đăng nhập ở trang quản trị trước, nên giới hạn số lần sai và bước hai áp cho cả đây.
 - Đổi mật khẩu và quản lý nhân viên làm ở trang quản trị. Muốn xem thêm bảng nào thì đăng ký bằng `LookOnly` (`core/admin_site.py`); test chặn bảng nào sửa được.

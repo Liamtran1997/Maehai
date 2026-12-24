@@ -6,24 +6,16 @@ from django.test import Client
 from maehai.catalog.models import Product, ProductVariant
 from maehai.core.admin_site import LookOnly, LookOnlyInline
 from maehai.payments.models import Payment
-from tests.conftest import make_staff
+from tests.conftest import login_as, make_staff
 from tests.test_reports import paid_order
 
 pytestmark = pytest.mark.django_db
-LOGIN = "/django-admin/login/"
-
-
-def sign_in(username, password="pw-test-123", client=None):
-    c = client or Client()
-    return c, c.post(LOGIN, {"username": username, "password": password})
 
 
 @pytest.fixture
 def owner(db):
     make_staff("boss", "owner")
-    c, r = sign_in("boss")
-    assert r.status_code == 302
-    return c
+    return login_as("boss")
 
 
 def test_nothing_registered_can_be_edited():
@@ -61,39 +53,31 @@ def test_the_link_to_the_customers_order_page_is_not_shown(owner, place, seeded)
 
 
 @pytest.mark.parametrize("role", ["manager", "sales", "warehouse", "branch_manager", "content"])
-def test_only_owners_get_in(role):
+def test_only_owners_get_in(role, settings):
     make_staff("someone", role)
-    c, r = sign_in("someone")
-    assert r.status_code == 200 and "Only the owner" in r.content.decode()
-    assert c.get("/django-admin/").status_code == 302
-
-
-def test_a_back_office_session_of_another_role_does_not_open_it(as_role):
-    assert as_role("manager").get("/django-admin/orders/order/").status_code == 302
+    r = login_as("someone").get("/django-admin/orders/order/", follow=False)
+    assert r.status_code == 302 and r.url.startswith("/django-admin/login/")
 
 
 def test_a_superuser_who_was_given_a_lower_role_is_kept_out(django_user_model):
     from maehai.core.models import StaffProfile
     u = django_user_model.objects.create_superuser("former", password="pw-test-123")
     StaffProfile.objects.update_or_create(user=u, defaults={"role": "sales"})
-    assert sign_in("former")[1].status_code == 200
+    assert login_as("former").get("/django-admin/").status_code == 302
 
 
 def test_a_temporary_password_is_replaced_first():
     make_staff("fresh", "owner", must_change=True)
-    assert sign_in("fresh")[1].status_code == 200
+    assert login_as("fresh").get("/django-admin/").status_code == 302
 
 
-def test_wrong_passwords_are_limited_and_count_together_with_the_back_office(settings):
-    settings.RATE_LIMIT_ENABLED = True
-    make_staff("boss", "owner")
-    for _ in range(3):
-        assert "Too many" not in sign_in("boss", "wrong")[1].content.decode()
-    api = lambda pw: Client().post("/api/auth/login", {"username": "boss", "password": pw}, content_type="application/json").status_code
-    assert [api("wrong"), api("wrong"), api("pw-test-123")] == [401, 401, 429]
-    c, r = sign_in("BOSS")                                                       # the right password, too late
-    assert r.status_code == 200 and "Too many wrong passwords" in r.content.decode()
-    assert c.get("/django-admin/").status_code == 302
+def test_there_is_no_second_place_to_guess_passwords(owner, settings):
+    make_staff("victim", "owner")
+    c = Client()
+    for r in (c.get("/django-admin/login/"), c.post("/django-admin/login/", {"username": "victim", "password": "pw-test-123"})):
+        assert r.status_code == 302 and r.url == settings.ADMIN_URL
+    assert c.get("/django-admin/").status_code == 302                              # the right password did nothing here
+    assert owner.get("/django-admin/login/").url == "/django-admin/"
 
 
 def test_passwords_are_changed_in_the_back_office(owner, settings):

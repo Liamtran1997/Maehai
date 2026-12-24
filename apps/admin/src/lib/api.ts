@@ -45,7 +45,8 @@ api.use({
 });
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  /** `code` as the API sent it, for the few places that act on it. */
+  constructor(public status: number, message: string, public code = "") {
     super(message);
   }
 }
@@ -59,7 +60,7 @@ export function refusalText(body: unknown, status: number): string {
 /** Turns an openapi-fetch result into data or a thrown ApiError with a message staff can read. */
 export function unwrap<T>(res: { data?: T; error?: unknown; response: Response }): T {
   if (res.data !== undefined) return res.data;
-  throw new ApiError(res.response.status, refusalText(res.error, res.response.status));
+  throw new ApiError(res.response.status, refusalText(res.error, res.response.status), asNotice(res.error)?.code);
 }
 
 export const errorMessage = (e: unknown) => (e instanceof Error ? e.message : t("เกิดข้อผิดพลาด"));
