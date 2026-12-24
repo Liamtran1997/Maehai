@@ -58,3 +58,10 @@ Quyền theo vai trò: [staff-permissions.md](staff-permissions.md). Kho: [inven
 - Chỉ chủ tiệm vào được, và **không sửa, thêm, xoá được gì**. Trước đây sửa giá hay trạng thái thanh toán ở đó sẽ bỏ qua lịch sử giá, nhật ký và các bước kiểm tra tiền.
 - Không có ô đăng nhập riêng: đăng nhập ở trang quản trị trước, nên giới hạn số lần sai và bước hai áp cho cả đây.
 - Đổi mật khẩu và quản lý nhân viên làm ở trang quản trị. Muốn xem thêm bảng nào thì đăng ký bằng `LookOnly` (`core/admin_site.py`); test chặn bảng nào sửa được.
+
+## 9. Khách hàng (24/12/2026)
+
+- Trang "ลูกค้า" gộp đơn theo **số điện thoại**; không có tài khoản khách. Chỉ gồm người đã trả ít nhất một đơn không bị huỷ. Tên lấy từ đơn mới nhất.
+- Tìm theo tên hoặc số; sắp theo mua gần nhất, chi nhiều nhất, mua nhiều lần nhất. Trang từng khách có tổng chi, món hay mua và các đơn.
+- Chỉ chủ tiệm và quản lý (`customers.view`). Địa chỉ trang dùng số đơn, không dùng số điện thoại, để số không nằm trong nhật ký máy chủ.
+- Khách đã xoá dữ liệu thì không còn ở đây. Một người dùng hai số được tính là hai khách.

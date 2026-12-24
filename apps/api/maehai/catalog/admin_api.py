@@ -35,7 +35,7 @@ def _qs():
 
 def _admin_out(request, p: Product) -> dict:
     return {**serialize_detail(request, p, admin=True), "id": p.id, "is_active": p.is_active,
-            "is_featured": p.is_featured, "sort_order": p.sort_order, "name_en": p.name_en,
+            "is_featured": p.is_featured, "sort_order": p.sort_order, "shelf_life_days": p.shelf_life_days, "name_en": p.name_en,
             "subtitle_en": p.subtitle_en, "description_en": p.description_en, "ingredients_en": p.ingredients_en,
             "storage_note_en": p.storage_note_en}
 

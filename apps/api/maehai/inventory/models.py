@@ -33,6 +33,7 @@ class StockLevel(models.Model):
     variant = models.ForeignKey("catalog.ProductVariant", on_delete=models.CASCADE, related_name="stock_levels")
     on_hand = models.PositiveIntegerField(default=0)
     reserved = models.PositiveIntegerField(default=0)
+    expired = models.PositiveIntegerField(default=0, help_text="Of on_hand: past their date, so not for sale online. Kept by lots.py")
     online_quota = models.PositiveIntegerField(
         null=True, blank=True, help_text="Most units online may sell from this branch per day. Empty = no daily limit, sell what is on hand.")
     low_stock_threshold = models.PositiveIntegerField(
@@ -58,9 +59,10 @@ class StockLevel(models.Model):
 
     def online_available(self, sold_today: int) -> int:
         """What the shop may still sell today: the stock, capped by what is left of the daily online quota."""
+        good = max(0, self.available - self.expired)
         if self.online_quota is None:
-            return self.available
-        return max(0, min(self.available, self.online_quota - sold_today))
+            return good
+        return max(0, min(good, self.online_quota - sold_today))
 
 
 class OnlineSale(models.Model):
@@ -124,6 +126,29 @@ class StockMovement(models.Model):
     class Meta:
         ordering = ["-id"]
         indexes = [models.Index(fields=["variant", "-id"]), models.Index(fields=["branch", "-id"])]
+
+    def save(self, *args, **kwargs):
+        """Every change of on_hand is written here, so this is where the lots follow it."""
+        from .lots import follow
+
+        new = self._state.adding
+        super().save(*args, **kwargs)
+        if new:
+            follow(self)
+
+
+class StockLot(models.Model):
+    """Units at one place that go off on the same day. See lots.py."""
+
+    branch = models.ForeignKey(Branch, on_delete=models.PROTECT, related_name="+")
+    variant = models.ForeignKey("catalog.ProductVariant", on_delete=models.PROTECT, related_name="+")
+    expires_on = models.DateField(help_text="The last good day")
+    quantity = models.PositiveIntegerField(default=0)
+    alerted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["branch", "variant", "expires_on"], name="one_lot_per_day")]
+        indexes = [models.Index(fields=["expires_on"])]
 
 
 class StockReservation(models.Model):
@@ -310,6 +335,15 @@ class Document(models.Model):
         return self.number or f"#{self.pk}"
 
 
+class SlipLot(models.Model):
+    """The dates of the goods on a transfer or return slip, so they arrive with the goods."""
+
+    document = models.ForeignKey(Document, on_delete=models.CASCADE, related_name="+")
+    variant = models.ForeignKey("catalog.ProductVariant", on_delete=models.PROTECT, related_name="+")
+    expires_on = models.DateField()
+    quantity = models.PositiveIntegerField()
+
+
 class DocumentLine(models.Model):
     """One item on a slip. Exactly one of variant (a sellable size) or material is set.
 
@@ -333,6 +367,7 @@ class DocumentLine(models.Model):
     refuse_reason = models.CharField(max_length=20, blank=True, help_text="damaged | wrong | other (refused), missing (lost)")
     refuse_note = models.CharField(max_length=300, blank=True)
     unit_cost_satang = models.PositiveIntegerField(null=True, blank=True, help_text="Optional: cost per unit when received from a source")
+    expires_on = models.DateField(null=True, blank=True, help_text="Receipts: the last good day")
     expected = models.DecimalField(max_digits=12, decimal_places=3, null=True, blank=True, help_text="Count slips: on hand when the counter's figure was saved")
     counted = models.DecimalField(max_digits=12, decimal_places=3, null=True, blank=True, help_text="Count slips: what the counter found")
     counted_at = models.DateTimeField(null=True, blank=True)

@@ -1,5 +1,6 @@
 """Branches, stock levels, the CSV import and the movement history."""
 from django.db.models import Q, Sum
+from django.utils import timezone
 from ninja import Router
 
 from maehai.catalog.models import ProductVariant
@@ -9,10 +10,10 @@ from maehai.core.errors import ApiError
 from maehai.core.models import audit
 from maehai.core.permissions import check
 
+from .. import lots, services
 from .. import messages as msg
-from .. import services
 from ..access import allowed_codes, branch_for, get_branch, get_variant, is_approver, visible_ids
-from ..models import Branch, Document, DocumentLine, StockMovement
+from ..models import Branch, Document, DocumentLine, StockLevel, StockMovement
 from ..quantity import PIECE
 from ..schemas import (
     AdjustIn,
@@ -22,6 +23,7 @@ from ..schemas import (
     LevelOut,
     LevelSettingsIn,
     LineGroupIn,
+    LotOut,
     MovementOut,
     PlaceSettingsOut,
     SoldOutIn,
@@ -81,7 +83,7 @@ def stock(request, q: str | None = None, tracked_only: bool = False):
         by_branch = {lv.branch.code: lv for lv in v.stock_levels.all()}
         rows.append({
             "sku": v.sku, "product_name": v.product.name, "variant_label": v.label, "track_stock": v.track_stock,
-            "is_hidden": not (v.is_active and v.product.is_active),
+            "shelf_life_days": v.product.shelf_life_days, "is_hidden": not (v.is_active and v.product.is_active),
             "levels": [level_out(c, by_branch.get(c), sold.get(by_branch[c].id, 0) if c in by_branch else 0) for c in order],
             "in_transit": int(transit.get(v.pk) or 0),
         })
@@ -102,6 +104,16 @@ def adjust(request, data: AdjustIn):
     if over:
         audit(request, Audit.INVENTORY_WASTE_OVER_LIMIT, f"{data.sku}@{data.branch}", data.note, quantity=data.quantity, unit=PIECE, waste_kind=data.waste_kind)
     return level_now(lv, data.branch)
+
+
+@router.get("/expiring", response=list[LotOut], auth=requires(Perm.INVENTORY_VIEW))
+def expiring(request, days: int = 7):
+    """What is past its date, or will be within these days, at this person's branches."""
+    found = list(lots.expiring(visible_ids(request), max(0, min(days, 60))))
+    levels = {(lv.branch_id, lv.variant_id): lv for lv in StockLevel.objects.filter(variant__in=[x.variant_id for x in found])}
+    today = timezone.localdate()
+    return [{"branch": x.branch.code, "sku": x.variant.sku, "product_name": x.variant.product.name, "variant_label": x.variant.label, "expires_on": x.expires_on,
+             "quantity": x.quantity, "can_write_off": min(x.quantity, levels[x.branch_id, x.variant_id].available), "expired": x.expires_on < today} for x in found]
 
 
 @router.put("/levels", response=LevelOut, auth=requires(Perm.INVENTORY_ADJUST))

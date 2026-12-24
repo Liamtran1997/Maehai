@@ -164,3 +164,9 @@ def staff_return_sent(doc) -> str:
 def staff_stock_overdue(doc) -> str:
     return (f"ใบ {doc.number} ยังไม่ได้รับยืนยันเกิน 24 ชั่วโมง\n"
             f"{doc.from_branch.name} → {doc.to_branch.name}\nตรวจสอบ: {_slip_url(doc)}")
+
+
+def staff_expiring(branch, lots, limit: int = 10) -> str:
+    lines = [f"{x.variant.product.name} ({x.variant.label}) {x.quantity} ชิ้น ถึง {thai_date(x.expires_on)}" for x in lots[:limit]]
+    more = [f"และอีก {len(lots) - limit} รายการ"] if len(lots) > limit else []
+    return "\n".join([f"ของหมดอายุหรือใกล้หมดอายุ {branch.name}", *lines, *more, f"ดูและตัดของเสีย: {settings.ADMIN_URL}/warehouse?tab=expiry"])

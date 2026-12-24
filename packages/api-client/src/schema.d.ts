@@ -1543,6 +1543,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/inventory/expiring": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Expiring
+         * @description What is past its date, or will be within these days, at this person's branches.
+         */
+        get: operations["maehai_inventory_api_stock_expiring"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/inventory/levels": {
         parameters: {
             query?: never;
@@ -2777,6 +2797,8 @@ export interface components {
             is_featured: boolean;
             /** Sort Order */
             sort_order: number;
+            /** Shelf Life Days */
+            shelf_life_days: number | null;
             /** Name En */
             name_en: string;
             /** Subtitle En */
@@ -2893,6 +2915,8 @@ export interface components {
              * @default 0
              */
             sort_order: number;
+            /** Shelf Life Days */
+            shelf_life_days?: number | null;
             /** Variants */
             variants: components["schemas"]["VariantIn"][];
         };
@@ -4285,6 +4309,8 @@ export interface components {
             track_stock: boolean;
             /** Levels */
             levels: components["schemas"]["LevelOut"][];
+            /** Shelf Life Days */
+            shelf_life_days?: number | null;
             /**
              * Is Hidden
              * @default false
@@ -4319,6 +4345,28 @@ export interface components {
              * @default
              */
             note: string;
+        };
+        /** LotOut */
+        LotOut: {
+            /** Branch */
+            branch: string;
+            /** Sku */
+            sku: string;
+            /** Product Name */
+            product_name: string;
+            /** Variant Label */
+            variant_label: string;
+            /**
+             * Expires On
+             * Format: date
+             */
+            expires_on: string;
+            /** Quantity */
+            quantity: number;
+            /** Can Write Off */
+            can_write_off: number;
+            /** Expired */
+            expired: boolean;
         };
         /** LevelSettingsIn */
         LevelSettingsIn: {
@@ -4699,6 +4747,8 @@ export interface components {
             refuse_note: string;
             /** Unit Cost Satang */
             unit_cost_satang: number | null;
+            /** Expires On */
+            expires_on?: string | null;
             /** Expected */
             expected?: string | null;
             /** Counted */
@@ -4716,6 +4766,8 @@ export interface components {
             quantity: number | string;
             /** Unit Cost Satang */
             unit_cost_satang?: number | null;
+            /** Expires On */
+            expires_on?: string | null;
         };
         /** ReceiptIn */
         ReceiptIn: {
@@ -5377,6 +5429,11 @@ export interface components {
              * @default 0
              */
             slips_to_receive: number;
+            /**
+             * Expiring
+             * @default 0
+             */
+            expiring: number;
             /**
              * Test Mode
              * @default false
@@ -7797,6 +7854,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LevelOut"];
+                };
+            };
+        };
+    };
+    maehai_inventory_api_stock_expiring: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LotOut"][];
                 };
             };
         };

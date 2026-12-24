@@ -467,6 +467,8 @@ export type MessageCode =
   | "BAD_KIND"
   | "MATERIAL_CODE_TAKEN"
   | "CODE_IS_A_SKU"
+  | "EXPIRY_NEEDED"
+  | "EXPIRY_PAST"
   | "BAD_DATE_RANGE"
   | "BAD_DATE"
   | "USE_A_RECEIPT"

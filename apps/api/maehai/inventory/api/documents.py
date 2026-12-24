@@ -39,7 +39,7 @@ router = Router()
 
 def lines_in(lines) -> list[dict]:
     return [{"sku": ln.sku, "material_code": ln.material_code, "quantity": ln.quantity,
-             "unit_cost_satang": ln.unit_cost_satang} for ln in lines]
+             "unit_cost_satang": ln.unit_cost_satang, "expires_on": ln.expires_on} for ln in lines]
 
 
 @router.get("/documents", response=list[DocOut], auth=requires(Perm.INVENTORY_VIEW))

@@ -8,11 +8,13 @@ import { DocumentsTab } from "./warehouse/DocumentsTab";
 import { ReportTab } from "./warehouse/ReportTab";
 import { CountsTab } from "./warehouse/CountsTab";
 import { DayCloseTab } from "./warehouse/DayCloseTab";
+import { ExpiryTab } from "./warehouse/ExpiryTab";
 import { t } from "../i18n";
 
 // Sections of the warehouse page. The tab is kept in the address (?tab=) so links can open a section directly.
 const TABS = [
   { key: "stock", label: t("สต็อก"), perm: Perm.INVENTORY_VIEW },
+  { key: "expiry", label: t("วันหมดอายุ##tab"), perm: Perm.INVENTORY_VIEW },
   { key: "docs", label: t("เอกสาร"), perm: Perm.INVENTORY_VIEW },
   { key: "counts", label: t("นับสต็อก"), perm: Perm.INVENTORY_ADJUST },
   { key: "dayclose", label: t("ปิดยอดหน้าร้าน"), perm: Perm.INVENTORY_ADJUST },
@@ -59,6 +61,7 @@ export function Warehouse() {
         ))}
       </div>
       {tab === "stock" && <Inventory />}
+      {tab === "expiry" && <ExpiryTab />}
       {tab === "docs" && <DocumentsTab />}
       {tab === "counts" && <CountsTab />}
       {tab === "dayclose" && <DayCloseTab />}

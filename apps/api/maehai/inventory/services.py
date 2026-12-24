@@ -71,7 +71,7 @@ def _try_reserve(order, lines, branch) -> list[dict]:
             for variant, qty in lines:
                 if not variant.track_stock:
                     continue
-                ok = StockLevel.objects.filter(branch=branch, variant=variant, on_hand__gte=F("reserved") + qty) \
+                ok = StockLevel.objects.filter(branch=branch, variant=variant, on_hand__gte=F("reserved") + F("expired") + qty) \
                     .update(reserved=F("reserved") + qty)
                 quota_day = None
                 if ok:

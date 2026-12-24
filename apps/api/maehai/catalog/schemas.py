@@ -85,6 +85,7 @@ class ProductIn(Schema):
     is_active: bool = True
     is_featured: bool = False
     sort_order: int = Field(default=0, ge=0, le=32767)
+    shelf_life_days: int | None = Field(default=None, ge=1, le=3650)
     variants: list[VariantIn] = Field(min_length=1)
 
 
@@ -98,6 +99,7 @@ class AdminProductOut(ProductOut):
     is_active: bool
     is_featured: bool
     sort_order: int
+    shelf_life_days: int | None
     name_en: str
     subtitle_en: str
     description_en: str

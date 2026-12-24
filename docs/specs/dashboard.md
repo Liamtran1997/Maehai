@@ -189,3 +189,10 @@ Khách mới tính theo toàn tiệm, kể cả khi đang lọc một chi nhánh
 - Cập nhật API và trang quản trị cùng lúc, vì `/reports/summary` bị bỏ. Trang đang mở sẵn cần tải lại.
 - Cập nhật cùng commit: [staff-permissions.md](staff-permissions.md) (bảng quyền, mục 8.1), [web-analytics.md](web-analytics.md) (dùng lại cách đếm khách ở đây) và [changelog](../changelog.md).
 - Khi làm chốt ngày: thêm tiền bán tại quầy thành số riêng cạnh doanh thu đơn hàng, rồi mới có tổng toàn tiệm.
+
+## 11. File cho kế toán (24/12/2026)
+
+- Nút "ดาวน์โหลดเงินเข้าออกสำหรับบัญชี (CSV)" trên ภาพรวม, theo kỳ đang xem. Chỉ chủ tiệm và quản lý (`reports.view`).
+- Mỗi dòng là một khoản tiền vào hoặc hoàn ra: ngày, đơn, số tiền, tiền hàng, phí giao, VAT, phí TrueMoney, cách trả, kênh, chi nhánh, mã giao dịch. **Không có tên hay số điện thoại khách.**
+- **Theo sao kê, nên khác doanh thu trên ภาพรวม:** đơn trả rồi huỷ vẫn có dòng tiền vào, và dòng hoàn ra vào ngày hoàn. Tiền trả thiếu hoặc trả thừa ghi đúng số đã nhận.
+- Kỳ có hôm nay thì file gồm tới lúc bấm.

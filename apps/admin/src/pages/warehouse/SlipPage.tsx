@@ -139,7 +139,7 @@ function ReadOnlyLines({ lines }: { lines: DocLine[] }) {
         <tbody>
           {lines.map((l) => (
             <tr key={l.id}>
-              <td className="wrap">{l.name}{l.refuse_reason && <><br /><span className="xs ink-muted">{REFUSE.find((r) => r.v === l.refuse_reason)?.l ?? l.refuse_reason}{l.refuse_note ? ` · ${l.refuse_note}` : ""}</span></>}</td>
+              <td className="wrap">{l.name}{l.expires_on && <><br /><span className="xs ink-muted">{t("ขายได้ถึง {0}", showDate(l.expires_on))}</span></>}{l.refuse_reason && <><br /><span className="xs ink-muted">{REFUSE.find((r) => r.v === l.refuse_reason)?.l ?? l.refuse_reason}{l.refuse_note ? ` · ${l.refuse_note}` : ""}</span></>}</td>
               <td className="r">{Number(l.sent)} {unitText(l.unit)}</td>
               <td className="r">{l.received === null ? "—" : Number(l.received)}</td>
               <td className="r">{Number(l.refused) > 0 ? Number(l.refused) : "—"}</td>

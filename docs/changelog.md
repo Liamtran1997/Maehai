@@ -4,6 +4,10 @@ Mới nhất ở trên. Mỗi dòng: thay đổi gì, kèm link spec hoặc ghi 
 Các mục trước 23/12/2026 được tóm tắt lại từ git, bắt đầu từ 13/10/2026; cũ hơn thì xem `git log`.
 
 ## 24/12/2026
+- Kho: theo dõi hạn dùng cho món có khai số ngày bán được; nhắc trước 2 ngày, hàng hết hạn không bán online ([spec](specs/inventory.md), mục 13).
+- Quản trị: trang "ลูกค้า" với lịch sử mua và tổng chi của từng khách ([spec](specs/back-office.md), mục 9).
+- Shop: biên lai để in hoặc lưu PDF, khi tiệm đã điền tên, địa chỉ và mã số thuế ([spec](specs/checkout.md), mục 6).
+- Quản trị, ภาพรวม: tải file CSV tiền vào ra cho kế toán ([spec](specs/dashboard.md), mục 11).
 - Quản trị, sản phẩm: món mới ẩn và đếm tồn sẵn; trang sửa nhắc còn thiếu ảnh hay hàng trước khi cho lên shop ([spec](specs/product-management.md), mục 8).
 - Shop: gửi link sản phẩm qua LINE, Facebook có ảnh, tên và mô tả; thêm sitemap và dữ liệu cho Google ([spec](specs/product-management.md), mục 7).
 - Shop: bấm TH/EN khi trang chưa tải xong không còn mất phần lọc hoặc đơn đang xem.

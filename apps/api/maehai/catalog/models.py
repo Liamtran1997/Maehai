@@ -63,6 +63,7 @@ class Product(models.Model):
     fda_number = models.CharField("FDA number", max_length=40, blank=True)
     storage_note = models.CharField(max_length=200, blank=True)
     storage_note_en = models.CharField(max_length=200, blank=True)
+    shelf_life_days = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Days it stays good. Set: every receipt asks for the expiry date. Empty: dates are not followed")
     is_active = models.BooleanField(default=True)
     is_featured = models.BooleanField(default=False, help_text="Shown in the home page's best-sellers row")
     sort_order = models.PositiveSmallIntegerField(default=0)

@@ -12,13 +12,13 @@ export const blankVariant = (): VariantForm => ({ sku: "", label: "", label_en: 
 export const blank = (category: string): Form => ({
   category_slug: category, slug: "", name: "", name_en: "", subtitle: "", subtitle_en: "", description: "", description_en: "",
   ingredients: "", ingredients_en: "", bands: [], badge: "",
-  fda_number: "", storage_note: "", storage_note_en: "", is_active: false, is_featured: false, sort_order: 0, variants: [blankVariant()],
+  fda_number: "", storage_note: "", storage_note_en: "", is_active: false, is_featured: false, sort_order: 0, shelf_life_days: null, variants: [blankVariant()],
 });
 export const fromProduct = (p: AdminProduct): Form => ({
   id: p.id, images: p.images, category_slug: p.category.slug, slug: p.slug, name: p.name, name_en: p.name_en,
   subtitle: p.subtitle, subtitle_en: p.subtitle_en, description: p.description, description_en: p.description_en,
   ingredients: p.ingredients, ingredients_en: p.ingredients_en, bands: p.bands, badge: p.badge, fda_number: p.fda_number,
-  storage_note: p.storage_note, storage_note_en: p.storage_note_en, is_active: p.is_active, is_featured: p.is_featured, sort_order: p.sort_order,
+  storage_note: p.storage_note, storage_note_en: p.storage_note_en, is_active: p.is_active, is_featured: p.is_featured, sort_order: p.sort_order, shelf_life_days: p.shelf_life_days,
   variants: p.variants.map((v) => ({ sku: v.sku, label: v.label, label_en: v.label_en, price: satangToInput(v.price_satang), weight: v.weight_grams ? String(v.weight_grams) : "", existing: true, track: v.available !== null, available: v.available ?? null })),
 });
 

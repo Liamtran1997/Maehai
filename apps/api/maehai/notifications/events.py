@@ -108,6 +108,11 @@ def return_sent(doc) -> None:
         _to_group(rid, "return_sent", texts.staff_return_sent(doc))
 
 
+def expiring(branch, lots) -> None:
+    for rid in _branch_group(branch):
+        _to_group(rid, "expiring", texts.staff_expiring(branch, lots))
+
+
 def stock_overdue(doc) -> None:
     for rid in settings.LINE_STAFF_IDS:
         _to_group(rid, "stock_overdue", texts.staff_stock_overdue(doc))

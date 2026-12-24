@@ -347,12 +347,24 @@ Lưu ý: khi chưa có lô (mục 13), truy vết là **theo chứng từ và s�
 - Không xóa dòng sổ; sai thì ghi dòng `correction` đối ứng.
 - Bỏ lý do `transfer_in`/`transfer_out` không có chứng từ (chuyển tức thì cũ). Dữ liệu cũ giữ nguyên.
 
-## 13. Lô và hạn dùng *(đề xuất, giai đoạn 4)*
+## 13. Lô và hạn dùng *(đã làm, 24/12/2026)*
 
-- Món có bật "มีวันหมดอายุ": mỗi dòng phiếu nhập ghi **ngày hết hạn**, tạo một lô.
-- Phiếu chuyển tự lấy lô **hết hạn sớm nhất** (FEFO) và mang lô sang chi nhánh; phiếu hoàn mang lô về.
-- Lô hết hạn không bán; cảnh báo lô hết hạn trong 2 ngày; nút "ตัดของหมดอายุ".
-- Khi có lô, truy vết được tới từng lô: lô nào, từ nguồn nào, đang nằm ở kho nào.
+**Tắt cho tới khi khai báo.** Món nào có "ขายได้กี่วันหลังผลิต" ở trang sản phẩm thì mới theo dõi hạn; các món khác không đổi gì.
+
+- Nhân viên chỉ làm **một việc**: nhập ngày bán được cuối cùng khi nhận hàng vào kho tổng. Ngày được điền sẵn theo số ngày đã khai. Hai mẻ khác hạn thì làm hai phiếu.
+- Từ đó lô tự đi theo sổ kho (`inventory/lots.py`): bán, chuyển, huỷ chuyển, chi nhánh trả, ghi hỏng đều cập nhật, không ai phải chọn lô.
+- **Lô là ước tính, không phải số đếm.** Hệ thống coi hàng rời kho là hàng không rõ hạn trước, rồi tới lô hết hạn sớm nhất. Quầy lấy sai thứ tự thì số sẽ lệch, nên màn hình nhắc nhìn hàng thật trước khi ghi hỏng.
+- Ngày ghi trên lô vẫn còn bán được; hết hạn tính từ hôm sau.
+
+| Khi | Hệ thống làm gì |
+|---|---|
+| Còn 2 ngày (`EXPIRY_WARNING_DAYS`) | Báo nhóm LINE của nơi đó, một lần mỗi lô; hiện ở "ต้องจัดการ" |
+| Đã hết hạn | Không bán online, không gửi xuống chi nhánh. Vẫn nằm trong tồn cho tới khi ghi hỏng |
+| Bấm "ตัดของหมดอายุ" | Ghi hỏng như bình thường, vẫn theo hạn mức ngày. Phần đã giữ cho đơn thì không ghi được |
+
+- Trang kho, tab "วันหมดอายุ": mọi lô hết hạn hoặc còn 7 ngày. Chi nhánh chỉ thấy của mình.
+- Hàng nhập trước khi khai số ngày, hàng thừa khi kiểm kê và tồn đầu kỳ không có hạn, nên không được nhắc.
+- Chưa làm: truy vết lô tới từng đơn và từng nguồn; hạn của nguyên liệu; gợi ý bán gấp.
 
 ## 14. Kiểm kê, ngưỡng, năng lực ngày
 
@@ -439,7 +451,7 @@ Phiếu chuyển có nút **"พิมพ์ใบส่งของ"** (A5, g�
 | **1. Trước mở bán** | Nhập tồn CSV, hạn mức online, "หมดหน้าร้าน", ngưỡng theo món, giữ hàng 60 phút | **Đã làm** |
 | **2. Kho tổng và chứng từ** | Mục 5 (vai trò kho, thêm บุ่งหวาย), 6 (mặt hàng kho nhiều loại, nguồn, phiếu nhập), 7 (phiếu chuyển, nhận hàng), 8 (phiếu hoàn), 9.1–9.3 (sổ có chứng từ, nhập–xuất–tồn, đang chuyển), 12, 15, 16 (ผู้จัดการสาขา, gán kho, quyền mới) | **Sẵn sàng làm.** Đi kèm cập nhật `staff-permissions.md` |
 | **3. Kiểm soát** | Phiếu kiểm kê, 9.4–9.5, "ควรส่งเพิ่ม", in phiếu, "ปิดยอดหน้าร้าน" | Sau 2 |
-| **4. Hàng tươi** | Lô và hạn dùng, năng lực ngày | Sau giai đoạn 2 (D29) |
+| **4. Hàng tươi** | ~~Lô và hạn dùng~~ (đã làm, mục 13), năng lực ngày | Sau giai đoạn 2 (D29) |
 | **5. Tài chính** | Giá vốn | Có đơn giá trên phiếu nhập |
 
 ## 20. Tiêu chí nghiệm thu (giai đoạn 2)
@@ -465,7 +477,7 @@ Không còn câu hỏi mở cho giai đoạn 2. Toàn bộ câu hỏi đã đư�
 Những điểm **sẽ phải hỏi lại** khi tới giai đoạn sau:
 - Công thức sản xuất và tự trừ nguyên liệu (D16): cần số liệu dùng thực tế sau vài tuần chạy giai đoạn 2.
 - Năng lực theo ngày cho món làm tươi (D29).
-- Hạn dùng: món nào có hạn, bao nhiêu ngày (mục 13).
+- Hạn dùng: món nào có hạn, bao nhiêu ngày. Chủ tiệm tự khai ở trang sản phẩm (mục 13).
 - Ngưỡng duyệt chênh lệch kiểm kê (mục 14).
 
 ## 22. Ngoài phạm vi

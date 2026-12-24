@@ -1,12 +1,14 @@
 """What staff have to do now, and how promotions and coupons did. The sales figures are in overview.py."""
 from datetime import date, datetime, timedelta
 
+from django.conf import settings
 from django.db.models import Count, Sum
 from django.utils import timezone
 
 from maehai.catalog.models import ProductVariant, Promotion
 from maehai.core.dates import day_range
 from maehai.coupons.models import Coupon, CouponRedemption
+from maehai.inventory.lots import expiring
 from maehai.inventory.models import Document
 from maehai.inventory.services import low_stock_count
 from maehai.orders.models import MONEY_IN_STATUSES, Order, OrderItem, OrderStatus
@@ -38,6 +40,7 @@ def todo(branch_ids: set[int] | None = None) -> dict:
         "to_pack": by_status.get(OrderStatus.PAID, 0),
         "low_stock": low_stock_count(branch_ids),
         "slips_to_receive": arriving.count(),
+        "expiring": expiring(branch_ids, settings.EXPIRY_WARNING_DAYS).count(),
         "test_mode": is_sandbox(),
         "account_change": {"account": str(changed), "at": changed.activated_at, "by": changed.activated_by} if (changed := changed_lately()) else None,
     }

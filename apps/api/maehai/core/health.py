@@ -19,7 +19,7 @@ QUIET = timedelta(minutes=5)
 BACKUP_EVERY = timedelta(hours=30)                # a daily backup may start and end at other times of the day
 
 # What the scheduler runs, and the minutes between runs.
-JOBS = {"sync_payments": 1, "expire_unpaid_orders": 5, "alert_overdue_slips": 60, "prune_web_events": 24 * 60, "forget_customers": 24 * 60}
+JOBS = {"sync_payments": 1, "expire_unpaid_orders": 5, "alert_overdue_slips": 60, "check_expiry": 60, "prune_web_events": 24 * 60, "forget_customers": 24 * 60}
 
 
 def beat(name: str, *, now: datetime | None = None) -> None:

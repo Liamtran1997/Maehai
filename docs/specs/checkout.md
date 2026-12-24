@@ -28,3 +28,9 @@ Mã giảm giá: [coupons.md](coupons.md). Tồn và giữ hàng: [inventory.md]
 - Trình duyệt chặn đọc canvas thì hiện QR dạng SVG và ẩn nút lưu, để không bao giờ đưa ra ảnh QR hỏng.
 - Trang ghi rõ giờ giữ hàng (`held_until` của API, cùng cách tính với `expire_unpaid_orders`). QR hết hạn, hoặc slip bị từ chối, thì có nút tạo QR mới.
 - Qua giờ giữ hàng thì không đưa QR nữa và dặn khách đừng chuyển tiền; ô gửi slip vẫn còn cho người đã chuyển.
+
+## 6. Biên lai (24/12/2026)
+
+- Đơn đã trả và không bị huỷ có trang "ใบเสร็จรับเงิน" để in hoặc lưu PDF. Khách mở từ trang đơn, nhân viên mở từ trang đơn hàng.
+- Chỉ hiện khi máy chủ có đủ `SHOP_LEGAL_NAME`, `SHOP_ADDRESS`, `SHOP_TAX_ID`. Thiếu một thứ thì không có biên lai.
+- Số biên lai là số đơn. Có ghi rõ **không phải hoá đơn thuế** (ใบกำกับภาษี). Kế toán cần xác nhận mẫu và cách đánh số trước khi dùng.

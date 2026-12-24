@@ -89,7 +89,7 @@ def line_out(ln: DocumentLine, show_expected: bool = False, show_cost: bool = Fa
         "sent": "0" if blind else str(ln.sent), "received": str(ln.received) if ln.received is not None else None,
         "refused": str(ln.refused), "missing": str(ln.missing), "restocked": str(ln.restocked),
         "discarded": str(ln.discarded), "refuse_reason": ln.refuse_reason, "refuse_note": ln.refuse_note,
-        "unit_cost_satang": ln.unit_cost_satang if show_cost else None,
+        "unit_cost_satang": ln.unit_cost_satang if show_cost else None, "expires_on": ln.expires_on,
     }
 
 

@@ -1,4 +1,5 @@
 """Request and response shapes of the warehouse API."""
+from datetime import date
 from decimal import Decimal
 
 from ninja import Field, Schema
@@ -32,8 +33,20 @@ class StockRowOut(Schema):
     variant_label: str
     track_stock: bool
     levels: list[LevelOut]
+    shelf_life_days: int | None = None     # set: a receipt asks for the expiry date
     is_hidden: bool = False         # taken off sale, listed until the last unit is gone
     in_transit: int = 0             # sent on transfer slips that the receiving branch has not confirmed yet
+
+
+class LotOut(Schema):
+    branch: str
+    sku: str
+    product_name: str
+    variant_label: str
+    expires_on: date
+    quantity: int
+    can_write_off: int              # not promised to an order
+    expired: bool
 
 
 class AdjustIn(Schema):
@@ -199,6 +212,7 @@ class LineIn(Schema):
     material_code: str | None = None
     quantity: Decimal
     unit_cost_satang: int | None = Field(default=None, ge=0)
+    expires_on: date | None = None      # receipts only
 
 
 class ReceiptIn(Schema):
@@ -295,6 +309,7 @@ class DocLineOut(Schema):
     refuse_reason: str
     refuse_note: str
     unit_cost_satang: int | None
+    expires_on: date | None = None
     expected: str | None = None
     counted: str | None = None
     variance: str | None = None

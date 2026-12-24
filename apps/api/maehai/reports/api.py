@@ -150,6 +150,7 @@ class Todo(Schema):
     to_pack: int
     low_stock: int = 0
     slips_to_receive: int = 0
+    expiring: int = 0             # lots past their date or nearly
     test_mode: bool = False
     problems: list[Notice] = []                # what stopped in the background, for those who may see it
     account_change: AccountChange | None = None   # for a day after the bank account was replaced

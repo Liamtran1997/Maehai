@@ -115,7 +115,7 @@ def _resolve_lines(lines, *, allow_hidden: bool = False) -> list[dict]:
         cost = ln.get("unit_cost_satang")
         if cost is not None and cost < 0:
             raise ApiError(422, msg.NEGATIVE_COST)
-        out.append({"kind": item[0], "obj": item[1], "qty": qty, "cost": cost})
+        out.append({"kind": item[0], "obj": item[1], "qty": qty, "cost": cost, "expires_on": ln.get("expires_on")})
     return out
 
 
@@ -165,8 +165,10 @@ def _take(branch: Branch, item: dict, qty: Decimal, reason: str, doc: Document, 
         lv, _ = StockLevel.objects.get_or_create(branch=branch, variant=v)
         lv = StockLevel.objects.select_for_update().get(pk=lv.pk)
         # Units promised to online orders stay put: only what is free can leave.
-        if lv.available < int(qty):
-            raise ApiError(409, msg.NOT_ENOUGH_TO_SEND(name=_item_name(item), branch=branch.name, available=max(lv.available, 0)))
+        # What is past its date may go back or be thrown away, but not out to a branch.
+        free = lv.available - (lv.expired if reason == StockMovement.Reason.TRANSFER_OUT else 0)
+        if free < int(qty):
+            raise ApiError(409, msg.NOT_ENOUGH_TO_SEND(name=_item_name(item), branch=branch.name, available=max(free, 0)))
         lv.on_hand -= int(qty)
         lv.save(update_fields=["on_hand"])
         StockMovement.objects.create(branch=branch, variant=v, delta=-int(qty), on_hand_after=lv.on_hand, reason=reason,
@@ -192,17 +194,32 @@ def _new_doc(**fields) -> Document:
 
 # ---------------------------------------------------------------- receipts (IN-)
 
+def _check_expiry(item: dict) -> None:
+    """Goods with a shelf life come in with a date. Others may have none, and materials never do."""
+    if not _is_product(item):
+        item["expires_on"] = None
+        return
+    v = item["obj"]
+    if item["expires_on"] is None:
+        if v.product.shelf_life_days:
+            raise ApiError(422, msg.EXPIRY_NEEDED(name=v.product.name, size=v.label))
+    elif item["expires_on"] < timezone.localdate():
+        raise ApiError(422, msg.EXPIRY_PAST(name=v.product.name, size=v.label))
+
+
 @transaction.atomic
 def create_receipt(*, source: Source, supplier_ref: str, note: str, lines, actor: str) -> Document:
     if not source.is_active:
         raise ApiError(422, msg.SOURCE_HIDDEN)
     central = central_branch()
     items = _resolve_lines(lines, allow_hidden=True)
+    for it in items:
+        _check_expiry(it)
     doc = _new_doc(kind=Document.Kind.RECEIPT, status=Document.Status.POSTED, to_branch=central, source=source,
                    supplier_ref=supplier_ref.strip()[:60], note=note[:500], created_by=actor)
     for it in items:
         DocumentLine.objects.create(document=doc, sent=it["qty"], received=it["qty"],
-                                    unit_cost_satang=it["cost"], **_line_kwargs(it))
+                                    unit_cost_satang=it["cost"], expires_on=it["expires_on"], **_line_kwargs(it))
         _add(central, it, it["qty"], StockMovement.Reason.RECEIVE if _is_product(it) else MaterialMovement.Reason.RECEIVE,
              doc, actor)
     return doc

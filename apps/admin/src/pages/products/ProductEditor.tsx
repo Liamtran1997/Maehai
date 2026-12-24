@@ -239,6 +239,7 @@ export function ProductEditor({ initial, categories, onClose }: { initial: Form;
           <div className="form-grid">
             <div className="mh-field"><label className="mh-label" htmlFor="pf">{t("เลข อย.")}</label><input className="mh-input" id="pf" value={form.fda_number} onChange={(e) => set("fda_number", e.target.value)} /></div>
             <div className="mh-field"><label className="mh-label" htmlFor="pst">{t("การเก็บรักษา")}</label><input className="mh-input" id="pst" value={form.storage_note} onChange={(e) => set("storage_note", e.target.value)} /></div>
+            <div className="mh-field"><label className="mh-label" htmlFor="psl">{t("ขายได้กี่วันหลังผลิต (ถ้าต้องติดตาม)")}</label><input className="mh-input num" id="psl" type="number" min={1} max={3650} value={form.shelf_life_days ?? ""} onChange={(e) => set("shelf_life_days", e.target.value ? Math.max(1, parseInt(e.target.value, 10) || 1) : null)} /><span className="mh-help">{t("ใส่แล้วทุกครั้งที่รับของต้องระบุวันหมดอายุ และระบบจะเตือนก่อนหมด เว้นว่างถ้าไม่ติดตาม")}</span></div>
           </div>
 
           </section>

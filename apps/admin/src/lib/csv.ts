@@ -1,6 +1,7 @@
 /** A cell that a spreadsheet will show and not run: text starting with = + - @ would otherwise be taken for a formula. */
 function cell(value: string | number): string {
-  const text = typeof value === "string" && /^[=+\-@\t\r]/.test(value) ? `'${value}` : String(value);
+  // The same mark keeps long numbers whole: a spreadsheet rounds anything over 15 digits.
+  const text = typeof value === "string" && /^([=+\-@\t\r]|\d{12,}$)/.test(value) ? `'${value}` : String(value);
   return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
 }
 

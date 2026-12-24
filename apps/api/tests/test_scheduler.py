@@ -22,4 +22,4 @@ def test_a_failing_job_does_not_stop_the_scheduler(monkeypatch):
 
     monkeypatch.setattr(run_scheduler, "call_command", boom)
     call_command("run_scheduler", "--once")
-    assert calls == ["sync_payments", "expire_unpaid_orders", "alert_overdue_slips", "prune_web_events", "forget_customers"]
+    assert calls == ["sync_payments", "expire_unpaid_orders", "alert_overdue_slips", "check_expiry", "prune_web_events", "forget_customers"]

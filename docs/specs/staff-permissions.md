@@ -34,6 +34,7 @@ Mọi nhân viên đăng nhập được đều làm được mọi thứ: sửa
 | `inventory.view` | Xem tồn kho |
 | `inventory.adjust` | Nhận hàng, ghi hàng hỏng, kiểm kê, chuyển kho, bật/tắt theo dõi kho |
 | `staff.manage` | Quản lý nhân viên, xem nhật ký hoạt động |
+| `customers.view` | Xem danh sách khách, lịch sử mua và tổng chi ([back-office.md](back-office.md), mục 9) |
 | `system.health` | Thấy cảnh báo khi có thứ ngừng chạy, xử lý tin LINE gửi lỗi ([operations.md](operations.md)) |
 | `shop.closed_days` | Chọn ngày nghỉ của tiệm ([back-office.md](back-office.md), mục 7) |
 | `inventory.receive` *(mới)* | Tạo phiếu nhập kho tổng, quản lý nguồn và mặt hàng kho |
@@ -63,6 +64,7 @@ Mọi nhân viên đăng nhập được đều làm được mọi thứ: sửa
 | inventory.view | ✓ | ✓ | ✓ | ✓ | ✓ |
 | inventory.adjust | ✓ | ✓ | | ✓ | |
 | staff.manage | ✓ | | | | |
+| customers.view | ✓ | ✓ | | | |
 | system.health | ✓ | ✓ | | | |
 | shop.closed_days | ✓ | ✓ | | | |
 

@@ -21,6 +21,9 @@ Cập nhật: 12/10/2026. Phần kỹ thuật đã làm xong trên máy phát tr
 - [ ] **Chốt thời gian giữ hàng cho đơn chưa thanh toán**: mặc định 60 phút (`ORDER_UNPAID_EXPIRY_MINUTES`), job kiểm tra mỗi 5 phút. Đơn đã gửi slip không bị hủy.
 - [ ] **Tài khoản PromptPay** nhận tiền (nên dùng mã số thuế): thêm ở trang quản trị "การรับเงิน", điền ngân hàng và tên tài khoản, chuyển thử ฿1. Và tiệm có đăng ký VAT hay không.
 - [ ] **TrueMoney** (nếu dùng): hợp đồng với cổng thanh toán, khoá test và khoá thật, rồi bật ở trang "การรับเงิน". `PAYMENTS_MODE` trên máy chủ phải là `live`. Bổ sung TrueMoney vào trang điều khoản và chính sách bảo mật.
+- [ ] **Biên lai**: tên, địa chỉ, mã số thuế (`SHOP_LEGAL_NAME`, `SHOP_ADDRESS`, `SHOP_TAX_ID`); kế toán xem mẫu trước.
+- [ ] **Hạn dùng**: số ngày bán được của từng món, khai ở trang sản phẩm.
+- [ ] **Google**: thêm site vào Search Console, gửi `/sitemap.xml`.
 - [ ] **Ngày nghỉ** không giao hàng: thêm ở trang quản trị "วันหยุดร้าน".
 - [ ] **Điền các chỗ [ระบุ]** trong trang chính sách, rồi nhờ tư vấn pháp lý kiểm tra (PDPA, thời hạn lưu dữ liệu, hoàn tiền, điều khoản vận chuyển).
 - [ ] Ảnh sản phẩm mới chụp nếu ảnh trên site cũ không đủ đẹp.

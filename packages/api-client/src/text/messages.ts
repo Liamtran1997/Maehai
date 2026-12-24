@@ -208,6 +208,8 @@ export const MESSAGES: Record<MessageCode, Text> = {
   NEGATIVE_COST: { th: "ราคาต่อหน่วยต้องไม่ติดลบ", en: "The unit price cannot be negative" },
   NOT_ENOUGH_TO_SEND: { th: "{name} ที่{branch}มีให้ส่งได้แค่ {available}", en: "Only {available} of {name} can be sent from {branch}" },
   NOT_ENOUGH_MATERIAL: { th: "{name} ที่{branch}มีแค่ {on_hand} {unit}", en: "There is only {on_hand} {unit} of {name} at {branch}" },
+  EXPIRY_NEEDED: { th: "ใส่วันหมดอายุของ {name} ({size})", en: "Enter the expiry date of {name} ({size})" },
+  EXPIRY_PAST: { th: "{name} ({size}) หมดอายุไปแล้ว", en: "{name} ({size}) has already expired" },
   SOURCE_HIDDEN: { th: "แหล่งสินค้านี้ถูกซ่อนอยู่", en: "This source is hidden" },
   BAD_DESTINATION: { th: "ปลายทางต้องเป็นสาขาที่ใช้งานอยู่ (ไม่ใช่คลังกลาง)", en: "The destination must be an active branch (not the central warehouse)" },
   VEHICLE_REQUIRED: { th: "ต้องระบุรถที่ใช้ส่ง", en: "Say which vehicle is used" },
