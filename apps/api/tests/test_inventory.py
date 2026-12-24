@@ -37,7 +37,7 @@ def test_untracked_items_are_sold_without_counting(place):
 def test_tracked_item_with_no_stock_cannot_be_ordered(place):
     ProductVariant.objects.filter(sku=PEPPER).update(track_stock=True)
     r = order_for(place, [(PEPPER, 1)])
-    assert r.status_code == 409 and r.json()["code"] == "NOT_ENOUGH_FOR_ORDER" and r.json()["params"]["items"][0]["left"] == 0 and Order.objects.count() == 0
+    assert r.status_code == 409 and r.json()["code"] == "BRANCH_IS_SHORT" and r.json()["params"]["items"][0]["left"] == 0 and Order.objects.count() == 0
 
 
 def test_order_reserves_and_lowers_availability(place, stocked):
@@ -50,7 +50,7 @@ def test_order_reserves_and_lowers_availability(place, stocked):
 def test_the_last_unit_goes_to_one_customer_only(place, stocked):
     assert order_for(place, [(PEPPER, 5)]).status_code == 201
     r = order_for(place, [(PEPPER, 1)])
-    assert r.status_code == 409 and r.json()["code"] == "NOT_ENOUGH_FOR_ORDER" and r.json()["params"]["items"][0]["left"] == 0
+    assert r.status_code == 409 and r.json()["code"] == "BRANCH_IS_SHORT" and r.json()["params"]["items"][0]["left"] == 0
     assert level("srinarong", PEPPER).reserved == 5
 
 

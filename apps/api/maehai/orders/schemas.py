@@ -139,6 +139,7 @@ class OrderOut(Schema):
     created_by: str = ""                 # staff only
     customer_url: str | None = None      # staff only: the page to send to the customer
     needs_terms: bool = False
+    held_until: datetime | None = None   # unpaid orders: cancelled after this moment
     refund: RefundOut | None = None
     refund_due_satang: int | None = None  # cancelled after paying, and no refund recorded yet
 

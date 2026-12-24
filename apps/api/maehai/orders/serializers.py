@@ -7,6 +7,7 @@ from maehai.notifications.texts import line_link_url, order_url
 from maehai.payments.models import PaymentStatus
 
 from .models import Order, OrderEventKind, OrderStatus
+from .services import held_until
 
 
 def payment_out(request, p, *, include_qr: bool, staff: bool = False) -> dict | None:
@@ -82,7 +83,7 @@ def order_out(request, o: Order, *, staff: bool = False, can_see_slips: bool = T
         "fulfillment_branch": o.fulfillment_branch,
         "line_linked": bool(o.line_user_id),
         "line_link_url": None if o.line_user_id or not settings.LINE_OA_ID else line_link_url(o),
-        "channel": o.channel, "needs_terms": o.needs_terms,
+        "channel": o.channel, "needs_terms": o.needs_terms, "held_until": held_until(o),
         "created_by": o.created_by if staff else "", "customer_url": order_url(o) if staff else None,
         "refund": _refund_out(refund, staff=staff, can_see_slips=can_see_slips),
         "refund_due_satang": received.amount_satang if received and not refund and o.status == OrderStatus.CANCELLED else None,

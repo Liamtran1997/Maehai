@@ -1,6 +1,6 @@
 # Smoke test và review UX
 
-**B1–B9 đã sửa ngày 24/12/2026** (test: `apps/api/tests/test_smoke_fixes.py`). U1–U18 chưa làm, chờ chốt. Bản được thử: `7c854c3`. Shop chạy bản production, quản trị chạy bản dev, database tạm.
+**B1–B9 đã sửa ngày 24/12/2026** (test: `apps/api/tests/test_smoke_fixes.py`). **U1–U5 và U8 đã làm** cùng ngày ([spec](../specs/checkout.md)). Các mục U còn lại chưa làm. Bản được thử: `7c854c3`. Shop chạy bản production, quản trị chạy bản dev, database tạm.
 
 ## 1. Kết luận
 
@@ -67,7 +67,7 @@ Khung xin đồng ý đo thống kê vẫn còn chữ `[ระบุ: …]` và 
 | Đợt | Nội dung | Vì sao |
 |---|---|---|
 | **1. Sửa lỗi (đã xong)** | B1–B9 | Sai tiền, mất logo và không sửa được tồn phải xong trước khi mở bán |
-| **2. Trả tiền và đặt hàng dễ hơn** | U1–U5, U8 | Chỗ khách dễ bỏ dở nhất |
+| **2. Trả tiền và đặt hàng dễ hơn (đã xong)** | U1–U5, U8 | Chỗ khách dễ bỏ dở nhất |
 | **3. Nhân viên làm nhanh hơn** | U11–U16 | Dùng hằng ngày, phần lớn là việc nhỏ |
 | **4. Hoàn thiện** | U6, U7, U9, U10, U17, U18 | Tiện hơn, không chặn việc |
 

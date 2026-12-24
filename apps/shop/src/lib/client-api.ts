@@ -19,6 +19,8 @@ api.use({
 export type Order = Schemas["OrderOut"];
 export type Payment = Schemas["PaymentOut"];
 export type ShippingMethod = Schemas["ShippingMethodOut"];
+/** Method code -> what it is short of. Empty = the whole cart is there. */
+export type MethodStock = Record<string, Schemas["MethodStockOut"]["short"]>;
 
 /** Why the API refused, in the customer's language. It sends a code; the wording is in @maehai/api-client. */
 export function errorText(body: unknown): string {

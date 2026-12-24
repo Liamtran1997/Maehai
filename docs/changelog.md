@@ -4,6 +4,8 @@ Mới nhất ở trên. Mỗi dòng: thay đổi gì, kèm link spec hoặc ghi 
 Các mục trước 23/12/2026 được tóm tắt lại từ git, bắt đầu từ 13/10/2026; cũ hơn thì xem `git log`.
 
 ## 24/12/2026
+- Shop, trang thanh toán: chọn cách nhận theo hai bước; mỗi chi nhánh ghi đủ hàng hay thiếu món nào; lỗi báo ngay dưới ô sai; tải lại trang không mất thông tin đã gõ ([spec](specs/checkout.md)).
+- Shop, trang trả tiền: có nút lưu ảnh QR để trả bằng chính điện thoại đang đặt hàng; ghi rõ giữ hàng đến mấy giờ. Sửa lỗi QR hết hạn rồi tải lại trang thì không tạo lại được, và slip bị từ chối mà trang đang mở vẫn báo đã nhận ([spec](specs/checkout.md)).
 - Shop: giá trong giỏ luôn được lấy lại, có đổi thì báo khách; đơn không được tạo nếu tổng tiền hàng khác số khách đã thấy. Mã giảm giá gõ mà chưa bấm áp dụng vẫn được tính, mã sai thì dừng và báo ([ghi chú](notes/2026-12-24-smoke-test-ux.md), B1–B9).
 - Shop: hết mất logo trên máy chủ (phải build lại image shop); gửi slip xong hiện "ได้รับสลิปแล้ว รอตรวจ"; trên điện thoại, thanh mua hàng báo đã thêm vào giỏ.
 - Quản trị: sửa tồn và nhập CSV mở trong ngăn trượt; trên điện thoại, tồn hiện dạng thẻ. Đơn nhận tại tiệm không còn nút "ฝากขนส่งแล้ว". Form sản phẩm mở từ đầu trang. Link trong tin LINE mở đúng phiếu.

@@ -805,6 +805,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shipping/stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Method Stock
+         * @description Which ways of receiving the goods can fill this cart now, so the customer knows before ordering.
+         */
+        post: operations["maehai_shipping_api_method_stock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shipping/schedule": {
         parameters: {
             query?: never;
@@ -2846,6 +2866,32 @@ export interface components {
             /** Fee Is Quoted */
             fee_is_quoted: boolean;
         };
+        /** MethodStockOut */
+        MethodStockOut: {
+            /** Code */
+            code: string;
+            /** Short */
+            short: components["schemas"]["ShortItemOut"][];
+        };
+        /** ShortItemOut */
+        ShortItemOut: {
+            /** Sku */
+            sku: string;
+            /** Left */
+            left: number;
+        };
+        /** ItemIn */
+        ItemIn: {
+            /** Sku */
+            sku: string;
+            /** Quantity */
+            quantity: number;
+        };
+        /** StockIn */
+        StockIn: {
+            /** Items */
+            items: components["schemas"]["ItemIn"][];
+        };
         /** ScheduleOut */
         ScheduleOut: {
             /** Earliest Date */
@@ -2869,13 +2915,6 @@ export interface components {
              * @default false
              */
             shipping_waived: boolean;
-        };
-        /** ItemIn */
-        ItemIn: {
-            /** Sku */
-            sku: string;
-            /** Quantity */
-            quantity: number;
         };
         /** ValidateIn */
         ValidateIn: {
@@ -3034,6 +3073,8 @@ export interface components {
              * @default false
              */
             needs_terms: boolean;
+            /** Held Until */
+            held_until?: string | null;
             refund?: components["schemas"]["RefundOut"] | null;
             /** Refund Due Satang */
             refund_due_satang?: number | null;
@@ -5537,6 +5578,30 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ShippingMethodOut"][];
+                };
+            };
+        };
+    };
+    maehai_shipping_api_method_stock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockIn"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MethodStockOut"][];
                 };
             };
         };

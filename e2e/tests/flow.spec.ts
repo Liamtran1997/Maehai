@@ -24,9 +24,9 @@ test("customer checks out: consent is required, then the order and PromptPay QR 
   await page.getByLabel("ชื่อผู้รับ").fill("ทดสอบ อีทูอี");
   await page.getByLabel("เบอร์โทรศัพท์").fill("081-234-5678");
   const submit = page.getByRole("button", { name: "ยืนยันคำสั่งซื้อ" });
-  await expect(submit).toBeDisabled();                       // no consent yet
+  await submit.click();                                      // no consent yet: it says so and stays here
+  await expect(page.getByText("ติ๊กยอมรับเงื่อนไขก่อนสั่งซื้อ")).toBeVisible();
   await page.getByRole("checkbox").last().check();
-  await expect(submit).toBeEnabled();
   await submit.click();
   await page.waitForURL(/\/orders\/MH-/);
   orderUrl = page.url();

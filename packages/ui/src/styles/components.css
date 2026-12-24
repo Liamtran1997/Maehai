@@ -56,7 +56,7 @@
   color: var(--ink); font: 400 16px/1.4 var(--font-sans); }
 .mh-input::placeholder { color: var(--ink-muted); }
 .mh-help { font-size: 14px; line-height: 1.6; color: var(--ink-muted); }
-.mh-field--error .mh-input { border-color: var(--danger); }
+.mh-field--error :is(.mh-input, .mh-textarea) { border-color: var(--danger); }
 .mh-field--error .mh-help { color: var(--danger); }
 .mh-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-4); }
 

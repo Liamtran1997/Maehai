@@ -97,15 +97,30 @@ def _try_reserve(order, lines, branch) -> list[dict]:
     return []
 
 
+def _default_first(branches) -> list[Branch]:
+    return sorted(branches, key=lambda b: (b.code != settings.DEFAULT_FULFILLMENT_BRANCH, b.sort_order))
+
+
+def shortages_by_method(lines, methods) -> dict[str, list[dict]]:
+    """What each way of receiving the goods is short of right now: {method code: [{sku, left}]}, empty = enough.
+    Follows reserve_for_order without reserving. Only a hint: the stock can move before the order is placed."""
+    counted = [(v, q) for v, q in lines if v.track_stock]
+    levels = list(StockLevel.objects.filter(variant__in=[v for v, _ in counted]))
+    sold = dict(OnlineSale.objects.filter(level__in=levels, day=timezone.localdate()).values_list("level_id", "units"))
+    left = {(lv.branch_id, lv.variant_id): lv.online_available(sold.get(lv.id, 0)) for lv in levels}
+
+    def short_at(branch_id: int) -> list[dict]:
+        return [{"sku": v.sku, "left": max(0, left.get((branch_id, v.id), 0))} for v, q in counted if left.get((branch_id, v.id), 0) < q]
+
+    delivery = [short_at(b.id) for b in _default_first(Branch.objects.filter(is_active=True))]
+    for_delivery = [] if not delivery or not all(delivery) else delivery[0]
+    return {m.code: short_at(m.branch_id) if m.branch_id else for_delivery for m in methods}
+
+
 def reserve_for_order(order, lines, method) -> Branch | None:
     """Pick the branch that fills the order and reserve there. Pickup uses the customer's branch. Delivery tries the
     default branch first, then the others, and uses the first one that can fill the WHOLE order."""
-    if method.branch_id:
-        candidates = [method.branch]
-    else:
-        branches = list(Branch.objects.filter(is_active=True))
-        branches.sort(key=lambda b: (b.code != settings.DEFAULT_FULFILLMENT_BRANCH, b.sort_order))
-        candidates = branches
+    candidates = [method.branch] if method.branch_id else _default_first(Branch.objects.filter(is_active=True))
     if not candidates:
         return None
     first_shortages: list[dict] = []
@@ -117,6 +132,8 @@ def reserve_for_order(order, lines, method) -> Branch | None:
                     refresh_low_alert(b, variant, decreased=True)
             return b
         first_shortages = first_shortages or shortages
+    if method.branch_id:                 # the customer chose this branch: say which one, another may have it
+        raise ApiError(409, msg.BRANCH_IS_SHORT(branch=localized(method.branch, "name"), items=first_shortages))
     raise ApiError(409, msg.NOT_ENOUGH_FOR_ORDER(items=first_shortages))
 
 

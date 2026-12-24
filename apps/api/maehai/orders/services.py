@@ -1,8 +1,9 @@
 import re
 import secrets
 from collections import Counter
-from datetime import date
+from datetime import date, datetime, timedelta
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
@@ -30,6 +31,8 @@ from .models import (
 
 MAX_QTY_PER_LINE = 99
 MAX_LINES = 40
+# The customer can only pay (again) from these moments on, so the time to pay starts over.
+RESTARTS_THE_CLOCK = (OrderEventKind.FEE_QUOTED, OrderEventKind.PAYMENT_REJECTED)
 
 
 def log(order: Order, kind: str, detail: str = "", actor: str = "customer", **data) -> None:
@@ -139,6 +142,18 @@ def create_order(*, items: list[tuple[str, int]], customer_name: str, phone: str
     log(order, OrderEventKind.CREATED, actor=created_by or "customer", lines=len(qty), subtotal_satang=subtotal)
     notify.order_created(order)
     return order
+
+
+def held_until(order: Order) -> datetime | None:
+    """When an unpaid order is cancelled and its stock goes back on sale (expire_unpaid_orders does it). None when nothing
+    is running out: not waiting for money, or a slip is waiting for the shop."""
+    from maehai.payments.models import PaymentStatus
+
+    if order.status != OrderStatus.WAITING_PAYMENT or any(p.status == PaymentStatus.SLIP_SUBMITTED for p in order.payments.all()):
+        return None
+    start = max([order.created_at, *(e.created_at for e in order.events.all() if e.kind in RESTARTS_THE_CLOCK)])
+    minutes = settings.STAFF_ORDER_EXPIRY_HOURS * 60 if order.created_by else settings.ORDER_UNPAID_EXPIRY_MINUTES
+    return start + timedelta(minutes=minutes)
 
 
 @transaction.atomic

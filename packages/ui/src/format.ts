@@ -29,6 +29,14 @@ export function formatDate(d: Date | string, lang: "th" | "en") {
   return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Bangkok" }).format(new Date(d));
 }
 
+/** The time when it is today, the day as well when it is not: "14:05 น." or "25 ธ.ค. 2569 14:05". */
+export function formatClock(d: Date | string, lang: "th" | "en") {
+  const day = (x: Date) => x.toLocaleDateString("en-CA", { timeZone: "Asia/Bangkok" });
+  if (day(new Date(d)) !== day(new Date())) return formatDateTime(d, lang);
+  const time = new Date(d).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok" });
+  return lang === "th" ? `${time} น.` : time;
+}
+
 /** Day and time in Thailand: "12 ต.ค. 2569 14:05" or "12 Oct 2026, 14:05". */
 export function formatDateTime(d: Date | string, lang: "th" | "en") {
   return new Date(d).toLocaleString(lang === "th" ? "th-TH" : "en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Bangkok" });

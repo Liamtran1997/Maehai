@@ -1,11 +1,11 @@
 "use client";
 import { OrderEventKind, OrderStatus, PaymentStatus, label, orderEventText } from "@maehai/api-client";
-import { ORDER_PILL, StatusPill, formatDate, formatDateTime, formatTHB } from "@maehai/ui";
-import { QRCodeSVG } from "qrcode.react";
+import { ORDER_PILL, StatusPill, formatClock, formatDate, formatDateTime, formatTHB } from "@maehai/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { to } from "../i18n";
 import { useLang } from "../i18n/context";
 import { ui } from "../i18n/ui";
+import { PayQr } from "./PayQr";
 import { API_URL, LANG_HEADERS, api, errorText, type Order, type Payment } from "../lib/client-api";
 
 const POLL_STATUSES = new Set<string>([OrderStatus.PENDING_QUOTE, OrderStatus.WAITING_PAYMENT]);
@@ -142,13 +142,20 @@ function TermsPanel({ order, onAccepted }: { order: Order; onAccepted: (o: Order
 }
 
 function PayPanel({ order, onChange }: { order: Order; onChange: () => void | Promise<void> }) {
-  const u = ui(useLang());
+  const lang = useLang();
+  const u = ui(lang);
   const t = u.pay;
   const [payment, setPayment] = useState<Payment | null>(order.payment ?? null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  const left = useCountdown(payment?.status === PaymentStatus.PENDING ? payment.expires_at : null);
+  const qrLeft = useCountdown(payment?.status === PaymentStatus.PENDING ? payment.expires_at : null);
+  const holdLeft = useCountdown(order.held_until);
+  const over = holdLeft === 0;                         // the order is about to be cancelled: no more QR for it
+  const left = qrLeft === null ? null : Math.min(qrLeft, holdLeft ?? qrLeft);
+
+  // The shop can refuse a slip or change the total while this page is open.
+  useEffect(() => { if (order.payment) setPayment(order.payment); }, [order.payment?.id, order.payment?.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const charge = useCallback(async () => {
     setBusy(true); setError(null);
@@ -159,7 +166,8 @@ function PayPanel({ order, onChange }: { order: Order; onChange: () => void | Pr
 
   useEffect(() => { if (!payment || (payment.status === PaymentStatus.PENDING && !payment.qr_payload)) void charge(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const expired = payment?.status === PaymentStatus.PENDING && left === 0;
+  const expired = payment?.status === PaymentStatus.EXPIRED || (payment?.status === PaymentStatus.PENDING && left === 0);
+  const needsNew = expired || payment?.status === PaymentStatus.REJECTED;
 
   async function sendSlip() {
     const file = fileRef.current?.files?.[0];
@@ -185,19 +193,29 @@ function PayPanel({ order, onChange }: { order: Order; onChange: () => void | Pr
     <div className="mh-pay" style={{ maxWidth: "none" }}>
       <div className="mh-pay__bar"><span>{t.title}</span>{mm && !expired && <span className="num" style={{ color: "var(--warning)" }}>{t.left(mm)}</span>}</div>
       {payment?.status === PaymentStatus.REJECTED && <div className="notice notice--warn"><p>{t.rejected} {payment.reject_reason || t.rejectedHelp}</p></div>}
-      {payment?.qr_payload && !expired ? (
-        <div className="mh-pay__qr" style={{ width: 240, maxWidth: "100%", marginInline: "auto", border: "none", background: "#fff", padding: 12 }} role="img" aria-label={t.qrLabel(formatTHB(payment.amount_satang))}>
-          <QRCodeSVG value={payment.qr_payload} size={216} marginSize={0} />
-        </div>
-      ) : (
-        <div className="mh-pay__qr" style={{ width: 240, maxWidth: "100%", marginInline: "auto" }}>{expired ? t.expired : t.making}</div>
+      {over ? (
+        <div className="notice notice--warn" role="status"><p>{t.heldOver}</p></div>
+      ) : payment?.qr_payload && !needsNew ? (
+        <PayQr payload={payment.qr_payload} amount={formatTHB(payment.amount_satang)} number={order.number} />
+      ) : !needsNew ? (
+        <div className="mh-pay__qr" style={{ width: 240, maxWidth: "100%", marginInline: "auto" }}>{t.making}</div>
+      ) : expired && (
+        <div className="mh-pay__qr" style={{ width: 240, maxWidth: "100%", marginInline: "auto" }}>{t.expired}</div>
       )}
       <div><p className="sm ink-muted">{t.amount}</p><p className="mh-pay__amount">{formatTHB(payment?.amount_satang ?? order.total_satang ?? 0)}</p></div>
-      {expired ? (
+      {!over && (needsNew ? (
         <button className="mh-btn mh-btn--primary" type="button" onClick={charge} disabled={busy}>{t.newQr}</button>
       ) : (
-        <p className="sm ink-muted">{t.scan}</p>
-      )}
+        <>
+          <p className="sm ink-muted">{t.scan}</p>
+          <div>
+            <p className="mh-label" style={{ textAlign: "left" }}>{t.stepsTitle}</p>
+            <ol className="pay-steps">{t.steps.map((s) => <li key={s}>{s}</li>)}</ol>
+            <p className="xs ink-muted" style={{ textAlign: "left", marginTop: 4 }}>{t.saveHelp}</p>
+          </div>
+        </>
+      ))}
+      {!over && order.held_until && <div className="notice notice--info"><p>{t.held(formatClock(order.held_until, lang))}</p></div>}
 
       <hr className="hr" />
       <div className="mh-field" style={{ textAlign: "left" }}>

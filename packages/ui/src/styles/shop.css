@@ -393,3 +393,13 @@
 .consent .legal-fill { white-space: normal; }
 .consent__b .mh-btn[aria-pressed="true"] { background: var(--leaf-soft); border-color: var(--leaf); color: var(--leaf); }
 @media (min-width: 900px) { .consent { padding-inline: max(24px, calc((100% - 1192px) / 2)); } }
+
+/* ---------- Checkout: how to receive the goods ---------- */
+.kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 8px; }
+.kind { position: relative; display: grid; place-items: center; min-height: 52px; padding: 8px 6px; text-align: center; font: 600 15px/1.4 var(--font-sans); border: 1.5px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface-200); cursor: pointer; }
+.kind input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.kind--on { border-color: var(--leaf); background: var(--leaf-soft); color: var(--leaf); }
+.kind:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.kind-options { display: flex; flex-direction: column; gap: 8px; }
+.kind-options .deliv { padding: 12px; }
+.pay-steps { list-style: decimal; display: grid; gap: 4px; margin: 0; padding-left: 20px; text-align: left; font-size: 14px; line-height: 1.6; }

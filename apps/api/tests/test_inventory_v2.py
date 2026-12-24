@@ -34,7 +34,7 @@ def test_online_quota_caps_what_the_shop_sells_per_day(place, stocked):
     assert put_levels(stocked, online_quota=3).status_code == 200
     assert order_for(place, [(PEPPER, 2)]).status_code == 201
     r = order_for(place, [(PEPPER, 2)])
-    assert r.status_code == 409 and r.json()["code"] == "NOT_ENOUGH_FOR_ORDER" and r.json()["params"]["items"][0]["left"] == 1
+    assert r.status_code == 409 and r.json()["code"] == "BRANCH_IS_SHORT" and r.json()["params"]["items"][0]["left"] == 1
     assert order_for(place, [(PEPPER, 1)]).status_code == 201
     assert sold_today() == 3 and level("srinarong", PEPPER).available == 2     # stock is left for the counter
     assert order_for(place, [(PEPPER, 1)]).status_code == 409

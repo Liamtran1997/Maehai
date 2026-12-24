@@ -1,0 +1,29 @@
+# Spec: Đặt hàng và trả tiền trên shop
+
+Trạng thái: đã làm (U1–U5, U8 của [báo cáo UX](../notes/2026-12-24-smoke-test-ux.md)). Cập nhật: 24/12/2026
+
+Mã giảm giá: [coupons.md](coupons.md). Tồn và giữ hàng: [inventory.md](inventory.md).
+
+## 1. Chọn cách nhận
+
+- Hỏi hai bước: trước hết "รับที่ร้าน / ฝากขนส่ง / พัสดุถึงบ้าน", rồi mới tới chi nhánh hoặc nhà xe. Nhóm chỉ có một lựa chọn thì không hỏi bước hai.
+- Đổi nhóm rồi quay lại thì giữ lựa chọn cũ trong nhóm đó. Lần đầu vào nhóm: chọn sẵn nơi đủ hàng.
+- Mỗi chi nhánh ghi "มีของครบ" hoặc món nào thiếu và còn bao nhiêu (`POST /api/shipping/stock`). Với hàng giao, chỉ báo khi không chi nhánh nào đủ cả đơn.
+- Đây là gợi ý, không giữ hàng. Khi đặt, API kiểm tra lại; chi nhánh khách chọn bị thiếu thì trả `BRANCH_IS_SHORT` kèm tên chi nhánh. Không tải được tồn thì không hiện gì, vẫn đặt được.
+
+## 2. Báo lỗi
+
+- Nút đặt hàng luôn bấm được. Thiếu hoặc sai thì báo ngay dưới từng ô và đưa con trỏ tới ô sai đầu tiên.
+- Lỗi từ API cũng về đúng ô nếu biết là ô nào (`FIELD_OF` trong `apps/shop/src/lib/checkout.ts`). Lỗi khác hiện cạnh nút.
+
+## 3. Nhớ thông tin đang gõ
+
+- Lưu trong `sessionStorage`: chỉ trong thẻ đang mở, mất khi đóng thẻ, xoá khi đặt xong. Lý do: có tên, số điện thoại và địa chỉ, mà điện thoại có thể dùng chung.
+- Ô đồng ý điều khoản **không** được nhớ: khách phải tự tích mỗi lần.
+
+## 4. Trả tiền
+
+- QR là ảnh thật, nên giữ tay để lưu được. Nút "บันทึกรูป QR" lưu ảnh có số tiền và số đơn. Trên iPhone, nút mở bảng chia sẻ để lưu vào album; máy khác thì tải xuống.
+- Trình duyệt chặn đọc canvas thì hiện QR dạng SVG và ẩn nút lưu, để không bao giờ đưa ra ảnh QR hỏng.
+- Trang ghi rõ giờ giữ hàng (`held_until` của API, cùng cách tính với `expire_unpaid_orders`). QR hết hạn, hoặc slip bị từ chối, thì có nút tạo QR mới.
+- Qua giờ giữ hàng thì không đưa QR nữa và dặn khách đừng chuyển tiền; ô gửi slip vẫn còn cho người đã chuyển.
