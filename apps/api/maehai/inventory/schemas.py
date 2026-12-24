@@ -30,13 +30,15 @@ class StockRowOut(Schema):
     variant_label: str
     track_stock: bool
     levels: list[LevelOut]
+    is_hidden: bool = False         # taken off sale, listed until the last unit is gone
     in_transit: int = 0             # sent on transfer slips that the receiving branch has not confirmed yet
 
 
 class AdjustIn(Schema):
     branch: str
     sku: str
-    reason: str                     # waste | count
+    reason: str = "waste"           # the only one left: corrections go through a count
+    waste_kind: str = ""            # expired | damaged | sample | internal | other (then a note is needed)
     quantity: int = Field(ge=0, le=1_000_000)
     note: str = Field(default="", max_length=200)
 
@@ -115,6 +117,7 @@ class MovementOut(Schema):
     on_hand_after: int
     reason: str
     reason_label: str
+    waste_kind_label: str = ""
     note: str
     order_number: str | None
     document_number: str | None
@@ -153,7 +156,8 @@ class MaterialOut(Schema):
 class MaterialAdjustIn(Schema):
     branch: str
     material_code: str
-    reason: str                     # waste | consume | count
+    reason: str                     # waste (with a waste_kind) | consume (with a note)
+    waste_kind: str = ""
     quantity: Decimal
     note: str = Field(default="", max_length=200)
 
@@ -243,6 +247,7 @@ class ReturnLineIn(Schema):
 
 class ReceiveReturnIn(Schema):
     lines: list[ReturnLineIn]
+    substitute_reason: str = Field(default="", max_length=300)      # the owner taking in a return they made
 
 
 class CountEntryIn(Schema):
@@ -256,6 +261,8 @@ class RecordCountsIn(Schema):
 
 class CountStartIn(Schema):
     branch: str
+    skus: list[str] = Field(default=[], max_length=500)             # both empty = count everything
+    material_codes: list[str] = Field(default=[], max_length=500)
     note: str = Field(default="", max_length=500)
 
 

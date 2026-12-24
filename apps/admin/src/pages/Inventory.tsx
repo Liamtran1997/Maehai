@@ -1,29 +1,28 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { ErrorNotice } from "../components/Notice";
 import { api, unwrap } from "../lib/api";
 import { useAuth } from "../lib/auth";
 import { ImportPanel } from "./warehouse/ImportPanel";
-import { useBranches } from "./warehouse/shared";
+import { useBranches, WASTE_KINDS } from "./warehouse/shared";
 import { showDate, t } from "../i18n";
 
 type Mode = "adjust" | "limits";
 
 // Receiving goods happens only through a receipt slip at the central warehouse, and moving them between places through
-// transfer slips. Here: what is lost or counted on the shelf.
-const REASONS = [
-  { v: "waste", l: t("ของเสีย / หมดอายุ (−)"), hint: t("จำนวนที่ตัดออก") },
-  { v: "count", l: t("นับสต็อกจริง (ตั้งค่า)"), hint: t("จำนวนที่นับได้ตอนนี้") },
-];
+// transfer slips. Wrong figures are corrected with a stock count. Here: what is thrown away.
 
 export function Inventory() {
   const qc = useQueryClient();
-  const canAdjust = useAuth().can("inventory.adjust");
+  const { can } = useAuth();
+  const canAdjust = can("inventory.adjust");
+  const canApprove = can("inventory.approve");
+  const nav = useNavigate();
   const [q, setQ] = useState("");
   const [sku, setSku] = useState<string | null>(null);
   const [mode, setMode] = useState<Mode>("adjust");
-  const [form, setForm] = useState({ branch: "", reason: "waste", quantity: "", note: "", quota: "", line: "" });
+  const [form, setForm] = useState({ branch: "", kind: "expired", quantity: "", note: "", quota: "", line: "" });
   const [importing, setImporting] = useState(false);
   const [lowOnly, setLowOnly] = useState(false);
   const [menu, setMenu] = useState<string | null>(null);
@@ -50,11 +49,15 @@ export function Inventory() {
   const save = useMutation({
     mutationFn: async () => {
       const qty = parseInt(form.quantity, 10);
-      if (!Number.isInteger(qty) || qty < 0) throw new Error(t("กรอกจำนวนเป็นตัวเลขเต็ม"));
+      if (!Number.isInteger(qty) || qty <= 0) throw new Error(t("กรอกจำนวนเป็นตัวเลขเต็ม"));
       const branch = form.branch || branches.data?.[0]?.code || "";
-      return unwrap(await api.POST("/api/admin/inventory/adjust", { body: { branch, sku: sku!, reason: form.reason, quantity: qty, note: form.note } }));
+      return unwrap(await api.POST("/api/admin/inventory/adjust", { body: { branch, sku: sku!, reason: "waste", waste_kind: form.kind, quantity: qty, note: form.note } }));
     },
     onSuccess: () => { setForm((f) => ({ ...f, quantity: "", note: "" })); refresh(); },
+  });
+  const countOne = useMutation({
+    mutationFn: async (code: string) => unwrap(await api.POST("/api/admin/inventory/counts", { body: { branch: branchCode, skus: [code], material_codes: [], note: "" } })),
+    onSuccess: (d) => { for (const k of ["counts", "documents"]) void qc.invalidateQueries({ queryKey: [k] }); nav(`/warehouse?tab=counts&open=${d.number}`); },
   });
   const branchCode = form.branch || branches.data?.[0]?.code || "";
   const level = row?.levels.find((l) => l.branch === branchCode);
@@ -81,15 +84,15 @@ export function Inventory() {
     onSuccess: refresh,
   });
   const onSubmit = (e: FormEvent) => { e.preventDefault(); if (mode === "limits") saveLimits.mutate(); else save.mutate(); };
-  const hint = REASONS.find((r) => r.v === form.reason)?.hint;
 
   return (
     <>
       <div className="page-head">
         <div><h2 style={{ margin: 0, font: "600 18px/1.5 var(--font-sans)" }}>{t("สต็อกในแต่ละสาขา")}</h2></div>
-        {canAdjust && <div className="actions"><button className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => { setImporting(true); setSku(null); }}>{t("นำเข้าสต็อกจากไฟล์ CSV")}</button></div>}
+        {canApprove && <div className="actions"><button className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => { setImporting(true); setSku(null); }}>{t("นำเข้าสต็อกจากไฟล์ CSV")}</button></div>}
       </div>
       <p className="sm ink-muted">{t("รับของเข้า โอนไปสาขา และรับคืนทำในหน้า “คลังสินค้า” “ว่าง” คือของที่ขายได้จริง = มีอยู่ − จองไว้ให้คำสั่งซื้อที่ยังไม่ส่ง สินค้าที่ไม่เปิดนับสต็อกจะขายได้ไม่จำกัด เปิดนับหลังกรอกจำนวนจริงเข้าระบบแล้ว ถ้าตั้ง “โควตาออนไลน์” ไว้ ร้านออนไลน์จะขายได้ไม่เกินโควตาต่อวัน ส่วนที่เหลือเก็บไว้ขายหน้าร้าน")}</p>
+      <ErrorNotice error={track.error} />
       <form className="toolbar" role="search" onSubmit={(e) => e.preventDefault()}>
         <div className="searchbox">
           <svg className="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>
@@ -121,7 +124,7 @@ export function Inventory() {
             <tbody>
               {visible.map((r) => (
                 <tr key={r.sku} className={r.sku === sku ? "sel" : ""}>
-                  <td><span className="bold">{r.product_name}</span><br /><span className="xs ink-muted">{r.variant_label} · {r.sku}</span></td>
+                  <td><span className="bold">{r.product_name}</span>{r.is_hidden && <span className="mh-status mh-status--cancel" data-glyph="○" style={{ marginLeft: 8, fontSize: 12 }}>{t("ซ่อนอยู่")}</span>}<br /><span className="xs ink-muted">{r.variant_label} · {r.sku}</span></td>
                   {r.levels.map((l) => (
                     <td key={l.branch} className="r">
                       {r.track_stock || l.on_hand > 0 ? <span style={r.track_stock ? undefined : { opacity: 0.55 }}><span className={r.track_stock && l.available <= l.low_stock_line ? "stock-low" : "bold"}>{l.available}</span> <span className="xs ink-muted">/ {l.on_hand}{l.reserved ? ` (${l.reserved})` : ""}</span></span> : <span className="ink-muted">—</span>}
@@ -134,7 +137,7 @@ export function Inventory() {
                     {menu === r.sku && (
                       <div role="menu" style={{ position: "absolute", right: 0, top: 40, zIndex: 3, minWidth: 200, padding: 6, background: "var(--surface-200)", border: "1px solid var(--line)", borderRadius: 12, boxShadow: "var(--shadow-pop)", display: "flex", flexDirection: "column" }}>
                         <button role="menuitem" type="button" className="mh-btn mh-btn--secondary mh-btn--sm" style={{ justifyContent: "flex-start", border: 0 }} onClick={() => { setMenu(null); setSku(r.sku); setImporting(false); save.reset(); saveLimits.reset(); soldOut.reset(); }}>{canAdjust ? t("ปรับสต็อก") : t("ดูประวัติ")}</button>
-                        {canAdjust && (
+                        {canAdjust && (r.track_stock ? canApprove : true) && (
                           <button role="menuitem" type="button" className="mh-btn mh-btn--secondary mh-btn--sm" style={{ justifyContent: "flex-start", border: 0 }} disabled={track.isPending} onClick={() => { setMenu(null); track.mutate({ sku: r.sku, track: !r.track_stock }); }}>{r.track_stock ? t("ปิดการนับสต็อก") : t("เปิดการนับสต็อก")}</button>
                         )}
                       </div>
@@ -149,20 +152,20 @@ export function Inventory() {
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
-          {importing && canAdjust ? <ImportPanel onClose={() => setImporting(false)} onDone={refresh} /> : row && canAdjust ? (
+          {importing && canApprove ? <ImportPanel onClose={() => setImporting(false)} onDone={refresh} /> : row && canAdjust ? (
             <form className="apanel" onSubmit={onSubmit}>
               <div className="apanel-head"><h2>{row.product_name} ({row.variant_label})</h2><button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setSku(null)}>{t("ปิด")}</button></div>
               {!row.track_stock && <div className="notice notice--info"><p>{t("สินค้านี้ยังไม่เปิดนับสต็อก ลูกค้าสั่งได้ไม่จำกัด กรอกจำนวนแล้วกด “เปิด” ในตารางเพื่อเริ่มตัดสต็อก")}</p></div>}
               <div className="seg" role="group" aria-label={t("ประเภทการปรับ")}>
-                <button type="button" aria-pressed={mode === "adjust"} onClick={() => setMode("adjust")}>{t("ปรับจำนวน")}</button>
+                <button type="button" aria-pressed={mode === "adjust"} onClick={() => setMode("adjust")}>{t("ตัดของเสีย")}</button>
                 <button type="button" aria-pressed={mode === "limits"} onClick={() => setMode("limits")}>{t("โควตา / จุดเตือน")}</button>
               </div>
               <div className="form-grid">
                 <div className="mh-field"><label className="mh-label" htmlFor="ib">{t("สาขา")}</label>
                   <select className="mh-select" id="ib" value={form.branch || branches.data?.[0]?.code} onChange={(e) => setForm({ ...form, branch: e.target.value })}>{branches.data?.map((b) => <option key={b.code} value={b.code}>{b.name}</option>)}</select></div>
                 {mode === "adjust" && (
-                  <div className="mh-field"><label className="mh-label" htmlFor="ir">{t("เหตุผล")}</label>
-                    <select className="mh-select" id="ir" value={form.reason} onChange={(e) => setForm({ ...form, reason: e.target.value })}>{REASONS.map((r) => <option key={r.v} value={r.v}>{r.l}</option>)}</select></div>
+                  <div className="mh-field"><label className="mh-label" htmlFor="ir">{t("เสียเพราะ")}</label>
+                    <select className="mh-select" id="ir" value={form.kind} onChange={(e) => setForm({ ...form, kind: e.target.value })}>{WASTE_KINDS.map((k) => <option key={k.v} value={k.v}>{k.l}</option>)}</select></div>
                 )}
               </div>
               {mode === "limits" ? (
@@ -186,16 +189,20 @@ export function Inventory() {
                 </>
               ) : (
                 <>
-                  <div className="mh-field"><label className="mh-label" htmlFor="iqty">{hint}</label><input className="mh-input num" id="iqty" inputMode="numeric" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} required /></div>
-                  <div className="mh-field"><label className="mh-label" htmlFor="in">{t("หมายเหตุ (ถ้ามี)")}</label><input className="mh-input" id="in" maxLength={200} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder={t("เช่น ล็อตเช้า")} /></div>
+                  <div className="mh-field"><label className="mh-label" htmlFor="iqty">{t("จำนวนที่ตัดออก")}</label><input className="mh-input num" id="iqty" inputMode="numeric" value={form.quantity} onChange={(e) => setForm({ ...form, quantity: e.target.value })} required /></div>
+                  <div className="mh-field"><label className="mh-label" htmlFor="in">{form.kind === "other" ? t("หมายเหตุ") : t("หมายเหตุ (ถ้ามี)")}</label><input className="mh-input" id="in" required={form.kind === "other"} maxLength={200} value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} placeholder={t("เช่น ล็อตเช้า")} /></div>
                   <ErrorNotice error={save.error} />
                   {save.isSuccess && <div className="notice notice--ok" role="status"><p>{t("บันทึกแล้ว")}</p></div>}
                   <button className="mh-btn mh-btn--primary" type="submit" disabled={save.isPending}>{save.isPending ? t("กำลังบันทึก…") : t("บันทึก")}</button>
-                  <p className="xs ink-muted">{t("ลดต่ำกว่าจำนวนที่จองไว้ไม่ได้ ระบบจะบอกให้ยกเลิกหรือย้ายคำสั่งซื้อก่อน")}</p>
+                  <p className="xs ink-muted">{t("ลดต่ำกว่าจำนวนที่จองไว้ไม่ได้ ถ้าเกินวงเงินของสาขาวันนี้ ให้เจ้าของร้านหรือผู้จัดการบันทึก")}</p>
+                  <hr className="hr" />
+                  <p className="sm">{t("จำนวนในระบบไม่ตรงกับของจริง? นับรายการนี้แล้วระบบจะปรับให้")}</p>
+                  <button className="mh-btn mh-btn--secondary" type="button" disabled={countOne.isPending || !row.track_stock} onClick={() => countOne.mutate(row.sku)}>{countOne.isPending ? t("กำลังเปิด…") : t("นับรายการนี้")}</button>
+                  <ErrorNotice error={countOne.error} />
                 </>
               )}
             </form>
-          ) : <div className="apanel"><p className="ink-muted">{t("เลือก “ปรับสต็อก” ที่สินค้าในตารางเพื่อรับของเข้า นับสต็อก โอนระหว่างสาขา หรือตั้งโควตาออนไลน์ หรือกด “นำเข้าสต็อกจากไฟล์ CSV” เพื่อใส่ยอดยกมาทีเดียวหลายรายการ")}</p></div>}
+          ) : <div className="apanel"><p className="ink-muted">{t("เลือก “ปรับสต็อก” ที่สินค้าในตารางเพื่อตัดของเสีย นับรายการนั้น หรือตั้งโควตาออนไลน์")}</p></div>}
 
           <section className="apanel">
             <h2>{t("ประวัติ")}{row ? ` ${row.variant_label}` : t("ล่าสุด")}</h2>
@@ -205,7 +212,7 @@ export function Inventory() {
                 <li key={i} className="done">
                   <span className="pt" />
                   <div>
-                    <h3><span className={m.delta < 0 ? "" : "bold"}>{m.delta > 0 ? "+" : ""}{m.delta}</span> · {m.reason_label}{!row && ` · ${m.product_name} (${m.variant_label})`}</h3>
+                    <h3><span className={m.delta < 0 ? "" : "bold"}>{m.delta > 0 ? "+" : ""}{m.delta}</span> · {m.reason_label}{m.waste_kind_label && ` (${m.waste_kind_label})`}{!row && ` · ${m.product_name} (${m.variant_label})`}</h3>
                     <p className="xs ink-muted">{branches.data?.find((b) => b.code === m.branch)?.name} {t("· เหลือ")} {m.on_hand_after} · {showDate(m.created_at)} · {m.actor}{m.note ? ` · ${m.note}` : ""}{m.order_number && <> · <Link to={`/orders/${m.order_number}`}>{m.order_number}</Link></>}</p>
                   </div>
                 </li>

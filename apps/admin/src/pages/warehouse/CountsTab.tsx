@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { ErrorNotice } from "../../components/Notice";
 import { api, unwrap } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
@@ -12,7 +13,8 @@ export function CountsTab() {
   const { can } = useAuth();
   const branches = useBranches();
   const [branch, setBranch] = useState("");
-  const [open, setOpen] = useState<string | null>(null);
+  const [params] = useSearchParams();
+  const [open, setOpen] = useState<string | null>(params.get("open"));     // the stock page starts a count and links here
   const counts = useQuery({ queryKey: ["counts"], queryFn: async () => unwrap(await api.GET("/api/admin/inventory/documents", { params: { query: { kind: "count", limit: 50 } } })) });
   const detail = useQuery({
     queryKey: ["document", open], enabled: !!open,
@@ -20,7 +22,7 @@ export function CountsTab() {
   });
   const refresh = () => { for (const k of ["counts", "document", "stock", "materials", "report", "summary", "todo"]) void qc.invalidateQueries({ queryKey: [k] }); };
   const start = useMutation({
-    mutationFn: async () => unwrap(await api.POST("/api/admin/inventory/counts", { body: { branch: branch || branches.data?.[0]?.code || "", note: "" } })),
+    mutationFn: async () => unwrap(await api.POST("/api/admin/inventory/counts", { body: { branch: branch || branches.data?.[0]?.code || "", skus: [], material_codes: [], note: "" } })),
     onSuccess: (d) => { setOpen(d.number); refresh(); },
   });
   return (

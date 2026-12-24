@@ -1,14 +1,16 @@
 """Branches, stock levels, the CSV import and the movement history."""
-from django.db.models import Sum
+from django.db.models import Q, Sum
 from ninja import Router
+from ninja.errors import HttpError
 
 from maehai.catalog.models import ProductVariant
 from maehai.core.auth import requires
 from maehai.core.models import audit
+from maehai.core.permissions import check
 
 from .. import services
-from ..access import allowed_codes, branch_for, get_branch, get_variant, visible_ids
-from ..models import Branch, Document, DocumentLine, StockMovement
+from ..access import allowed_codes, branch_for, get_branch, get_variant, is_approver, visible_ids
+from ..models import Branch, Document, DocumentLine, StockMovement, WasteKind
 from ..schemas import (
     AdjustIn,
     ImportIn,
@@ -56,7 +58,8 @@ def set_line_group(request, code: str, data: LineGroupIn):
 
 @router.get("/stock", response=list[StockRowOut], auth=requires("inventory.view"))
 def stock(request, q: str | None = None, tracked_only: bool = False):
-    qs = ProductVariant.objects.filter(is_active=True, product__is_active=True).select_related("product").prefetch_related("stock_levels__branch")
+    qs = ProductVariant.objects.filter(Q(is_active=True, product__is_active=True) | services.still_somewhere()) \
+        .select_related("product").prefetch_related("stock_levels__branch")
     if q:
         qs = qs.filter(product__name__icontains=q)
     if tracked_only:
@@ -75,6 +78,7 @@ def stock(request, q: str | None = None, tracked_only: bool = False):
         by_branch = {lv.branch.code: lv for lv in v.stock_levels.all()}
         rows.append({
             "sku": v.sku, "product_name": v.product.name, "variant_label": v.label, "track_stock": v.track_stock,
+            "is_hidden": not (v.is_active and v.product.is_active),
             "levels": [level_out(c, by_branch.get(c), sold.get(by_branch[c].id, 0) if c in by_branch else 0) for c in order],
             "in_transit": int(transit.get(v.pk) or 0),
         })
@@ -84,8 +88,16 @@ def stock(request, q: str | None = None, tracked_only: bool = False):
 @router.post("/adjust", response=LevelOut, auth=requires("inventory.adjust"))
 def adjust(request, data: AdjustIn):
     branch = branch_for(request, data.branch)
-    lv = services.adjust(branch=branch, variant=get_variant(data.sku), reason=data.reason,
-                         quantity=data.quantity, note=data.note, actor=request.user.get_username())
+    if data.reason == StockMovement.Reason.COUNT:
+        raise HttpError(422, services.USE_A_COUNT)
+    if data.reason == StockMovement.Reason.RECEIVE:
+        raise HttpError(422, "รับของเข้าต้องทำผ่านใบรับสินค้าที่คลังกลาง")
+    if data.reason != StockMovement.Reason.WASTE:
+        raise HttpError(422, "เหตุผลไม่ถูกต้อง")
+    lv, over = services.write_off(branch=branch, variant=get_variant(data.sku), waste_kind=data.waste_kind, quantity=data.quantity,
+                                  note=data.note, actor=request.user.get_username(), approver=is_approver(request))
+    if over:
+        audit(request, "inventory.waste_over_limit", f"{data.sku}@{data.branch}", f"{data.quantity} ชิ้น · {WasteKind(data.waste_kind).label} {data.note}")
     return level_now(lv, data.branch)
 
 
@@ -111,18 +123,18 @@ def sold_out(request, data: SoldOutIn):
     return level_now(lv, data.branch)
 
 
-@router.get("/import/template", response=TemplateOut, auth=requires("inventory.adjust"))
+@router.get("/import/template", response=TemplateOut, auth=requires("inventory.approve"))
 def import_template(request):
     return {"filename": "stock-template.csv", "csv": services.import_template(allowed_codes(request))}
 
 
-@router.post("/import/preview", response=ImportPreviewOut, auth=requires("inventory.adjust"))
+@router.post("/import/preview", response=ImportPreviewOut, auth=requires("inventory.approve"))
 def import_preview(request, data: ImportIn):
     """Check a stock file and show what would change. Nothing is written."""
     return services.parse_import(data.csv, allowed_codes(request))
 
 
-@router.post("/import/apply", response=ImportResultOut, auth=requires("inventory.adjust"))
+@router.post("/import/apply", response=ImportResultOut, auth=requires("inventory.approve"))
 def import_apply(request, data: ImportIn):
     result = services.apply_import(data.csv, actor=request.user.get_username(), allowed_branch_codes=allowed_codes(request))
     audit(request, "inventory.import", "stock csv", f"{result['rows']} แถว เปลี่ยน {result['changed']} รายการ")
@@ -132,8 +144,10 @@ def import_apply(request, data: ImportIn):
 @router.post("/variants/{sku}/track", response=StockRowOut, auth=requires("inventory.adjust"))
 def set_tracking(request, sku: str, data: TrackIn):
     v = get_variant(sku)
-    v.track_stock = data.track
-    v.save(update_fields=["track_stock"])
+    if not data.track:
+        check(request, "inventory.approve")
+    if services.set_tracking(v, data.track):
+        audit(request, "inventory.track", sku, "เปิดนับสต็อก" if data.track else "ปิดนับสต็อก")
     return next(r for r in stock(request, q=None) if r["sku"] == sku)
 
 

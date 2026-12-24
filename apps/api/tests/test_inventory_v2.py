@@ -226,12 +226,11 @@ def test_apply_turns_tracking_on_and_writes_opening_stock(staff_client, seeded):
     assert AuditLog.objects.filter(action="inventory.import", actor="owner").exists()
 
 
-def test_a_second_file_is_a_count_not_an_opening(staff_client, seeded):
+def test_the_same_file_twice_writes_nothing_and_new_figures_need_a_count(staff_client, seeded):
     apply(staff_client, HEADER + f"{PEPPER},srinarong,stock,10,,\n")
-    apply(staff_client, HEADER + f"{PEPPER},srinarong,stock,8,,\n")
-    assert list(StockMovement.objects.order_by("id").values_list("reason", "delta")) == [("opening", 10), ("count", -2)]
-    apply(staff_client, HEADER + f"{PEPPER},srinarong,stock,8,,\n")           # nothing changed: nothing written
-    assert StockMovement.objects.count() == 2
+    assert apply(staff_client, HEADER + f"{PEPPER},srinarong,stock,8,,\n").status_code == 422
+    assert apply(staff_client, HEADER + f"{PEPPER},srinarong,stock,10,,\n").status_code == 200
+    assert list(StockMovement.objects.values_list("reason", "delta")) == [("opening", 10)]
 
 
 def test_apply_refuses_the_whole_file_when_any_row_is_wrong(staff_client, seeded):
@@ -244,12 +243,15 @@ def test_apply_refuses_the_whole_file_when_any_row_is_wrong(staff_client, seeded
 def test_import_cannot_set_stock_below_what_orders_already_hold(place, stocked, staff_client):
     order_for(place, [(PEPPER, 4)])
     r = preview(staff_client, HEADER + f"{PEPPER},srinarong,stock,3,,\n")
-    assert r.json()["rows"][0]["errors"] == ["on_hand ต่ำกว่าที่จองไว้ (4)"]
+    assert r.json()["rows"][0]["errors"][-1] == "on_hand ต่ำกว่าที่จองไว้ (4)"
     assert apply(staff_client, HEADER + f"{PEPPER},srinarong,stock,3,,\n").status_code == 422
 
 
 def test_tracking_none_turns_counting_off(stocked, staff_client):
-    r = apply(staff_client, HEADER + f"{PEPPER},srinarong,none,,,\n{PEPPER},changsanit,none,,,\n")
+    off = HEADER + f"{PEPPER},srinarong,none,,,\n{PEPPER},changsanit,none,,,\n"
+    assert apply(staff_client, off).status_code == 422                 # 5 are still on the shelf
+    StockLevel.objects.filter(variant__sku=PEPPER).update(on_hand=0)
+    r = apply(staff_client, off)
     assert r.status_code == 200 and ProductVariant.objects.get(sku=PEPPER).track_stock is False
 
 

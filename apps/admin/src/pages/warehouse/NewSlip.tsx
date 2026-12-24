@@ -64,7 +64,7 @@ export function ReceiptTab() {
       </div>
       <div className="mh-field"><span className="mh-label">{t("รายการ")}</span>
         <LineBuilder lines={lines} onChange={setLines} items={itemOptions(stock.data, mats.data)} withCost />
-        <span className="mh-help">{t("ราคาต่อหน่วยเป็นสตางค์ (เว้นว่างได้) ใช้เก็บไว้สำหรับรายงานต้นทุนภายหลัง")}</span>
+        <span className="mh-help">{lines.some((l) => l.item && !l.cost.trim()) ? t("บางรายการยังไม่มีราคาทุน บันทึกได้ แต่จะยังคิดต้นทุนไม่ได้") : t("ราคาทุนต่อหน่วยเป็นบาท เห็นเฉพาะเจ้าของร้านและผู้จัดการ")}</span>
       </div>
       <div className="mh-field"><label className="mh-label" htmlFor="rnote">{t("หมายเหตุ")}</label><input className="mh-input" id="rnote" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} /></div>
       <Created number={created} />
@@ -150,7 +150,7 @@ export function StoreReturnTab() {
           {stores.map((b) => <option key={b.code} value={b.code}>{b.name}</option>)}
         </select></div>
       <div className="mh-field"><span className="mh-label">{t("รายการ")}</span>
-        <LineBuilder lines={lines} onChange={setLines} items={itemOptions(stock.data, mats.data)} />
+        <LineBuilder lines={lines} onChange={setLines} items={itemOptions(stock.data, mats.data, true)} />
       </div>
       <div className="mh-field"><label className="mh-label" htmlFor="rnote2">{t("เหตุผล")}</label><input className="mh-input" id="rnote2" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} /></div>
       <Created number={created} />

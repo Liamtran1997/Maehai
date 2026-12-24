@@ -129,13 +129,21 @@ def test_cancel_during_packing_releases(client, place, stocked):
 
 # ---------- staff stock changes ----------
 def adjust(c, **kw):
-    return api_post(c, "/api/admin/inventory/adjust", {"branch": "srinarong", "sku": PEPPER, **kw})
+    return api_post(c, "/api/admin/inventory/adjust", {"branch": "srinarong", "sku": PEPPER, "waste_kind": "expired", **kw})
+
+
+def count_to(c, quantity):
+    """Corrects the pepper stock the only way there is: a count slip for that one item, submitted by the owner."""
+    doc = api_post(c, "/api/admin/inventory/counts", {"branch": "srinarong", "skus": [PEPPER]}).json()
+    url = f"/api/admin/inventory/counts/{doc['number']}"
+    c.put(f"{url}/lines", {"lines": [{"line_id": doc["lines"][0]["id"], "counted": str(quantity)}]}, content_type=JSON)
+    return api_post(c, f"{url}/submit", {})
 
 
 def test_waste_count_and_ledger(stocked):
     stock_in(stocked, "srinarong", PEPPER, 10)                       # 5 + 10 through a receipt
     assert adjust(stocked, reason="waste", quantity=2, note="หมดอายุ").json()["on_hand"] == 13
-    assert adjust(stocked, reason="count", quantity=12).json()["on_hand"] == 12
+    assert count_to(stocked, 12).json()["status"] == "posted" and level("srinarong", PEPPER).on_hand == 12
     deltas = [m["delta"] for m in stocked.get("/api/admin/inventory/movements", {"sku": PEPPER}).json()]
     assert deltas == [-1, -2, 10, 5]                                # newest first
     assert stocked.get("/api/admin/inventory/movements").json()[0]["actor"] == "owner"
@@ -144,8 +152,8 @@ def test_waste_count_and_ledger(stocked):
 def test_cannot_drop_below_whats_promised(place, stocked):
     order_for(place, [(PEPPER, 4)])
     assert adjust(stocked, reason="waste", quantity=3).status_code == 409    # 5 - 3 = 2 < 4 reserved
-    assert adjust(stocked, reason="count", quantity=3).status_code == 409
-    assert adjust(stocked, reason="count", quantity=4).status_code == 200
+    assert count_to(stocked, 3).status_code == 409
+    assert count_to(stocked, 4).status_code == 200
 
 
 @pytest.mark.parametrize("kw", [{"reason": "receive", "quantity": 1}, {"reason": "waste", "quantity": 99}, {"reason": "sale", "quantity": 1}])

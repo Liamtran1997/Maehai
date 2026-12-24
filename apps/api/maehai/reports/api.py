@@ -4,6 +4,7 @@ from ninja import Query, Router, Schema
 from pydantic import Field
 
 from maehai.core.auth import requires
+from maehai.core.permissions import visible_branch_ids
 
 from . import services
 
@@ -40,10 +41,16 @@ class Todo(Schema):
     slips_to_receive: int = 0
 
 
+class CancelledPaid(Schema):
+    orders: int
+    amount_satang: int
+
+
 class SummaryOut(Schema):
     days: int
     current: Period
     previous: Period
+    cancelled_paid: CancelledPaid
     orders_created: int
     daily: list[DayOut]
     top_products: list[TopProduct]
@@ -62,8 +69,8 @@ def summary(request, params: Query[SummaryQuery]):
 
 @router.get("/todo", response=Todo, auth=requires(None))
 def todo(request):
-    """Counts of things waiting for action. Visible to every staff member (no money figures)."""
-    return services.todo()
+    """Counts of things waiting for action. Visible to every staff member (no money figures), for their own branches."""
+    return services.todo(visible_branch_ids(request.user))
 
 
 class PromotionReportOut(Schema):

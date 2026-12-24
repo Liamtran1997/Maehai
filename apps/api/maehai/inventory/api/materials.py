@@ -10,8 +10,8 @@ from maehai.core.auth import requires
 from maehai.core.models import audit
 
 from .. import services
-from ..access import allowed_codes, branch_for
-from ..models import Branch, Material, MaterialLevel, MaterialMovement, Source
+from ..access import allowed_codes, branch_for, is_approver
+from ..models import Branch, Material, MaterialLevel, MaterialMovement, Source, WasteKind
 from ..schemas import (
     MaterialAdjustIn,
     MaterialIn,
@@ -66,10 +66,11 @@ def materials_stock(request):
 def adjust_material(request, data: MaterialAdjustIn):
     branch = branch_for(request, data.branch)
     m = get_object_or_404(Material, code=data.material_code, is_active=True)
-    services.adjust_material(branch=branch, material=m, reason=data.reason, quantity=data.quantity,
-                             actor=request.user.get_username(), note=data.note)
-    on = MaterialLevel.objects.filter(branch=branch, material=m).values_list("on_hand", flat=True).first() or Decimal(0)
-    return material_stock_out(m, {branch.code: on})
+    level, over = services.take_material(branch=branch, material=m, reason=data.reason, quantity=data.quantity, waste_kind=data.waste_kind,
+                                         note=data.note, actor=request.user.get_username(), approver=is_approver(request))
+    if over:
+        audit(request, "inventory.waste_over_limit", f"{m.code}@{branch.code}", f"{data.quantity:g} {m.unit} · {WasteKind(data.waste_kind).label} {data.note}")
+    return material_stock_out(m, {branch.code: level.on_hand})
 
 
 @router.put("/materials/{code}", response=MaterialOut, auth=requires("inventory.receive"))

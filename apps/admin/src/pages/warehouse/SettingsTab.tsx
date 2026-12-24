@@ -7,7 +7,7 @@ import { t } from "../../i18n";
 
 const SETTINGS_PARTS = [
   { key: "materials", label: t("วัตถุดิบ") },
-  { key: "adjust", label: t("ตัดของเสีย / เบิกใช้ / นับ") },
+  { key: "adjust", label: t("ตัดของเสีย / เบิกใช้") },
   { key: "sources", label: t("แหล่งสินค้า") },
   { key: "places", label: t("จุดเก็บและไลน์") },
 ] as const;

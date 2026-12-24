@@ -1,6 +1,6 @@
 # Spec: Phân quyền nhân viên
 
-Trạng thái: đã triển khai (13/10/2026), gồm ผู้จัดการสาขา, phạm vi theo kho và quyền kho mới. Cần chạy migration `core.0003` trên database có sẵn.
+Trạng thái: đã triển khai (13/10/2026), gồm ผู้จัดการสาขา, phạm vi theo kho và quyền kho mới; phạm vi đơn hàng từ 24/12/2026. Cập nhật: 24/12/2026. Cần chạy migration `core.0003` trên database có sẵn.
 
 ## 1. Vấn đề trước đây
 
@@ -86,6 +86,9 @@ Chủ tiệm xem ở tab "ประวัติการใช้งาน": th�
 | Sửa giá, thêm cỡ, tạo sản phẩm | Giá cũ → giá mới từng SKU |
 | Tạo/sửa/đóng/xóa khuyến mãi và mã giảm giá | Tên và mức giảm |
 | Hủy đơn đã thanh toán | Số đơn và trạng thái trước khi hủy |
+| Bật/tắt theo dõi tồn | Món nào |
+| Ghi hỏng vượt hạn mức ngày | Món, số lượng, chi nhánh, lý do |
+| Xác nhận nhận hàng thay | Số phiếu và lý do |
 
 Nhật ký chỉ thêm, không có chức năng sửa hay xóa trong ứng dụng. Xác nhận thanh toán, đổi trạng thái đơn và thay đổi tồn kho đã có lịch sử riêng (nhật ký đơn và sổ kho).
 
@@ -136,6 +139,7 @@ Nguồn: `inventory.md` mục 16, quyết định D12, D25, D32–D34.
 - Chủ tiệm và quản lý chung: mọi kho.
 - Các vai trò khác được **gán một hoặc nhiều kho** khi tạo/sửa nhân viên. ผู้จัดการสาขา: đúng một chi nhánh (D34).
 - Mọi API kho kiểm tra **cả quyền lẫn kho**: có quyền nhưng sai kho thì 403. Danh sách (tồn, sổ, phiếu, đơn nhận tại tiệm) tự lọc theo kho được gán.
+- **Đơn hàng:** chỉ thấy đơn do kho được gán xuất hàng, áp cho danh sách, chi tiết, thanh toán và slip. Ngoài phạm vi thì 404. Người chưa được gán kho nào sẽ không thấy đơn nào; `manage.py check_staff_branches` liệt kê những người này.
 - Đổi kho được gán có hiệu lực ngay, giống đổi vai trò.
 - Nhật ký hoạt động ghi thêm thay đổi kho được gán.
 - Test: ma trận quyền mở rộng thêm chiều "kho"; mỗi endpoint kho có test "đúng quyền, sai kho → 403".

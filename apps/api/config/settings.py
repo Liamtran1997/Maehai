@@ -155,6 +155,8 @@ ANALYTICS_COUNT_WITHOUT_CONSENT = os.environ.get("ANALYTICS_COUNT_WITHOUT_CONSEN
 # Inventory
 DEFAULT_FULFILLMENT_BRANCH = os.environ.get("DEFAULT_FULFILLMENT_BRANCH", "srinarong")  # ships delivery orders unless it is out of stock
 LOW_STOCK_THRESHOLD = int(os.environ.get("LOW_STOCK_THRESHOLD", "5"))
+# Waste and count differences a branch may post in one day without a manager (list price; docs/specs/loss-prevention.md).
+STOCK_SELF_APPROVE_SATANG = int(os.environ.get("STOCK_SELF_APPROVE_BAHT", "300")) * 100
 ORDER_UNPAID_EXPIRY_MINUTES = int(os.environ.get("ORDER_UNPAID_EXPIRY_MINUTES", "60"))  # unpaid orders release their stock after this long
 
 # Production hardening. TLS is terminated by the reverse proxy (Caddy), which sets X-Forwarded-Proto.

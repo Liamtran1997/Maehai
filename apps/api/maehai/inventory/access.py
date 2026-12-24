@@ -54,3 +54,21 @@ def is_manager(request) -> bool:
 
 def is_approver(request) -> bool:
     return has(request.user, "inventory.approve")
+
+
+def is_owner(request) -> bool:
+    return role_of(request.user) == "owner"
+
+
+def can_see_costs(request) -> bool:
+    return has(request.user, "inventory.receive")
+
+
+def check_other_person(request, doc: Document, reason: str) -> None:
+    """Whoever sends goods does not also confirm that they arrived. Only the owner may, and must say why."""
+    if request.user.get_username() != doc.created_by:
+        return
+    if not is_owner(request):
+        raise HttpError(403, "ผู้ส่งยืนยันรับของใบเดียวกันไม่ได้ ต้องให้อีกคนตรวจรับ")
+    if not reason.strip():
+        raise HttpError(422, "คุณเป็นผู้ส่งใบนี้เอง ต้องระบุเหตุผลที่รับแทน")

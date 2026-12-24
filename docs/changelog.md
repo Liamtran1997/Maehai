@@ -3,6 +3,12 @@
 Mới nhất ở trên. Mỗi dòng: thay đổi gì, kèm link spec hoặc ghi chú nếu có. Cách ghi: [README.md](README.md).
 Các mục trước 23/12/2026 được tóm tắt lại từ git, bắt đầu từ 13/10/2026; cũ hơn thì xem `git log`.
 
+## 24/12/2026
+- Kho: sửa tồn chỉ qua phiếu kiểm kê (đếm được từng món); ghi hỏng phải chọn lý do; quá ฿300 mỗi chi nhánh mỗi ngày phải có quản lý; không tự duyệt phiếu mình tạo, không tự nhận phiếu mình gửi ([spec](specs/loss-prevention.md)). Khi cập nhật cần chạy migration.
+- Kho: giá nhập gõ bằng baht, chỉ chủ tiệm và quản lý thấy; tắt theo dõi tồn và nhập CSV cần quản lý; món đã ẩn mà còn hàng vẫn hiện ở trang tồn.
+- Báo cáo: doanh thu không tính đơn đã huỷ, nên số của ngày cũ có thể giảm; thêm dòng "ยกเลิกหลังชำระเงิน".
+- Đơn hàng: nhân viên chỉ thấy đơn của chi nhánh được gán. Ai chưa được gán chi nhánh sẽ không thấy đơn nào; trang พนักงาน có cảnh báo.
+
 ## 23/12/2026
 - Shop: có bản tiếng Anh ở `/en` và nút `TH | EN`; tiếng Thái vẫn là mặc định, link cũ không đổi ([spec](specs/english.md), giai đoạn 1).
 - Quản trị: đổi được sang tiếng Anh bằng nút `TH | EN`, mặc định vẫn tiếng Thái; lựa chọn nhớ theo trình duyệt ([spec](specs/english.md), giai đoạn 2).

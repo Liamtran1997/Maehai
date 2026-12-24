@@ -16,7 +16,7 @@ from decimal import Decimal
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import F, IntegerField, Value
+from django.db.models import Exists, F, IntegerField, OuterRef, Q, Sum, Value
 from django.db.models.functions import Coalesce, Greatest
 from django.utils import timezone
 from ninja.errors import HttpError
@@ -25,8 +25,11 @@ from maehai.catalog.models import ProductVariant
 from maehai.core.i18n import localized, tr
 from maehai.notifications import events as notify
 
+from . import limits
 from .models import (
     Branch,
+    Document,
+    DocumentLine,
     MaterialLevel,
     MaterialMovement,
     OnlineSale,
@@ -34,6 +37,7 @@ from .models import (
     StockLevel,
     StockMovement,
     StockReservation,
+    WasteKind,
 )
 
 
@@ -183,65 +187,113 @@ def _level_for_update(branch, variant) -> StockLevel:
     return StockLevel.objects.select_for_update().get(pk=lv.pk)
 
 
+def _check_waste_kind(waste_kind: str, note: str) -> None:
+    if waste_kind not in WasteKind.values:
+        raise HttpError(422, "เลือกเหตุผลที่ตัดของเสีย")
+    if waste_kind == WasteKind.OTHER and not note.strip():
+        raise HttpError(422, "เลือก “อื่นๆ” ต้องเขียนหมายเหตุ")
+
+
+OVER_LIMIT = "เกินวงเงินตัดของเสียของสาขาวันนี้ ให้เจ้าของร้านหรือผู้จัดการเป็นผู้บันทึก"
+USE_A_COUNT = "แก้จำนวนสต็อกต้องทำผ่านใบนับสต็อก"
+
+
 @transaction.atomic
-def adjust(*, branch: Branch, variant, reason: str, actor: str, quantity: int, note: str = "") -> StockLevel:
-    """Staff stock changes. RECEIVE adds `quantity`. WASTE removes it. COUNT sets on_hand to `quantity`.
-    Never drops below what is already promised to orders."""
-    R = StockMovement.Reason
-    if reason == R.RECEIVE:
-        raise HttpError(422, "รับของเข้าต้องทำผ่านใบรับสินค้าที่คลังกลาง")
-    if reason not in (R.WASTE, R.COUNT):
-        raise HttpError(422, "เหตุผลไม่ถูกต้อง")
-    if quantity < 0 or (reason != R.COUNT and quantity == 0):
+def write_off(*, branch: Branch, variant, waste_kind: str, quantity: int, actor: str, approver: bool, note: str = "") -> tuple[StockLevel, bool]:
+    """Take waste off the shelf, never below what is promised to orders. Without the right to approve, only within the
+    branch's daily limit. Returns the level, and whether this went over the limit (an approver did it)."""
+    _check_waste_kind(waste_kind, note)
+    if quantity <= 0:
         raise HttpError(422, "จำนวนไม่ถูกต้อง")
+    limits.lock(branch)
     lv = _level_for_update(branch, variant)
-    new = {R.RECEIVE: lv.on_hand + quantity, R.WASTE: lv.on_hand - quantity, R.COUNT: quantity}[reason]
-    if new < lv.reserved:
+    if lv.on_hand - quantity < lv.reserved:
         raise HttpError(409, tr("สต็อกต่ำกว่าที่จองไว้ ({0}) ไม่ได้ ต้องยกเลิกหรือย้ายคำสั่งซื้อก่อน", lv.reserved))
-    delta = new - lv.on_hand
-    if delta == 0:
-        return lv
-    lv.on_hand = new
+    value = quantity * variant.price_satang
+    over = not limits.fits(branch, satang=value)
+    if over and not approver:
+        raise HttpError(403, OVER_LIMIT)
+    lv.on_hand -= quantity
     lv.save(update_fields=["on_hand"])
-    StockMovement.objects.create(branch=branch, variant=variant, delta=delta, on_hand_after=new, reason=reason, note=note[:200], actor=actor)
-    refresh_low_alert(branch, variant, decreased=delta < 0)
-    if delta > 0:
-        notify_if_restocked(variant)
-    return lv
+    StockMovement.objects.create(branch=branch, variant=variant, delta=-quantity, on_hand_after=lv.on_hand,
+                                 reason=StockMovement.Reason.WASTE, waste_kind=waste_kind, value_satang=value,
+                                 self_approved=not approver, note=note[:200], actor=actor)
+    refresh_low_alert(branch, variant, decreased=True)
+    return lv, over
 
 
 @transaction.atomic
-def adjust_material(*, branch: Branch, material, reason: str, quantity, actor: str, note: str = ""):
-    """Materials and supplies: waste, consumption ("เบิกใช้") or a stock count. Receipts go through a document."""
+def take_material(*, branch: Branch, material, reason: str, quantity, actor: str, approver: bool, waste_kind: str = "",
+                  note: str = "") -> tuple[MaterialLevel, bool]:
+    """Waste (limited like products, but in units) or use in the kitchen ("เบิกใช้", which must say what for).
+    Receipts go through a document, corrections through a count."""
     R = MaterialMovement.Reason
-    if reason not in (R.WASTE, R.CONSUME, R.COUNT):
+    if reason == R.COUNT:
+        raise HttpError(422, USE_A_COUNT)
+    if reason not in (R.WASTE, R.CONSUME):
         raise HttpError(422, "เหตุผลไม่ถูกต้อง")
+    if reason == R.WASTE:
+        _check_waste_kind(waste_kind, note)
+    elif not note.strip():
+        raise HttpError(422, "เขียนหมายเหตุว่าเบิกไปทำอะไร")
     qty = Decimal(str(quantity)).quantize(Decimal("0.001"))
-    if qty < 0 or (reason != R.COUNT and qty == 0):
+    if qty <= 0:
         raise HttpError(422, "จำนวนไม่ถูกต้อง")
+    limits.lock(branch)
     ml, _ = MaterialLevel.objects.get_or_create(branch=branch, material=material)
     ml = MaterialLevel.objects.select_for_update().get(pk=ml.pk)
-    if reason == R.COUNT:
-        new = qty
-    else:
-        new = ml.on_hand - qty if reason == R.WASTE or reason == R.CONSUME else ml.on_hand + qty
-    if new < 0:
+    if ml.on_hand < qty:
         raise HttpError(409, tr("{0} ที่{1}มีแค่ {2:g} {3}", material.name, branch.name, ml.on_hand, material.unit))
-    delta = new - ml.on_hand
-    if delta == 0:
-        return ml
-    ml.on_hand = new
+    over = reason == R.WASTE and not limits.fits(branch, units=qty)
+    if over and not approver:
+        raise HttpError(403, OVER_LIMIT)
+    ml.on_hand -= qty
     ml.save(update_fields=["on_hand"])
-    MaterialMovement.objects.create(branch=branch, material=material, delta=delta, on_hand_after=new, reason=reason,
-                                    note=note[:200], actor=actor)
-    return ml
+    MaterialMovement.objects.create(branch=branch, material=material, delta=-qty, on_hand_after=ml.on_hand, reason=reason,
+                                    waste_kind=waste_kind if reason == R.WASTE else "",
+                                    self_approved=reason == R.WASTE and not approver, note=note[:200], actor=actor)
+    return ml, over
 
 
-def low_stock_count() -> int:
+# ---------- counting on and off ----------
+IN_TRANSIT = (Document.Status.SENT, Document.Status.SENT_BACK)
+
+
+def still_somewhere() -> Q:
+    """Variants with goods on a shelf or on a truck. They stay visible even when the product is hidden."""
+    return (Q(Exists(StockLevel.objects.filter(variant=OuterRef("pk"), on_hand__gt=0)))
+            | Q(Exists(DocumentLine.objects.filter(variant=OuterRef("pk"), document__status__in=IN_TRANSIT))))
+
+
+def where_left(variant) -> str:
+    """"สาขา A 5, กำลังส่ง 2", or "" when every last unit is gone."""
+    places = [f"{lv.branch.name} {lv.on_hand}" for lv in StockLevel.objects.filter(variant=variant).filter(Q(on_hand__gt=0) | Q(reserved__gt=0))
+              .select_related("branch").order_by("branch__sort_order")]
+    moving = DocumentLine.objects.filter(variant=variant, document__status__in=IN_TRANSIT).aggregate(s=Sum("sent"))["s"]
+    if moving:
+        places.append(f"{tr('กำลังส่ง')} {int(moving)}")
+    return ", ".join(places)
+
+
+@transaction.atomic
+def set_tracking(variant, track: bool) -> bool:
+    """Returns False when nothing changed. Off only when nothing is left: an uncounted item sells without a limit."""
+    if variant.track_stock == track:
+        return False
+    if not track and (left := where_left(variant)):
+        raise HttpError(409, tr("ปิดการนับไม่ได้ ยังมีของอยู่: {0}", left))
+    variant.track_stock = track
+    variant.save(update_fields=["track_stock"])
+    return True
+
+
+def low_stock_count(branch_ids=None) -> int:
     """Tracked variant+branch pairs at or under their low-stock line (shown on the dashboard)."""
     line = Coalesce("low_stock_threshold", Value(settings.LOW_STOCK_THRESHOLD), output_field=IntegerField())
-    return StockLevel.objects.filter(variant__track_stock=True, variant__is_active=True, branch__is_active=True) \
-        .annotate(line=line).filter(on_hand__lte=F("reserved") + F("line")).count()
+    levels = StockLevel.objects.filter(variant__track_stock=True, variant__is_active=True, branch__is_active=True)
+    if branch_ids is not None:
+        levels = levels.filter(branch_id__in=branch_ids)
+    return levels.annotate(line=line).filter(on_hand__lte=F("reserved") + F("line")).count()
 
 
 def request_restock_alert(variant, line_user_id: str) -> bool:
@@ -332,6 +384,7 @@ def parse_import(text: str, allowed_branch_codes=None) -> dict:
     branches = {b.code: b for b in Branch.objects.filter(is_active=True)}
     levels = {(lv.branch.code, lv.variant.sku): lv for lv in StockLevel.objects.select_related("branch", "variant")
               .filter(variant__sku__in=variants.keys())}
+    moved = set(StockMovement.objects.filter(variant__sku__in=variants.keys()).values_list("branch__code", "variant__sku"))
     seen: set[tuple[str, str]] = set()
     tracking_of: dict[str, str] = {}
     rows = []
@@ -366,6 +419,10 @@ def parse_import(text: str, allowed_branch_codes=None) -> dict:
             errors.append("tracking=stock ต้องระบุ on_hand")
         if tracking == "none" and any(x is not None for x in (on_hand, quota, line)):
             errors.append("tracking=none ต้องเว้น on_hand, online_quota, low_stock_threshold ว่างไว้")
+        if v and tracking == "none" and v.track_stock and (left := where_left(v)):
+            errors.append(tr("ปิดการนับไม่ได้ ยังมีของอยู่: {0}", left))
+        if tracking == "stock" and on_hand is not None and (code, sku) in moved and on_hand != (current.on_hand if current else 0):
+            errors.append("มีประวัติสต็อกแล้ว ไฟล์ใช้ได้เฉพาะยอดยกมา ให้แก้จำนวนผ่านใบนับสต็อก")
         if on_hand is not None and current and on_hand < current.reserved:
             errors.append(tr("on_hand ต่ำกว่าที่จองไว้ ({0})", current.reserved))
         rows.append({
@@ -392,21 +449,17 @@ def apply_import(text: str, *, actor: str, allowed_branch_codes=None) -> dict:
         variant = ProductVariant.objects.select_related("product").get(sku=r["sku"])
         branch = branches[r["branch_code"]]
         want_tracked = r["tracking"] == "stock"
-        if variant.track_stock != want_tracked:
-            variant.track_stock = want_tracked
-            variant.save(update_fields=["track_stock"])
-            changed += 1
+        changed += set_tracking(variant, want_tracked)
         if not want_tracked:
             continue
         lv = _level_for_update(branch, variant)
         delta = r["on_hand"] - lv.on_hand
         if delta:
-            first = not StockMovement.objects.filter(branch=branch, variant=variant).exists()
             lv.on_hand = r["on_hand"]
             lv.save(update_fields=["on_hand"])
             StockMovement.objects.create(
                 branch=branch, variant=variant, delta=delta, on_hand_after=lv.on_hand, actor=actor, note="นำเข้าจากไฟล์ CSV",
-                reason=StockMovement.Reason.OPENING if first else StockMovement.Reason.COUNT)
+                reason=StockMovement.Reason.OPENING)            # parse_import let only first-time figures through
             changed += 1
         if (lv.online_quota, lv.low_stock_threshold) != (r["online_quota"], r["low_stock_threshold"]):
             lv.online_quota, lv.low_stock_threshold = r["online_quota"], r["low_stock_threshold"]

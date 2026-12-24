@@ -62,6 +62,11 @@ export function Dashboard() {
             <StatTile label={t("สั่งเข้ามาใหม่")} value={String(s.orders_created)} />
           </div>
 
+          {s.cancelled_paid.orders > 0 && (
+            <div className="notice notice--warn" role="note">
+              <p><b>{t("ยกเลิกหลังชำระเงิน:")}</b> {s.cancelled_paid.orders} {t("ออเดอร์##count")} · {formatTHB(s.cancelled_paid.amount_satang)} · {t("ไม่นับเป็นยอดขาย ตรวจว่าโอนเงินคืนลูกค้าแล้ว")}</p>
+            </div>
+          )}
           <div className="cols cols--2-1 cols--dash">
             <section className="apanel"><h2>{t("ยอดขายรายวัน")}</h2><RevenueChart daily={s.daily} /></section>
             <section className="apanel dash-todo">

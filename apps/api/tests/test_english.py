@@ -201,6 +201,7 @@ def _texts():
     from maehai.cms.services import STATUS_LABEL
     from maehai.core.permissions import PERMISSIONS, ROLES
     from maehai.inventory import models as inv
+    from maehai.inventory import services
     from maehai.orders.models import OrderStatus
 
     def thai(s):
@@ -216,7 +217,11 @@ def _texts():
                         yield str(path), arg.value
                     if isinstance(arg, ast.JoinedStr) and any(isinstance(v, ast.Constant) and thai(v.value) for v in arg.values):
                         yield str(path), f"use tr() instead of an f-string: {ast.unparse(arg)}"
-    for enum in (OrderStatus, inv.StockMovement.Reason, inv.MaterialMovement.Reason, inv.Source.Kind, inv.Material.Kind,
+            if isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "append" and node.args \
+                    and isinstance(node.args[0], ast.Constant) and thai(node.args[0].value):      # lists of problems shown to staff
+                yield str(path), node.args[0].value
+    yield from (("inventory/services.py", t) for t in (services.OVER_LIMIT, services.USE_A_COUNT))
+    for enum in (OrderStatus, inv.WasteKind, inv.StockMovement.Reason, inv.MaterialMovement.Reason, inv.Source.Kind, inv.Material.Kind,
                  inv.Document.Kind, inv.Document.Status):
         yield from ((enum.__qualname__, label) for label in enum.labels)
     yield from (("roles", t) for r in ROLES.values() for t in (r["label"], r["description"]))

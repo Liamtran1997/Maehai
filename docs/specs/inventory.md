@@ -1,6 +1,6 @@
 # Spec: Kho v2 (kho tổng, chi nhánh, nguồn hàng ra vào)
 
-Trạng thái: **giai đoạn 1 và 2 đã triển khai** (13/10/2026). Giai đoạn 3–5 là đề xuất. Cập nhật: 13/10/2026.
+Trạng thái: **giai đoạn 1 và 2 đã triển khai** (13/10/2026). Giai đoạn 3–5 là đề xuất. Quy tắc duyệt và hạn mức mới ở [loss-prevention.md](loss-prevention.md). Cập nhật: 24/12/2026.
 Chưa chạy migration trên Postgres `maehai` local: cần chạy `manage.py migrate` khi được yêu cầu (inventory 0004 và core 0003 có bước dữ liệu: đặt สาขาศรีณรงค์ là kho tổng, tạo สาขาบุ่งหวาย, gán nhân viên kho/bán hàng cũ vào mọi chi nhánh).
 
 ## Ghi chú triển khai giai đoạn 2
@@ -340,8 +340,8 @@ Lưu ý: khi chưa có lô (mục 13), truy vết là **theo chứng từ và s�
 | `sale` | Giao đơn online | − | `MH-` | Mọi kho |
 | `counter_sale` | Bán quầy / หมดหน้าร้าน (chỉ thành phẩm) | − | — | Mọi kho |
 | `consume` | Xuất dùng nguyên liệu, vật tư ("เบิกใช้") | − | — | Mọi kho |
-| `waste` | Hỏng, hết hạn, hàng hoàn bị bỏ | − | `RT-` nếu từ hàng hoàn | Mọi kho |
-| `count` | Chênh lệch kiểm kê / CSV lần sau | ± | `CNT-` | Mọi kho |
+| `waste` | Hỏng, hết hạn, hàng hoàn bị bỏ. Ghi tay phải chọn lý do và có hạn mức ngày | − | `RT-` nếu từ hàng hoàn | Mọi kho |
+| `count` | Chênh lệch kiểm kê, chỉ qua phiếu | ± | `CNT-` | Mọi kho |
 | `correction` | Sửa nhập sai, bắt buộc ghi chú và trỏ chứng từ gốc | ± | chứng từ gốc | Mọi kho |
 
 - Không xóa dòng sổ; sai thì ghi dòng `correction` đối ứng.
@@ -356,7 +356,7 @@ Lưu ý: khi chưa có lô (mục 13), truy vết là **theo chứng từ và s�
 
 ## 14. Kiểm kê, ngưỡng, năng lực ngày
 
-- **Phiếu kiểm kê (`CNT-`)** theo kho: tạo → đếm → gửi duyệt → quản lý duyệt. Chênh lệch nhỏ hơn ngưỡng thì người đếm tự duyệt.
+- **Phiếu kiểm kê (`CNT-`)** theo kho: tạo → đếm → gửi duyệt → quản lý duyệt. Đếm cả kho hoặc chỉ vài món. Chênh lệch trong hạn mức tiền mỗi ngày của chi nhánh thì ghi ngay; vượt thì người khác duyệt. Quy tắc: [loss-prevention.md](loss-prevention.md) mục 2 và 3.1.
 - **Ngưỡng sắp hết** theo món, theo kho *(đã làm)*. Bổ sung: với chi nhánh, cột **"ควรส่งเพิ่ม"** = trung bình bán 7 ngày × 2 ngày − còn bán − đang chuyển tới. Kho tổng dùng số này khi soạn phiếu chuyển.
 - **Năng lực theo ngày** cho món làm theo đơn: để giai đoạn 4, chỉ áp dụng ở kho tổng (nơi làm hàng). Giai đoạn 2 mọi món tính theo tồn (D29).
 
@@ -427,9 +427,9 @@ Phiếu chuyển có nút **"พิมพ์ใบส่งของ"** (A5, g�
 
 ## 18. Giá vốn *(đề xuất, giai đoạn 5)*
 
-- Phiếu nhập có thể ghi **đơn giá** từng dòng. Giá vốn món = bình quân gia quyền tại kho tổng.
+- Phiếu nhập có thể ghi **đơn giá** từng dòng, bằng baht *(đã làm)*. Giá vốn món = bình quân gia quyền tại kho tổng.
 - Báo cáo: giá trị tồn theo kho, giá trị hao hụt (hỏng, mất trên đường, chênh kiểm kê), lãi gộp theo món.
-- Nhân viên kho không thấy giá.
+- Nhân viên kho không thấy giá, cả trên màn hình lẫn trong API *(đã làm, 24/12/2026)*.
 
 ## 19. Giai đoạn triển khai
 

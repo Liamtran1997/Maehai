@@ -74,6 +74,16 @@ class OnlineSale(models.Model):
         constraints = [models.UniqueConstraint(fields=["level", "day"], name="one_online_sale_row_per_day")]
 
 
+class WasteKind(models.TextChoices):
+    """Why goods were written off."""
+
+    EXPIRED = "expired", "หมดอายุ"
+    DAMAGED = "damaged", "แตก/เสียหาย"
+    SAMPLE = "sample", "ชิม/ตัวอย่าง"
+    INTERNAL = "internal", "ใช้ในร้าน"
+    OTHER = "other", "อื่นๆ"
+
+
 class StockMovement(models.Model):
     """Append-only history of every change to on_hand: who, why, how many."""
 
@@ -96,6 +106,9 @@ class StockMovement(models.Model):
     on_hand_after = models.PositiveIntegerField()
     reason = models.CharField(max_length=20, choices=Reason.choices)
     note = models.CharField(max_length=200, blank=True)
+    waste_kind = models.CharField(max_length=10, choices=WasteKind.choices, blank=True)
+    value_satang = models.PositiveIntegerField(null=True, blank=True, help_text="Waste and counts: units x list price at that moment, always positive")
+    self_approved = models.BooleanField(default=False, help_text="Posted without a second person: counts against the branch's daily limit")
     order = models.ForeignKey("orders.Order", on_delete=models.SET_NULL, null=True, blank=True, related_name="+")
     document = models.ForeignKey("inventory.Document", on_delete=models.PROTECT, null=True, blank=True, related_name="+")
     actor = models.CharField(max_length=80)
@@ -222,6 +235,8 @@ class MaterialMovement(models.Model):
     on_hand_after = models.DecimalField(max_digits=12, decimal_places=3)
     reason = models.CharField(max_length=20, choices=Reason.choices)
     note = models.CharField(max_length=200, blank=True)
+    waste_kind = models.CharField(max_length=10, choices=WasteKind.choices, blank=True)
+    self_approved = models.BooleanField(default=False, help_text="Posted without a second person: counts against the branch's daily limit")
     document = models.ForeignKey("inventory.Document", on_delete=models.PROTECT, null=True, blank=True, related_name="+")
     actor = models.CharField(max_length=80)
     created_at = models.DateTimeField(auto_now_add=True)

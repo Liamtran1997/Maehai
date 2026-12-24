@@ -11,7 +11,8 @@ const ACTION_LABEL: Record<string, string> = {
   "staff.create": t("เพิ่มพนักงาน"), "staff.update": t("แก้ไขพนักงาน"), "staff.reset_password": t("รีเซ็ตรหัสผ่าน"), "password.change": t("เปลี่ยนรหัสผ่านตัวเอง"),
   "price.change": t("แก้ราคา"), "product.create": t("เพิ่มสินค้า"), "promotion.create": t("สร้างโปรโมชัน"), "promotion.update": t("แก้โปรโมชัน"),
   "promotion.end": t("ปิดโปรโมชัน"), "promotion.delete": t("ลบโปรโมชัน"), "coupon.create": t("สร้างโค้ด"), "coupon.update": t("แก้โค้ด"),
-  "coupon.end": t("ปิดโค้ด"), "inventory.import": t("นำเข้าสต็อกจากไฟล์"), "inventory.level_settings": t("ตั้งโควตาออนไลน์/จุดเตือนสต็อก"), "coupon.delete": t("ลบโค้ด"), "order.cancel_paid": t("ยกเลิกคำสั่งซื้อที่ชำระแล้ว"),
+  "coupon.end": t("ปิดโค้ด"), "inventory.import": t("นำเข้าสต็อกจากไฟล์"), "inventory.level_settings": t("ตั้งโควตาออนไลน์/จุดเตือนสต็อก"), "inventory.track": t("เปิด/ปิดการนับสต็อก"), "inventory.waste_over_limit": t("ตัดของเสียเกินวงเงิน"),
+  "inventory.substitute_receive": t("รับของแทน"), "coupon.delete": t("ลบโค้ด"), "order.cancel_paid": t("ยกเลิกคำสั่งซื้อที่ชำระแล้ว"),
 };
 
 type Form = { id?: number; username: string; display_name: string; role: string; password: string; is_active: boolean; branch_codes: string[] };
@@ -70,7 +71,7 @@ export function Staff() {
                 {staff.data?.map((s) => (
                   <tr key={s.id} className={form?.id === s.id ? "sel" : ""}>
                     <td><span className="bold">{s.display_name || s.username}</span><br /><span className="xs ink-muted">{s.username}{s.username === user?.username ? t(" (คุณ)") : ""}</span></td>
-                    <td>{s.role_label}{s.branch_codes.length > 0 && <><br /><span className="xs ink-muted">{s.branch_codes.map((c) => branches.data?.find((b) => b.code === c)?.name ?? c).join(", ")}</span></>}</td>
+                    <td>{s.role_label}{s.branch_codes.length > 0 && <><br /><span className="xs ink-muted">{s.branch_codes.map((c) => branches.data?.find((b) => b.code === c)?.name ?? c).join(", ")}</span></>}{s.is_active && PLACE_ROLES.includes(s.role) && s.branch_codes.length === 0 && <><br /><span className="mh-status mh-status--cancel" data-glyph="!">{t("ยังไม่ได้กำหนดสาขา จะไม่เห็นคำสั่งซื้อและสต็อก")}</span></>}</td>
                     <td className="xs">{when(s.last_login)}</td>
                     <td>
                       {!s.is_active ? <span className="mh-status mh-status--cancel" data-glyph="✕">{t("ปิดบัญชี")}</span>

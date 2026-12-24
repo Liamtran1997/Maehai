@@ -50,11 +50,15 @@ def staff_client(db):
 @pytest.fixture
 def as_role(db):
     """as_role("sales") -> a client logged in as a new staff member with that role."""
+    from maehai.inventory.models import Branch
+
     made = {}
 
     def go(role):
         if role not in made:                      # asking for the same role twice returns the same person
-            make_staff(f"user-{role}", role)
+            u = make_staff(f"user-{role}", role)
+            if role in ("sales", "warehouse"):       # works at every branch there is
+                u.staff_profile.branches.set(Branch.objects.all())
             made[role] = login_as(f"user-{role}")
         return made[role]
     return go

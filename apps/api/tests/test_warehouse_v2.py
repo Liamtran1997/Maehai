@@ -177,7 +177,7 @@ def test_refused_goods_come_back_on_a_return_slip_and_only_re_enter_when_the_cen
     assert back.kind == "return" and back.status == "sent_back" and back.number.startswith("RT-")
     assert back.lines.get().sent == 1
     ret = post(warehouse, f"/api/admin/inventory/documents/{back.number}/receive-return",
-               {"lines": [{"line_id": back.lines.get().id, "restock": 1, "discard": 0}]})
+               {"lines": [{"line_id": back.lines.get().id, "restock": 1, "discard": 0}], "substitute_reason": "ทดสอบ"})
     assert ret.status_code == 200 and ret.json()["status"] == "closed"
     assert on_hand(CENTRAL, PEPPER) == 7                                     # 6 left + 1 back on the shelf
 
@@ -190,7 +190,7 @@ def test_a_refused_item_that_is_thrown_away_leaves_no_stock_behind(warehouse):
          {"lines": [{"line_id": doc["lines"][0]["id"], "received": 0, "reason": "wrong"}], "substitute_reason": "ทดสอบ"})
     back = Document.objects.get(origin__number=doc["number"])
     post(warehouse, f"/api/admin/inventory/documents/{back.number}/receive-return",
-         {"lines": [{"line_id": back.lines.get().id, "restock": 0, "discard": 2}]})
+         {"lines": [{"line_id": back.lines.get().id, "restock": 0, "discard": 2}], "substitute_reason": "ทดสอบ"})
     assert on_hand(CENTRAL, PEPPER) == 8                                     # 10 - 2 sent, nothing returned to stock
     assert back.lines.get().discarded == 2
 
@@ -340,10 +340,10 @@ def test_materials_are_consumed_by_hand_and_cannot_go_negative(warehouse):
     post(warehouse, "/api/admin/inventory/documents/receipts",
          {"source_id": source_id(), "lines": [{"material_code": "leaf", "quantity": "10"}]})
     r = post(warehouse, "/api/admin/inventory/materials/adjust",
-             {"branch": CENTRAL, "material_code": "leaf", "reason": "consume", "quantity": "10.25"})
+             {"branch": CENTRAL, "material_code": "leaf", "reason": "consume", "quantity": "10.25", "note": "ห่อหมูยอ"})
     assert r.status_code == 409 and mat_on_hand(CENTRAL, "leaf") == 10
     r = post(warehouse, "/api/admin/inventory/materials/adjust",
-             {"branch": CENTRAL, "material_code": "leaf", "reason": "consume", "quantity": "2.25"})
+             {"branch": CENTRAL, "material_code": "leaf", "reason": "consume", "quantity": "2.25", "note": "ห่อหมูยอ"})
     assert r.status_code == 200 and mat_on_hand(CENTRAL, "leaf") == Decimal("7.75")
     assert MaterialMovement.objects.filter(reason="consume").exists()
 

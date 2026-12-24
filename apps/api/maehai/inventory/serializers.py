@@ -31,7 +31,8 @@ def movement_out(m: StockMovement) -> dict:
     return {
         "created_at": m.created_at.isoformat(), "branch": m.branch.code, "sku": m.variant.sku,
         "product_name": m.variant.product.name, "variant_label": m.variant.label, "delta": m.delta,
-        "on_hand_after": m.on_hand_after, "reason": m.reason, "reason_label": tr(m.get_reason_display()), "note": m.note,
+        "on_hand_after": m.on_hand_after, "reason": m.reason, "reason_label": tr(m.get_reason_display()),
+        "waste_kind_label": tr(m.get_waste_kind_display()) if m.waste_kind else "", "note": m.note,
         "order_number": m.order.number if m.order else None,
         "document_number": m.document.number if m.document_id else None, "actor": m.actor,
     }
@@ -76,7 +77,8 @@ def document_out(doc: Document) -> dict:
     }
 
 
-def line_out(ln: DocumentLine, show_expected: bool = False) -> dict:
+def line_out(ln: DocumentLine, show_expected: bool = False, show_cost: bool = False, blind: bool = False) -> dict:
+    """blind: a stock count seen by someone who does not approve it; `sent` holds what the system had, so it is left out."""
     v, m = ln.variant, ln.material
     var = variance(ln) if ln.counted is not None else None
     return {
@@ -86,13 +88,14 @@ def line_out(ln: DocumentLine, show_expected: bool = False) -> dict:
         "id": ln.id, "item_kind": "product" if v else "material",
         "sku": v.sku if v else None, "material_code": m.code if m else None,
         "name": (f"{v.product.name} ({v.label})" if v else m.name), "unit": "ชิ้น" if v else m.unit,
-        "sent": str(ln.sent), "received": str(ln.received) if ln.received is not None else None,
+        "sent": "0" if blind else str(ln.sent), "received": str(ln.received) if ln.received is not None else None,
         "refused": str(ln.refused), "missing": str(ln.missing), "restocked": str(ln.restocked),
         "discarded": str(ln.discarded), "refuse_reason": ln.refuse_reason, "refuse_note": ln.refuse_note,
-        "unit_cost_satang": ln.unit_cost_satang,
+        "unit_cost_satang": ln.unit_cost_satang if show_cost else None,
     }
 
 
-def document_detail(doc: Document, show_expected: bool = False) -> dict:
+def document_detail(doc: Document, show_expected: bool = False, show_cost: bool = False) -> dict:
     lines = doc.lines.select_related("variant__product", "material").order_by("id")
-    return {**document_out(doc), "lines": [line_out(ln, show_expected) for ln in lines]}
+    blind = doc.kind == Document.Kind.COUNT and not show_expected
+    return {**document_out(doc), "lines": [line_out(ln, show_expected, show_cost, blind) for ln in lines]}

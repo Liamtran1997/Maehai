@@ -72,8 +72,9 @@ def _received(value, *, sent: Decimal, integer: bool) -> Decimal:
     return d.quantize(Q3)
 
 
-def _resolve_lines(lines) -> list[dict]:
-    """Turn request lines into (variant or material, quantity). One item per line; no duplicates."""
+def _resolve_lines(lines, *, allow_hidden: bool = False) -> list[dict]:
+    """Turn request lines into (variant or material, quantity). One item per line; no duplicates.
+    allow_hidden: a product taken off sale can still be sent back, just not stocked or sent out again."""
     if not lines:
         raise HttpError(422, "ต้องมีรายการสินค้าอย่างน้อย 1 รายการ")
     if len(lines) > MAX_LINES:
@@ -85,8 +86,8 @@ def _resolve_lines(lines) -> list[dict]:
         if bool(sku) == bool(code):
             raise HttpError(422, "แต่ละรายการต้องระบุ SKU หรือรหัสวัตถุดิบ อย่างใดอย่างหนึ่ง")
         if sku:
-            v = ProductVariant.objects.select_related("product").filter(sku=sku, is_active=True, product__is_active=True).first()
-            if v is None:
+            v = ProductVariant.objects.select_related("product").filter(sku=sku).first()
+            if v is None or not (allow_hidden or (v.is_active and v.product.is_active)):
                 raise HttpError(422, tr("ไม่พบสินค้า SKU {0}", sku))
             if not v.track_stock:
                 raise HttpError(409, tr("{0} ({1}) ต้องเปิดนับสต็อกก่อน", v.product.name, v.label))
@@ -325,7 +326,7 @@ def create_store_return(*, branch: Branch, note: str, lines, actor: str) -> Docu
     central = central_branch()
     if branch.id == central.id or branch.kind != Branch.Kind.STORE or not branch.is_active:
         raise HttpError(422, "เฉพาะสาขาที่ใช้งานอยู่ส่งคืนคลังกลางได้")
-    items = _resolve_lines(lines)
+    items = _resolve_lines(lines, allow_hidden=True)
     doc = _new_doc(kind=Document.Kind.RETURN, status=Document.Status.SENT_BACK, from_branch=branch, to_branch=central,
                    note=note[:500], created_by=actor, sent_at=timezone.now())
     for it in items:

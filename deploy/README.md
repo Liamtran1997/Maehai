@@ -101,6 +101,15 @@ Bản có tiếng Anh (23/12/2026): sau khi cập nhật, chạy một lần đ�
 docker compose -f deploy/docker-compose.yml exec api python manage.py fill_english
 ```
 
+Bản chống thất thoát (24/12/2026): nhân viên chỉ còn thấy đơn của chi nhánh được gán. **Trước khi** `dc up`, xem ai chưa được gán chi nhánh, rồi gán ở `/admin`, mục พนักงานและสิทธิ์:
+
+```bash
+docker compose -f deploy/docker-compose.yml --env-file deploy/.env build api
+docker compose -f deploy/docker-compose.yml --env-file deploy/.env run --rm --no-deps api python manage.py check_staff_branches
+```
+
+Nhập xong tồn đầu kỳ bằng CSV trước, hoặc để quản lý làm: sau bản này nhân viên kho không nhập CSV được, và file không sửa được số của món đã có lịch sử. Hạn mức ghi hỏng không cần duyệt đổi bằng `STOCK_SELF_APPROVE_BAHT` trong `deploy/.env` (mặc định 300 baht mỗi chi nhánh mỗi ngày).
+
 ## Sao lưu
 
 `deploy/backup.sh [số ngày giữ]` lưu database (`pg_dump`) và toàn bộ file upload (ảnh sản phẩm và slip) vào `deploy/backups/`, xóa bản cũ hơn số ngày giữ (mặc định 14). Chạy hằng ngày bằng cron:

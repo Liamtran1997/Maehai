@@ -26,8 +26,24 @@ def _window(days: int, end: date | None = None) -> tuple[datetime, datetime, dat
             datetime.combine(last + timedelta(days=1), datetime.min.time(), tz), first)
 
 
+def _received(start: datetime, end: datetime):
+    """Payments confirmed in the window, whatever happened to the order afterwards."""
+    return Payment.objects.filter(status=PaymentStatus.CONFIRMED, confirmed_at__gte=start, confirmed_at__lt=end)
+
+
+def _paid(start: datetime, end: datetime):
+    """What counts as sales. An order cancelled after payment leaves the day it was paid on, even if that day is over."""
+    return _received(start, end).exclude(order__status=OrderStatus.CANCELLED)
+
+
+def _cancelled_paid(start: datetime, end: datetime) -> dict:
+    """Money that came in for orders cancelled later. It is on the bank statement and has to be sent back by hand."""
+    gone = _received(start, end).filter(order__status=OrderStatus.CANCELLED).aggregate(n=Count("id"), s=Sum("amount_satang"))
+    return {"orders": gone["n"], "amount_satang": gone["s"] or 0}
+
+
 def _period(start: datetime, end: datetime) -> dict:
-    paid = Payment.objects.filter(status=PaymentStatus.CONFIRMED, confirmed_at__gte=start, confirmed_at__lt=end)
+    paid = _paid(start, end)
     revenue = paid.aggregate(s=Sum("amount_satang"))["s"] or 0
     n = paid.count()
     return {"revenue_satang": revenue, "paid_orders": n, "avg_order_satang": revenue // n if n else 0}
@@ -38,7 +54,7 @@ def summary(days: int = 7) -> dict:
     prev_start, prev_end = start - timedelta(days=days), start
     cur, prev = _period(start, end), _period(prev_start, prev_end)
 
-    paid = Payment.objects.filter(status=PaymentStatus.CONFIRMED, confirmed_at__gte=start, confirmed_at__lt=end)
+    paid = _paid(start, end)
     per_day = {r["d"]: r["s"] for r in paid.annotate(d=TruncDate("confirmed_at")).values("d").annotate(s=Sum("amount_satang"))}
     daily = [{"date": (first + timedelta(days=i)).isoformat(), "revenue_satang": per_day.get(first + timedelta(days=i), 0)}
              for i in range(days)]
@@ -50,7 +66,7 @@ def summary(days: int = 7) -> dict:
                .annotate(revenue_satang=Sum("amount_satang")).order_by("-revenue_satang"))
 
     return {
-        "days": days, "current": cur, "previous": prev,
+        "days": days, "current": cur, "previous": prev, "cancelled_paid": _cancelled_paid(start, end),
         "orders_created": Order.objects.filter(created_at__gte=start, created_at__lt=end).exclude(status=OrderStatus.CANCELLED).count(),
         "daily": daily,
         "top_products": [{"name": r["product_name"], "quantity": r["quantity"]} for r in top],
@@ -63,16 +79,22 @@ def _ship_name():
     return F("order__shipping_method__name")
 
 
-def todo() -> dict:
-    """What staff need to act on right now."""
-    by_status = dict(Order.objects.values_list("status").annotate(n=Count("id")))
+def todo(branch_ids: set[int] | None = None) -> dict:
+    """What staff need to act on right now, at these branches (None = all of them)."""
+    orders, slips = Order.objects.all(), Payment.objects.filter(status=PaymentStatus.SLIP_SUBMITTED)
+    arriving = Document.objects.filter(status__in=[Document.Status.SENT, Document.Status.SENT_BACK])
+    if branch_ids is not None:
+        orders = orders.filter(fulfillment_branch_id__in=branch_ids)
+        slips = slips.filter(order__fulfillment_branch_id__in=branch_ids)
+        arriving = arriving.filter(to_branch_id__in=branch_ids)
+    by_status = dict(orders.values_list("status").annotate(n=Count("id")))
     return {
-        "slips_to_check": Payment.objects.filter(status=PaymentStatus.SLIP_SUBMITTED).count(),
+        "slips_to_check": slips.count(),
         "pending_quote": by_status.get(OrderStatus.PENDING_QUOTE, 0),
         "waiting_payment": by_status.get(OrderStatus.WAITING_PAYMENT, 0),
         "to_pack": by_status.get(OrderStatus.PAID, 0),
-        "low_stock": low_stock_count(),
-        "slips_to_receive": Document.objects.filter(status__in=[Document.Status.SENT, Document.Status.SENT_BACK]).count(),
+        "low_stock": low_stock_count(branch_ids),
+        "slips_to_receive": arriving.count(),
     }
 
 

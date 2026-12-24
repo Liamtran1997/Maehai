@@ -1,4 +1,4 @@
-import { formatThaiDate } from "@maehai/ui";
+import { formatTHB, formatThaiDate } from "@maehai/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
@@ -22,8 +22,10 @@ export function SlipPage() {
   const doc = detail.data;
   if (detail.error) return <div className="notice notice--warn" role="alert"><p>{t("ไม่พบเอกสารนี้ หรือไม่มีสิทธิ์ดูสาขานี้")}</p></div>;
   if (!doc) return <p className="ink-muted">{t("กำลังโหลด…")}</p>;
-  const receiving = doc.kind === "transfer" && doc.status === "sent" && can("inventory.receive_transfer");
-  const returning = doc.kind === "return" && doc.status === "sent_back" && can("inventory.receive_return");
+  const mine = doc.created_by === user?.username;                 // whoever sent it may not also receive it, except the owner
+  const blocked = mine && user?.role !== "owner";
+  const receiving = doc.kind === "transfer" && doc.status === "sent" && can("inventory.receive_transfer") && !blocked;
+  const returning = doc.kind === "return" && doc.status === "sent_back" && can("inventory.receive_return") && !blocked;
   const aside = (
     <aside className="slip-aside">
       <section className="panel" aria-labelledby="info-h">
@@ -69,11 +71,12 @@ export function SlipPage() {
       </div>
 
       <Steps doc={doc} />
+      {blocked && ((doc.status === "sent" && can("inventory.receive_transfer")) || (doc.status === "sent_back" && can("inventory.receive_return"))) && <div className="notice notice--info"><p>{t("คุณเป็นผู้ส่งใบนี้ ต้องให้อีกคนตรวจรับ")}</p></div>}
 
       {receiving
         ? <ReceiveSlip doc={doc} toName={branches.data?.find((b) => b.code === doc.to_branch)?.name ?? doc.to_branch ?? ""} isSubstitute={user?.role !== "branch_manager"} onDone={refresh} aside={aside} />
         : returning
-          ? <ReceiveReturnSlip doc={doc} onDone={refresh} aside={aside} />
+          ? <ReceiveReturnSlip doc={doc} needsReason={mine} onDone={refresh} aside={aside} />
           : (
             <div className="slip-grid">
               <section className="panel" aria-labelledby="lines-h">
@@ -131,10 +134,11 @@ function Steps({ doc }: { doc: FullDoc }) {
 }
 
 function ReadOnlyLines({ lines }: { lines: DocLine[] }) {
+  const costs = lines.some((l) => l.unit_cost_satang !== null);          // only sent to people who may see costs
   return (
     <div className="mh-tablewrap" style={{ border: 0 }}>
       <table className="mh-table">
-        <thead><tr><th>{t("รายการ")}</th><th className="r">{t("ส่ง")}</th><th className="r">{t("รับ")}</th><th className="r">{t("คืน")}</th><th className="r">{t("หาย")}</th></tr></thead>
+        <thead><tr><th>{t("รายการ")}</th><th className="r">{t("ส่ง")}</th><th className="r">{t("รับ")}</th><th className="r">{t("คืน")}</th><th className="r">{t("หาย")}</th>{costs && <th className="r">{t("ราคาทุน/หน่วย")}</th>}</tr></thead>
         <tbody>
           {lines.map((l) => (
             <tr key={l.id}>
@@ -143,6 +147,7 @@ function ReadOnlyLines({ lines }: { lines: DocLine[] }) {
               <td className="r">{l.received === null ? "—" : Number(l.received)}</td>
               <td className="r">{Number(l.refused) > 0 ? Number(l.refused) : "—"}</td>
               <td className="r">{Number(l.missing) > 0 ? Number(l.missing) : "—"}</td>
+              {costs && <td className="r">{l.unit_cost_satang === null ? "—" : formatTHB(l.unit_cost_satang)}</td>}
             </tr>
           ))}
         </tbody>
@@ -231,12 +236,13 @@ function ReceiveSlip({ doc, toName, isSubstitute, onDone, aside }: { doc: FullDo
 }
 
 /** Receiving a store return at the central warehouse. Same layout as ReceiveSlip: form in the card, confirm bar at the page bottom. */
-function ReceiveReturnSlip({ doc, onDone, aside }: { doc: FullDoc; onDone: () => void; aside: ReactNode }) {
+function ReceiveReturnSlip({ doc, needsReason, onDone, aside }: { doc: FullDoc; needsReason: boolean; onDone: () => void; aside: ReactNode }) {
   const [rows, setRows] = useState(() => doc.lines.map((l) => ({ line_id: l.id, restock: String(Number(l.sent)), discard: "0", sent: l.sent, name: l.name, unit: l.unit })));
+  const [reason, setReason] = useState("");
   const confirm = useMutation({
     mutationFn: async () => unwrap(await api.POST("/api/admin/inventory/documents/{number}/receive-return", {
       params: { path: { number: doc.number } },
-      body: { lines: rows.map((r) => ({ line_id: r.line_id, restock: r.restock.trim(), discard: r.discard.trim() })) },
+      body: { lines: rows.map((r) => ({ line_id: r.line_id, restock: r.restock.trim(), discard: r.discard.trim() })), substitute_reason: needsReason ? reason : "" },
     })),
     onSuccess: onDone,
   });
@@ -257,6 +263,11 @@ function ReceiveReturnSlip({ doc, onDone, aside }: { doc: FullDoc; onDone: () =>
                   onChange={(e) => setRows(rows.map((x, j) => (j === i ? { ...x, discard: e.target.value } : x)))} /></label>
               </div>
             ))}
+            {needsReason && (
+              <div className="mh-field"><label className="mh-label" htmlFor="rsub">{t("คุณเป็นผู้ส่งใบนี้เอง: เหตุผลที่รับแทน")}</label>
+                <input className="mh-input" id="rsub" value={reason} onChange={(e) => setReason(e.target.value)} required />
+              </div>
+            )}
             <ErrorNotice error={confirm.error} />
           </form>
         </section>

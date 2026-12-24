@@ -5,7 +5,7 @@ from maehai.core.auth import requires
 from maehai.core.models import audit
 
 from .. import counts
-from ..access import branch_for, check_branch, is_approver, visible_document
+from ..access import branch_for, check_branch, is_approver, is_owner, visible_document
 from ..schemas import CountStartIn, DayCloseIn, DocDetailOut, ReasonIn, RecordCountsIn
 from ..serializers import document_detail
 
@@ -15,8 +15,9 @@ router = Router()
 @router.post("/counts", response={201: DocDetailOut}, auth=requires("inventory.adjust"))
 def start_count(request, data: CountStartIn):
     branch = branch_for(request, data.branch)
-    doc = counts.start_count(branch=branch, actor=request.user.get_username(), note=data.note)
-    return 201, document_detail(doc)
+    doc = counts.start_count(branch=branch, actor=request.user.get_username(), note=data.note,
+                             skus=data.skus, materials=data.material_codes)
+    return 201, document_detail(doc, show_expected=is_approver(request))
 
 
 @router.put("/counts/{number}/lines", response=DocDetailOut, auth=requires("inventory.adjust"))
@@ -31,14 +32,14 @@ def record_counts(request, number: str, data: RecordCountsIn):
 def submit_count(request, number: str):
     doc = visible_document(request, number)
     check_branch(request, doc.to_branch)
-    doc = counts.submit_count(doc, actor=request.user.get_username(), can_approve=is_approver(request))
+    doc = counts.submit_count(doc, actor=request.user.get_username())
     return document_detail(doc, show_expected=is_approver(request))
 
 
 @router.post("/counts/{number}/approve", response=DocDetailOut, auth=requires("inventory.approve"))
 def approve_count(request, number: str):
     doc = visible_document(request, number)
-    doc = counts.approve_count(doc, actor=request.user.get_username())
+    doc = counts.approve_count(doc, actor=request.user.get_username(), is_owner=is_owner(request))
     audit(request, "inventory.count_approve", doc.number, f"ปรับสต็อกตามใบนับ ({doc.to_branch.name})")
     return document_detail(doc, show_expected=True)
 

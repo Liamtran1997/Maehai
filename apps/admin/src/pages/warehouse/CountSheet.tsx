@@ -7,7 +7,7 @@ import { type FullDoc } from "./shared";
 import { unitText, t } from "../../i18n";
 
 export function CountSheet({ doc, onDone, onClose }: { doc: FullDoc; onDone: () => void; onClose: () => void }) {
-  const { can } = useAuth();
+  const { can, user } = useAuth();
   const approver = can("inventory.approve");
   const counting = doc.status === "counting";
   const [values, setValues] = useState<Record<number, string>>({});
@@ -22,7 +22,7 @@ export function CountSheet({ doc, onDone, onClose }: { doc: FullDoc; onDone: () 
   });
   const submit = useMutation({
     mutationFn: async () => unwrap(await api.POST("/api/admin/inventory/counts/{number}/submit", { params: { path: { number: doc.number } } })),
-    onSuccess: (d) => { setResult(d.status === "posted" ? t("ปรับสต็อกตามที่นับแล้ว") : t("ส่งให้ผู้จัดการอนุมัติ เพราะผลต่างเกิน 20 ชิ้น")); onDone(); },
+    onSuccess: (d) => { setResult(d.status === "posted" ? t("ปรับสต็อกตามที่นับแล้ว") : t("ส่งให้ผู้จัดการอนุมัติแล้ว เพราะเกินวงเงินของสาขาวันนี้ สต็อกยังไม่เปลี่ยน")); onDone(); },
   });
   const approve = useMutation({
     mutationFn: async () => unwrap(await api.POST("/api/admin/inventory/counts/{number}/approve", { params: { path: { number: doc.number } } })),
@@ -33,6 +33,7 @@ export function CountSheet({ doc, onDone, onClose }: { doc: FullDoc; onDone: () 
     onSuccess: () => { setResult(t("ส่งกลับไปนับใหม่แล้ว")); setReason(""); onDone(); },
   });
   const pending = doc.status === "pending_approval";
+  const own = doc.created_by === user?.username && user?.role !== "owner";      // the server refuses it too
   return (
     <section className="apanel">
       <div className="apanel-head"><h2>{doc.number}</h2><button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={onClose}>{t("ปิด")}</button></div>
@@ -67,14 +68,15 @@ export function CountSheet({ doc, onDone, onClose }: { doc: FullDoc; onDone: () 
       )}
       {pending && approver && (
         <div style={{ display: "grid", gap: 8, marginTop: 12 }}>
-          <button className="mh-btn mh-btn--primary" disabled={approve.isPending} onClick={() => approve.mutate()}>{t("อนุมัติและปรับสต็อก")}</button>
+          {own && <p className="sm">{t("คุณเป็นคนเริ่มใบนี้ ต้องให้เจ้าของร้านหรือผู้จัดการคนอื่นอนุมัติ")}</p>}
+          <button className="mh-btn mh-btn--primary" disabled={approve.isPending || own} onClick={() => approve.mutate()}>{t("อนุมัติและปรับสต็อก")}</button>
           <div className="mh-row" style={{ gap: 8 }}>
             <input className="mh-input" aria-label={t("เหตุผลที่ส่งกลับไปนับ")} placeholder={t("เหตุผลที่ส่งกลับไปนับใหม่")} value={reason} onChange={(e) => setReason(e.target.value)} style={{ flex: 1 }} />
             <button className="mh-btn mh-btn--secondary" disabled={reject.isPending || !reason.trim()} onClick={() => reject.mutate()}>{t("ส่งกลับไปนับ")}</button>
           </div>
         </div>
       )}
-      {counting && <p className="xs ink-muted">{t("ผลต่างรวมไม่เกิน 20 ชิ้นปรับให้ทันที มากกว่านั้นต้องให้ผู้จัดการอนุมัติ")}</p>}
+      {counting && <p className="xs ink-muted">{t("ผลต่างเล็กน้อยปรับให้ทันที ถ้าเกินวงเงินของสาขาต่อวันต้องให้ผู้จัดการอนุมัติ")}</p>}
     </section>
   );
 }

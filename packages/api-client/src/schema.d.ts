@@ -1710,7 +1710,7 @@ export interface paths {
         };
         /**
          * Todo
-         * @description Counts of things waiting for action. Visible to every staff member (no money figures).
+         * @description Counts of things waiting for action. Visible to every staff member (no money figures), for their own branches.
          */
         get: operations["maehai_reports_api_todo"];
         put?: never;
@@ -3148,6 +3148,11 @@ export interface components {
             /** Levels */
             levels: components["schemas"]["LevelOut"][];
             /**
+             * Is Hidden
+             * @default false
+             */
+            is_hidden: boolean;
+            /**
              * In Transit
              * @default 0
              */
@@ -3159,8 +3164,16 @@ export interface components {
             branch: string;
             /** Sku */
             sku: string;
-            /** Reason */
+            /**
+             * Reason
+             * @default waste
+             */
             reason: string;
+            /**
+             * Waste Kind
+             * @default
+             */
+            waste_kind: string;
             /** Quantity */
             quantity: number;
             /**
@@ -3274,6 +3287,11 @@ export interface components {
             reason: string;
             /** Reason Label */
             reason_label: string;
+            /**
+             * Waste Kind Label
+             * @default
+             */
+            waste_kind_label: string;
             /** Note */
             note: string;
             /** Order Number */
@@ -3354,6 +3372,11 @@ export interface components {
             material_code: string;
             /** Reason */
             reason: string;
+            /**
+             * Waste Kind
+             * @default
+             */
+            waste_kind: string;
             /** Quantity */
             quantity: number | string;
             /**
@@ -3654,6 +3677,11 @@ export interface components {
         ReceiveReturnIn: {
             /** Lines */
             lines: components["schemas"]["ReturnLineIn"][];
+            /**
+             * Substitute Reason
+             * @default
+             */
+            substitute_reason: string;
         };
         /** ReturnLineIn */
         ReturnLineIn: {
@@ -3674,6 +3702,16 @@ export interface components {
         CountStartIn: {
             /** Branch */
             branch: string;
+            /**
+             * Skus
+             * @default []
+             */
+            skus: string[];
+            /**
+             * Material Codes
+             * @default []
+             */
+            material_codes: string[];
             /**
              * Note
              * @default
@@ -3836,6 +3874,13 @@ export interface components {
              */
             days: number;
         };
+        /** CancelledPaid */
+        CancelledPaid: {
+            /** Orders */
+            orders: number;
+            /** Amount Satang */
+            amount_satang: number;
+        };
         /** DayOut */
         DayOut: {
             /** Date */
@@ -3865,6 +3910,7 @@ export interface components {
             days: number;
             current: components["schemas"]["Period"];
             previous: components["schemas"]["Period"];
+            cancelled_paid: components["schemas"]["CancelledPaid"];
             /** Orders Created */
             orders_created: number;
             /** Daily */
