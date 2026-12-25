@@ -102,5 +102,5 @@ test("an order that comes in shows up in the back office by itself", async ({ pa
     shipping_method: "pickup-srinarong", requested_date: earliest_date, accepted_terms: true } });
   const { number } = await placed.json();
   await expect(page.getByRole("link", { name: `คำสั่งซื้อใหม่ ${number}` })).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByRole("link", { name: number, exact: true }).first()).toBeAttached();
+  await expect(page.locator(".order-card", { hasText: number })).toBeVisible();       // a phone shows each order as a card
 });
