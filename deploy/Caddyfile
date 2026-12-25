@@ -59,6 +59,7 @@
 		uri strip_prefix /admin
 		root * /srv/admin
 		try_files {path} /index.html
+		header *.webmanifest Content-Type application/manifest+json
 		file_server
 	}
 

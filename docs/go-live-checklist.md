@@ -48,5 +48,5 @@ Cập nhật: 12/10/2026. Phần kỹ thuật đã làm xong trên máy phát tr
 
 - [ ] Đổi mật khẩu Postgres dùng khi phát triển (đã dùng trong chat) và xóa mọi tài khoản thử.
 - [ ] Tạo chủ tiệm thật bằng `createsuperuser`, tạo nhân viên qua trang "พนักงานและสิทธิ์".
-- [ ] Kiểm tra trên điện thoại thật ít nhất một lần.
+- [ ] Kiểm tra trên điện thoại thật ít nhất một lần. Gồm cả cài lên màn hình chính trên iPhone và Android, xem thanh dưới có che nút nào không ([mobile-app.md](specs/mobile-app.md)).
 - [ ] Chạy một đơn thật từ đầu đến cuối với số tiền nhỏ.

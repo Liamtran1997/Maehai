@@ -18,6 +18,7 @@ const th = {
   cutoffBold: "สั่งก่อน 13:00 น.", cutoffRest: "รับของวันถัดไป",
   testBanner: "ทดสอบระบบ: ไม่มีการโอนเงินจริง และร้านจะไม่ส่งสินค้า", netError: "เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง",
   unknownError: "เกิดข้อผิดพลาด ลองใหม่อีกครั้ง",
+  app: { shortName: "แม่ฮาย", offlineTitle: "ไม่มีอินเทอร์เน็ต", offlineBody: "เชื่อมต่ออินเทอร์เน็ตแล้วลองใหม่อีกครั้ง สินค้าในตะกร้ายังอยู่ครบ", offlineRetry: "ลองใหม่" },
   error: { title: "โหลดข้อมูลไม่สำเร็จ", body: "ระบบเชื่อมต่อร้านไม่ได้ในขณะนี้ ลองใหม่อีกครั้ง หรือสั่งทาง LINE @maehai", retry: "ลองใหม่" },
   notFound: { title: "ไม่พบหน้านี้", body: "ลิงก์อาจไม่ถูกต้อง หรือสินค้านี้ไม่มีขายแล้ว" },
   gallery: {
@@ -122,6 +123,7 @@ const en: Ui = {
   cutoffBold: "Order before 13:00", cutoffRest: "to receive it the next day",
   testBanner: "TEST: no real money moves and nothing will be delivered", netError: "Could not connect. Please try again",
   unknownError: "Something went wrong. Please try again",
+  app: { shortName: "Mae Hai", offlineTitle: "No connection", offlineBody: "Connect to the internet and try again. Your cart is still here.", offlineRetry: "Try again" },
   error: { title: "This page could not be loaded", body: "We cannot reach the shop right now. Please try again, or order on LINE @maehai", retry: "Try again" },
   notFound: { title: "Page not found", body: "The link may be wrong, or this product is no longer sold" },
   gallery: { label: "Product photos", view: (i) => `View photo ${i}`, alt: (name, i, n) => `${name}, photo ${i} of ${n}` },

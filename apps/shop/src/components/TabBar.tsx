@@ -7,12 +7,14 @@ import { useCart } from "../lib/cart";
 
 const icon = (d: string) => <svg className="ic" viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>;
 
-/** Phone-only bottom navigation. Hidden from 900px up, where the header carries the same links. */
+/** Phone-only bottom navigation. Hidden from 900px up, where the header carries the same links,
+ * and while checking out, where it would cover the button that places the order. */
 export function TabBar() {
   const path = shopPath(usePathname());
   const lang = useLang();
   const t = ui(lang);
   const { count } = useCart();
+  if (path === "/checkout") return null;
   const cur = (href: string) => (href === "/" ? path === "/" : path.startsWith(href)) ? "page" : undefined;
   return (
     <nav className="tabbar" aria-label={t.mainMenu}>

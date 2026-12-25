@@ -3,6 +3,10 @@
 Mới nhất ở trên. Mỗi dòng: thay đổi gì, kèm link spec hoặc ghi chú nếu có. Cách ghi: [README.md](README.md).
 Các mục trước 23/12/2026 được tóm tắt lại từ git, bắt đầu từ 13/10/2026; cũ hơn thì xem `git log`.
 
+## 25/12/2026
+- Shop và trang quản trị: cài được lên màn hình chính điện thoại như app; mất mạng thì hiện trang báo rõ ràng ([spec](specs/mobile-app.md)).
+- Shop trên điện thoại: thanh mua hàng không còn che cuối trang; footer gọn hơn, bấm gọi được; trang thanh toán bỏ thanh menu dưới; khung xin đồng ý thống kê gọn hơn ([spec](specs/mobile-app.md), mục 4).
+
 ## 24/12/2026
 - Kho: theo dõi hạn dùng cho món có khai số ngày bán được; nhắc trước 2 ngày, hàng hết hạn không bán online ([spec](specs/inventory.md), mục 13).
 - Quản trị: trang "ลูกค้า" với lịch sử mua và tổng chi của từng khách ([spec](specs/back-office.md), mục 9).

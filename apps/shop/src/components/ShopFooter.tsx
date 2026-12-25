@@ -1,6 +1,6 @@
 import { to, type Lang } from "../i18n";
 import { ui } from "../i18n/ui";
-import { LINE_ADD_URL, LINE_OA_ID } from "../lib/site";
+import { LINE_ADD_URL, LINE_OA_ID, SHOP_PHONES } from "../lib/site";
 
 export function ShopFooter({ lang }: { lang: Lang }) {
   const t = ui(lang);
@@ -26,7 +26,7 @@ export function ShopFooter({ lang }: { lang: Lang }) {
         <div className="footer-col">
           <h2>{t.footer.contact}</h2>
           <p>LINE {LINE_OA_ID}</p>
-          <p className="num">081-878-5474 · 045-254-763</p>
+          <p className="footer-tel num">{SHOP_PHONES.map((n) => <a key={n} href={`tel:${n.replace(/\D/g, "")}`}>{n}</a>)}</p>
           <a className="mh-btn line-btn btn-link" href={LINE_ADD_URL} target="_blank" rel="noopener noreferrer">{t.footer.addLine}</a>
         </div>
       </div>

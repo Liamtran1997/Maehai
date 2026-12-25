@@ -29,7 +29,7 @@ export function Login() {
   }
 
   return (
-    <form onSubmit={onSubmit} className="panel" style={{ maxWidth: 380, margin: "10vh auto", gap: 16 }}>
+    <form onSubmit={onSubmit} className="panel" style={{ width: "calc(100% - 32px)", maxWidth: 380, margin: "10vh auto", gap: 16 }}>
       <div className="brand" style={{ marginRight: 0 }}><BrandLogo src={`${import.meta.env.BASE_URL}brand/logo.png`} height={48} alt={t("หมูยอแม่ฮาย")} /> <span className="tag">{t("หลังบ้าน")}</span><LangSwitch /></div>
       <h1 style={{ font: "500 24px/1.4 var(--font-display)" }}>{t("เข้าสู่ระบบ")}</h1>
       <div className="mh-field"><label className="mh-label" htmlFor="u">{t("ชื่อผู้ใช้")}</label><input className="mh-input" id="u" name="u" autoComplete="username" required autoFocus readOnly={step.needed} /></div>

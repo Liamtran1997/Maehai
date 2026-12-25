@@ -21,6 +21,48 @@ for (const path of ["/products", "/products/moo-yo-black-pepper", "/cart", "/che
   });
 }
 
+// ---- phone layout and the installed app (docs/specs/mobile-app.md)
+test("the bars at the bottom never cover the end of the page", async ({ page }) => {
+  for (const [path, bar] of [["/", ".tabbar"], ["/products/moo-yo-black-pepper", ".buybar"]] as const) {
+    await page.goto(path);
+    await expect(page.locator(bar)).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const box = async (s: string) => (await page.locator(s).boundingBox())!;
+    await expect.poll(async () => { const end = await box(".footer-legal"); return end.y + end.height <= (await box(bar)).y; }).toBe(true);
+  }
+});
+
+test("checkout has no tab bar over the order button", async ({ page }) => {
+  await page.goto("/checkout");
+  await expect(page.locator("body")).toBeVisible();
+  await expect(page.locator(".tabbar")).toHaveCount(0);
+});
+
+test("the shop can be installed, in either language, with every icon in place", async ({ page, request }) => {
+  for (const [path, start] of [["/", "/"], ["/en", "/en"]]) {
+    await page.goto(path);
+    const href = await page.locator('link[rel="manifest"]').getAttribute("href");
+    const app = await (await request.get(href!)).json();
+    expect([app.id, app.start_url, app.display]).toEqual(["/", start, "standalone"]);
+    for (const icon of app.icons) expect((await request.get(icon.src)).ok()).toBe(true);
+  }
+});
+
+test("without a connection: a clear page in the visitor's language, never an old one", async ({ page, context }) => {
+  await page.goto("/");
+  // The shop starts this itself only when built for real; the suite runs the development server.
+  await page.evaluate(async () => { await navigator.serviceWorker.register("/sw.js"); await navigator.serviceWorker.ready; });
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  await context.setOffline(true);
+  await page.goto("/products");
+  await expect(page.getByRole("heading", { name: "ไม่มีอินเทอร์เน็ต" })).toBeVisible();
+  await page.goto("/en/products");
+  await expect(page.getByRole("heading", { name: "No connection" })).toBeVisible();
+  await context.setOffline(false);
+  await page.goto("/products");
+  await expect(page.getByRole("heading", { name: "สินค้าของเรา" })).toBeVisible();
+});
+
 test("privacy and terms pages are reachable and marked as draft", async ({ page }) => {
   await page.goto("/privacy");
   await expect(page.getByRole("heading", { name: "นโยบายความเป็นส่วนตัว" })).toBeVisible();

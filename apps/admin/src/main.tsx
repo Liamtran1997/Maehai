@@ -32,7 +32,7 @@ import { PaymentAccounts } from "./pages/PaymentAccounts";
 import { Products } from "./pages/Products";
 
 // The icon path depends on the base (/admin/ in Docker), so the link is added here rather than in index.html.
-for (const [rel, sizes, file] of [["icon", "32x32", "icon-32.png"], ["apple-touch-icon", "192x192", "icon-192.png"]] as const) {
+for (const [rel, sizes, file] of [["icon", "32x32", "icon-32.png"], ["apple-touch-icon", "180x180", "apple-icon.png"]] as const) {
   const link = document.createElement("link");
   link.rel = rel;
   link.sizes = sizes;
@@ -40,6 +40,9 @@ for (const [rel, sizes, file] of [["icon", "32x32", "icon-32.png"], ["apple-touc
   link.href = `${import.meta.env.BASE_URL}brand/${file}`;
   document.head.appendChild(link);
 }
+
+// Answers with a clear page when there is no connection (public/sw.js). Not while developing: it would stay behind on localhost.
+if (import.meta.env.PROD && "serviceWorker" in navigator) void navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => undefined);
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: {

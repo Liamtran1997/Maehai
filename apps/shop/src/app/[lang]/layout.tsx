@@ -1,3 +1,4 @@
+import type { Viewport } from "next";
 import type { CSSProperties, ReactNode } from "react";
 import { IBM_Plex_Mono, IBM_Plex_Sans_Thai, Mitr } from "next/font/google";
 import "@maehai/ui/styles.css";
@@ -5,8 +6,10 @@ import { notFound } from "next/navigation";
 import { isLang, LANGS } from "../../i18n";
 import { LangProvider } from "../../i18n/context";
 import { pageMeta } from "../../i18n/meta";
+import { ui } from "../../i18n/ui";
 import { CartProvider } from "../../lib/cart";
 import { ShopFooter } from "../../components/ShopFooter";
+import { OfflinePage } from "../../components/OfflinePage";
 import { TabBar } from "../../components/TabBar";
 import { TestBanner } from "../../components/TestBanner";
 import { Analytics } from "../../components/Analytics";
@@ -17,9 +20,13 @@ export const generateStaticParams = () => LANGS.map((lang) => ({ lang }));
 
 export async function generateMetadata({ params }: Props) {
   const { lang } = await params;
-  const { title, description } = pageMeta(isLang(lang) ? lang : "th", "/");
-  return { title, description };
+  const l = isLang(lang) ? lang : "th";
+  const { title, description } = pageMeta(l, "/");
+  return { title, description, manifest: `/${l}/app.webmanifest`, appleWebApp: { capable: true, title: ui(l).app.shortName } };
 }
+
+// "cover" uses the whole screen of phones with a swipe bar; the fixed bars add the room it needs (--safe-b in the styles).
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#ffffff" };
 
 // Fonts are served from the shop itself: no render-blocking stylesheet from Google, and a size-matched fallback while they load.
 const mitr = Mitr({ weight: ["500"], subsets: ["thai", "latin"], display: "swap" });
@@ -38,7 +45,7 @@ export default async function RootLayout({ children, params }: Props) {
   if (!isLang(lang)) notFound();
   return (
     <html lang={lang} style={fontVars}>
-      <body><LangProvider lang={lang}><CartProvider><TestBanner /><Analytics />{children}<ShopFooter lang={lang} /><TabBar /></CartProvider></LangProvider></body>
+      <body><LangProvider lang={lang}><CartProvider><TestBanner /><Analytics />{children}<ShopFooter lang={lang} /><TabBar /><OfflinePage /></CartProvider></LangProvider></body>
     </html>
   );
 }
