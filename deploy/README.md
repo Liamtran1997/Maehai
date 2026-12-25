@@ -106,7 +106,9 @@ Bản mới không chạy được:
 
 Bản mới chạy được nhưng có lỗi khác, muốn quay lại: `deploy/deploy.sh --rollback` (chỉ lùi một bản, và chỉ khi bản đó không đổi database). Lịch sử deploy nằm ở `deploy/deployments.log`. Tuỳ chọn khác ghi ở đầu file `deploy/deploy.sh`.
 
-Trong vài giây đổi bản, Caddy giữ yêu cầu của khách lại và gửi tiếp khi bản mới sẵn sàng. Riêng khi chính Caddy được thay thì khách phải tải lại trang. Bản có đổi database nên cập nhật lúc vắng khách.
+Các phần được thay từng cái một. Trong lúc đó Caddy và shop chờ API lên rồi mới trả lời, nên khách chỉ thấy trang chậm vài giây. Riêng khi chính Caddy đổi (sửa `Caddyfile` hoặc trang quản trị) thì có một hai giây khách phải tải lại trang.
+
+Đổi `deploy/.env` cũng áp dụng bằng `deploy/deploy.sh`. Tránh `dc up -d` cho cả hệ thống khi đang có khách: Compose tắt cổng vào cho tới khi mọi phần khác chạy xong, khoảng nửa phút. Bản có đổi database nên cập nhật lúc vắng khách.
 
 Lần đầu dùng script trên máy đã cài theo cách cũ: `git pull` một lần rồi chạy `deploy/deploy.sh`.
 
@@ -182,7 +184,7 @@ dc exec api python manage.py forget_customers --phone 0812345678
 1. Trong LINE Developers, kênh Messaging API của `@maehai`: lấy **Channel secret** và tạo **Channel access token (long-lived)**. Điền `LINE_CHANNEL_SECRET`, `LINE_CHANNEL_ACCESS_TOKEN`.
 2. Webhook URL: `https://maehai.example.com/api/line/webhook`, bật **Use webhook**.
 3. ID nhóm nhân viên: thêm bot vào nhóm LINE của tiệm, nhắn `/id`, bot trả lại ID. Điền vào `LINE_STAFF_IDS` (nhiều ID cách nhau bằng dấu phẩy).
-4. `dc up -d` để áp dụng.
+4. Chạy `deploy/deploy.sh` để áp dụng.
 
 Tin gửi lỗi: trang quản trị hiện dải vàng, bấm "ดูข้อความ" để xem lý do và gửi lại.
 

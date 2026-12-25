@@ -123,7 +123,7 @@ services:
       - media:/srv/media:ro            # product photos; the Caddyfile refuses everything else under /media
       - caddy_data:/data               # certificates
       - caddy_config:/config
-    healthcheck: { test: ["CMD", "wget", "-qO-", "http://127.0.0.1:2019/config/admin"], interval: 10s, timeout: 3s, retries: 5, start_period: 5s }
+    healthcheck: { test: ["CMD", "wget", "-qO-", "http://127.0.0.1:2019/config/admin"], interval: 10s, timeout: 3s, retries: 5, start_period: 15s, start_interval: 1s }
     depends_on:
       api: { condition: service_healthy }
       shop: { condition: service_healthy }

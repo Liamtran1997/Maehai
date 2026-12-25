@@ -89,7 +89,12 @@ works() {
   done
 }
 
-start() { dc up -d --no-build --remove-orphans; }
+# One after the other, and never `up` for everything at once: Compose then takes the front door (web) away first and keeps visitors
+# out until all the rest is healthy, about half a minute. A service whose image and settings are the same is left alone.
+start() {
+  local service
+  for service in api shop "worker scheduler" web; do dc up -d --no-build --no-deps --wait --wait-timeout 180 $service || return 1; done
+}
 record() { printf '%s\t%s\t%s\tmigrations=%s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$1" "$2" "$3" >> deploy/deployments.log; }
 
 back_to_previous() {
@@ -111,6 +116,12 @@ rollback() {
   record "$(version_running)" rolled-back 0
   say "Back on $(version_running)"
 }
+keep_running_version() {
+  local name
+  for name in $IMAGES; do [ -z "$(image_id "maehai-$name:candidate-old")" ] || docker tag "maehai-$name:candidate-old" "maehai-$name:latest"; done
+}
+# Nothing was started yet, so only the names go back: a later start by hand must not pick up the version that failed.
+old_images_back() { local name; for name in $IMAGES; do docker tag "maehai-$name:previous" "maehai-$name:latest"; done; }
 version_running() { dc exec -T api printenv APP_VERSION 2>/dev/null || echo unknown; }
 
 main() {
@@ -142,7 +153,7 @@ main() {
 
   local version first=0 name; version="$(git rev-parse --short=12 HEAD)"
   docker volume inspect maehai_pgdata >/dev/null 2>&1 || first=1
-  if [ "$first" = 0 ] && ! running db; then dc up -d --no-build --wait db redis; fi
+  dc up -d --wait db redis
 
   if [ "$first" = 0 ] && [ "$backup" = 1 ]; then
     say "Backing up"
@@ -151,10 +162,11 @@ main() {
 
   say "Building $version (the shop keeps running)"
   for name in $IMAGES; do [ -z "$(image_id "maehai-$name:latest")" ] || docker tag "maehai-$name:latest" "maehai-$name:candidate-old"; done
-  # One at a time: three builds together do not fit in the memory of a small server.
+  # One at a time: three builds together do not fit in the memory of a small server. Without attestations, which hold the time of
+  # the build, an image with nothing new in it stays the same image and its container is not replaced.
   for name in $IMAGES; do
-    if ! APP_VERSION="$version" dc build --quiet "$name"; then
-      for name in $IMAGES; do [ -z "$(image_id "maehai-$name:candidate-old")" ] || docker tag "maehai-$name:candidate-old" "maehai-$name:latest"; done
+    if ! APP_VERSION="$version" BUILDX_NO_DEFAULT_ATTESTATIONS=1 dc build --quiet "$name"; then
+      keep_running_version
       die "The build failed. The shop still runs the version before."
     fi
   done
@@ -167,9 +179,15 @@ main() {
 
   local pending=new plan
   if [ "$first" = 0 ]; then
-    plan="$(dc run --rm --no-deps -T api python manage.py showmigrations --plan)" || die "The new version cannot read the database. The shop still runs the version before."
+    plan="$(dc run --rm --no-deps -T api python manage.py showmigrations --plan)" || { old_images_back; die "The new version cannot read the database. The shop still runs the version before."; }
     pending="$(grep -c '^\[ \]' <<<"$plan" || true)"
     say "Changes to the database: $pending"
+  fi
+
+  if ! dc run --rm --no-deps -T migrate; then
+    record "$version" failed "$pending"
+    [ "$first" = 1 ] || old_images_back
+    die "The change to the database failed. $([ "$first" = 1 ] || echo 'The shop still runs the version before. ')See the log above."
   fi
 
   say "Switching to $version"
@@ -183,9 +201,9 @@ main() {
 
   record "$version" failed "$pending"
   dc ps -a >&2 || true
-  dc logs --tail 40 migrate api shop web worker scheduler >&2 || true
+  dc logs --tail 40 api shop web worker scheduler >&2 || true
   [ "$first" = 0 ] || die "The first start failed. See the log above."
-  [ "$pending" = 0 ] || die "$version does not work, and it came with changes to the database, so the version before is not put back by itself. If only the migration failed, the version before is still running. Otherwise correct the problem and deploy again, or restore the backup made a moment ago (deploy/README.md)."
+  [ "$pending" = 0 ] || die "$version does not work, and it came with changes to the database, so the version before is not put back by itself. Correct the problem and deploy again, or restore the backup made a moment ago (deploy/README.md)."
   say "$version does not work: going back"
   back_to_previous
   die "The shop is back on $(version_running). Send the log above to whoever looks after the code."

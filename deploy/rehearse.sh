@@ -31,8 +31,8 @@ sleep 2; kill $VISITOR
 
 step "What visitors noticed"
 awk '{ n++ } $3 != 200 { bad++; if (!first) first = $1; last = $1; seen[$2 " " $3]++ }
-     END { printf "%d visits, %d without an answer", n, bad; if (bad) printf ", within %d s", last - first + 1; print ""; for (k in seen) print "  " k ": " seen[k]; exit (bad && last - first > 30) }' "$VISITS" \
-  || { echo "The shop was away for more than 30 seconds"; exit 1; }
+     END { printf "%d visits, %d without an answer", n, bad; if (bad) printf ", within %d s", last - first + 1; print ""; for (k in seen) print "  " k ": " seen[k]; exit (bad && last - first > 10) }' "$VISITS" \
+  || { echo "The shop was away for more than 10 seconds"; exit 1; }
 
 step "Orders from before are still there, and new ones come in"
 curl -fsS "$SITE/api/orders/$OLD" | jq -e '.status == "waiting_payment"' >/dev/null

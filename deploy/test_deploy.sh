@@ -21,9 +21,9 @@ case "$1 ${2:-}" in
     shift 5
     case "$1" in
       build) for last; do :; done; [ "${FAIL_BUILD:-}" != "$last" ] || exit 1; echo "$APP_VERSION" > "$(tag "maehai-$last:latest")" ;;
-      up) [ -z "${FAIL_START:-}" ] || exit 1; cp "$(tag maehai-api:latest)" "$FAKE/live" ;;
+      up) case " $* " in *" db redis "*) exit ;; esac; cp "$(tag maehai-api:latest)" "$FAKE/live" ;;
       ps) [ -f "$FAKE/live" ] && echo container; exit 0 ;;
-      run) for ((i = 0; i < ${PENDING:-0}; i++)); do echo "[ ]  orders.0001"; done; echo "[X]  old.0001" ;;
+      run) case " $* " in *" migrate "*|*" migrate") exit "${FAIL_MIGRATE:-0}" ;; esac; for ((i = 0; i < ${PENDING:-0}; i++)); do echo "[ ]  orders.0001"; done; echo "[X]  old.0001" ;;
       exec) cat "$FAKE/live" ;;
     esac ;;
 esac
@@ -66,6 +66,7 @@ FAIL_BACKUP=1 run deploy/deploy.sh;                       is "no backup, no upda
 FAIL_BUILD=shop run deploy/deploy.sh --no-pull;           is "a build that fails leaves the shop alone" "$CODE $(live) $(cat "$FAKE/tags/maehai-api:latest")" "1 $one $one"
 BROKEN="$two" run deploy/deploy.sh;                       is "a version that does not answer: the old one is back" "$CODE $(live)" "1 $one"
 BROKEN="$two" run deploy/deploy.sh;                       is "and again, the same good one" "$CODE $(live)" "1 $one"
+PENDING=1 FAIL_MIGRATE=1 run deploy/deploy.sh;            is "a database change that fails: the old one keeps running" "$CODE $(live) $(cat "$FAKE/tags/maehai-api:latest")" "1 $one $one"
 PENDING=1 BROKEN="$two" run deploy/deploy.sh;             is "not by itself once the database changed" "$CODE $(live)" "1 $two"; says "but it says what to do" "restore the backup"
 run deploy/deploy.sh;                                     is "the repaired version goes in" "$CODE $(live) $(called backup)" "0 $two 1"
 is "and a failed one is never what to go back to" "$(cat "$FAKE/tags/maehai-api:previous")" "$one"

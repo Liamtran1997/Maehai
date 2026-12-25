@@ -36,6 +36,6 @@ COPY --from=build --chown=app:app /repo/apps/shop/public ./apps/shop/public
 LABEL project=maehai
 USER app
 EXPOSE 3000
-HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=5 \
+HEALTHCHECK --interval=15s --timeout=5s --start-period=30s --start-interval=1s --retries=5 \
   CMD wget -qO- http://127.0.0.1:3000/track >/dev/null || exit 1
 CMD ["node", "apps/shop/server.js"]

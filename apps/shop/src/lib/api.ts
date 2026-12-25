@@ -8,9 +8,16 @@ export type Category = Schemas["CategoryOut"];
 
 const BASE_URL = process.env.API_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
+const get = async (req: Request): Promise<Response> => {
+  // While the API is replaced during an update it cannot be reached for a few seconds. Waiting is better than an error page.
+  for (let left = 12; ; left--) {
+    try { return await fetch(req.clone(), { cache: "no-store" }); }
+    catch (e) { if (!left || req.method !== "GET") throw e; await new Promise((r) => setTimeout(r, 500)); }
+  }
+};
 /** Always fresh: prices and promotions must match what the order is charged, to the second.
  * (A cached page could show a promotion that has already ended. The API is cheap enough to ask every time.) */
-const make = (headers: Record<string, string>) => createApiClient(BASE_URL, { headers, fetch: (req) => fetch(req, { cache: "no-store" }) });
+const make = (headers: Record<string, string>) => createApiClient(BASE_URL, { headers, fetch: get });
 const client = { th: make({}), en: make({ "X-Language": "en" }) } satisfies Record<Lang, unknown>;
 
 function unwrap<T>(res: { data?: T; error?: unknown; response: Response }): T {
