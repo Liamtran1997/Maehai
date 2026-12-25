@@ -17,7 +17,7 @@ sed -e 's#^SITE_ADDRESS=.*#SITE_ADDRESS=http://localhost#' -e 's/^PUBLIC_HOST=.*
 
 step "The version before: ${BEFORE:0:7}"
 git checkout -q "$BEFORE"
-dc up -d --build --quiet-pull
+if [ -x deploy/deploy.sh ]; then deploy/deploy.sh --no-pull --any-commit; else dc up -d --build --quiet-pull; fi
 for seed in seed_shipping seed_inventory seed_catalog; do dc exec -T api python manage.py "$seed" >/dev/null; done
 OLD="$(order | jq -r '"\(.number)?token=\(.token)"')"; echo "ordered ${OLD%%\?*}"
 
@@ -30,9 +30,9 @@ deploy/deploy.sh --no-pull --any-commit
 sleep 2; kill $VISITOR
 
 step "What visitors noticed"
-awk '{ n++ } $3 != 200 { bad++; if (!first) first = $1; last = $1; seen[$2 " " $3]++ }
-     END { printf "%d visits, %d without an answer", n, bad; if (bad) printf ", within %d s", last - first + 1; print ""; for (k in seen) print "  " k ": " seen[k]; exit (bad && last - first > 10) }' "$VISITS" \
-  || { echo "The shop was away for more than 10 seconds"; exit 1; }
+awk '{ n++ } $3 != 200 { bad++; if (!($1 in at)) { at[$1]; away++ } seen[$2 " " $3]++ }
+     END { printf "%d visits, %d without an answer, in %d different seconds\n", n, bad, away; for (k in seen) print "  " k ": " seen[k]; exit (away > 5) }' "$VISITS" \
+  || { echo "The shop was away for more than 5 seconds"; exit 1; }
 
 step "Orders from before are still there, and new ones come in"
 curl -fsS "$SITE/api/orders/$OLD" | jq -e '.status == "waiting_payment"' >/dev/null
