@@ -1,4 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import path from "node:path";
 
 /** True when the page is wider than the phone screen (a horizontal scrollbar). Must be false on every page. */
 async function hasSideScroll(page: Page) {
@@ -48,19 +52,36 @@ test("the shop can be installed, in either language, with every icon in place", 
   }
 });
 
-test("without a connection: a clear page in the visitor's language, never an old one", async ({ page, context }) => {
-  await page.goto("/");
-  // The shop starts this itself only when built for real; the suite runs the development server.
+test("without a connection: a clear page in the visitor's language, never an old one", async ({ page, request }) => {
+  // The real sw.js and offline pages on a server this test can switch off. Pretending to be offline does not reliably reach
+  // a service worker, and the shop only starts it when built for real, while the suite runs the development server.
+  const files: Record<string, { type: string; body: Buffer }> = {
+    "/sw.js": { type: "text/javascript", body: readFileSync(path.resolve(__dirname, "../../apps/shop/public/sw.js")) },
+    "/brand/logo.png": { type: "image/png", body: await (await request.get("/brand/logo.png")).body() },
+  };
+  for (const u of ["/th/offline.html", "/en/offline.html"]) files[u] = { type: "text/html; charset=utf-8", body: await (await request.get(u)).body() };
+  const server = createServer((req, res) => {
+    const f = files[req.url!] ?? { type: "text/html", body: Buffer.from("<h1>open</h1>") };
+    res.writeHead(200, { "Content-Type": f.type }).end(f.body);
+  });
+  const start = (port: number) => new Promise<void>((done) => server.listen(port, "localhost", done));
+  const stop = () => new Promise<void>((done) => { server.close(() => done()); server.closeAllConnections(); });
+  await start(0);
+  const { port } = server.address() as AddressInfo;
+  const at = `http://localhost:${port}`;
+
+  await page.goto(at);
   await page.evaluate(async () => { await navigator.serviceWorker.register("/sw.js"); await navigator.serviceWorker.ready; });
   await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
-  await context.setOffline(true);
-  await page.goto("/products");
+  await stop();
+  await page.goto(`${at}/products`);
   await expect(page.getByRole("heading", { name: "ไม่มีอินเทอร์เน็ต" })).toBeVisible();
-  await page.goto("/en/products");
+  await page.goto(`${at}/en/products`);
   await expect(page.getByRole("heading", { name: "No connection" })).toBeVisible();
-  await context.setOffline(false);
-  await page.goto("/products");
-  await expect(page.getByRole("heading", { name: "สินค้าของเรา" })).toBeVisible();
+  await start(port);
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("heading", { name: "open" })).toBeVisible();
+  await stop();
 });
 
 test("privacy and terms pages are reachable and marked as draft", async ({ page }) => {
