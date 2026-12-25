@@ -39,6 +39,7 @@ test("customer checks out: consent is required, then the order and PromptPay QR 
 test("customer uploads the transfer slip", async ({ page }) => {
   await page.goto(orderUrl);
   await page.locator("#slip").setInputFiles({ ...SLIP, name: path.basename(SLIP.name) });
+  await expect(page.getByRole("img", { name: "รูปสลิปที่เลือก" })).toBeVisible();      // seen before it is sent
   await page.getByRole("button", { name: "ส่งสลิป" }).click();
   await expect(page.getByText("ร้านได้รับสลิปแล้ว")).toBeVisible();
 });
@@ -103,4 +104,18 @@ test("an order that comes in shows up in the back office by itself", async ({ pa
   const { number } = await placed.json();
   await expect(page.getByRole("link", { name: `คำสั่งซื้อใหม่ ${number}` })).toBeVisible({ timeout: 30_000 });
   await expect(page.locator(".order-card", { hasText: number })).toBeVisible();       // a phone shows each order as a card
+});
+
+test("on a phone no list of the back office has to be scrolled sideways", async ({ page }) => {
+  await page.goto(`${ADMIN}/login`);
+  await page.getByLabel("ชื่อผู้ใช้").fill("owner");
+  await page.getByLabel("รหัสผ่าน").fill("E2e-owner-pass-1");
+  await page.getByRole("button", { name: "เข้าสู่ระบบ" }).click();
+  await expect(page.getByRole("heading", { name: "ภาพรวม" })).toBeVisible();
+  for (const path of ["/products", "/staff", "/categories", "/coupons", "/promotions", "/campaigns", "/warehouse?tab=docs", "/warehouse?tab=report"]) {
+    await page.goto(ADMIN + path);
+    await expect(page.locator(".mh-tablewrap--cards td").first()).toBeVisible();
+    const wide = await page.locator(".mh-tablewrap--cards").evaluateAll((all) => all.filter((e) => e.scrollWidth > e.clientWidth + 1).length);
+    expect(wide, path).toBe(0);
+  }
 });

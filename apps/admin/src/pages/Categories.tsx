@@ -1,3 +1,5 @@
+import { reveal } from "../lib/reveal";
+import { CardTable } from "../components/CardTable";
 import { Perm } from "@maehai/api-client";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
@@ -47,9 +49,8 @@ export function Categories() {
       </div>
       <p className="sm ink-muted">{t("หมวดหมู่ที่ซ่อนจะหายจากหน้าร้านพร้อมสินค้าทั้งหมดในหมวด และลูกค้าสั่งสินค้าในหมวดนั้นไม่ได้ ลบได้เฉพาะหมวดที่ไม่มีสินค้า")}</p>
       <ErrorNotice error={cats.error ?? toggle.error ?? remove.error} />
-      <div className="cols cols--2-1" style={{ alignItems: "start" }}>
-        <div className="mh-tablewrap">
-          <table className="mh-table">
+      <div className="cols cols--2-1 cols--list" style={{ alignItems: "start" }}>
+        <CardTable>
             <thead><tr><th>{t("ลำดับ")}</th><th>{t("หมวดหมู่")}</th><th className="r">{t("สินค้า")}</th><th>{t("แสดงบนร้าน")}</th><th /></tr></thead>
             <tbody>
               {cats.data?.map((c) => (
@@ -65,8 +66,7 @@ export function Categories() {
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
+          </CardTable>
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           {confirmDelete && (
             <div className="notice notice--warn" role="alert" style={{ flexDirection: "column" }}>
@@ -75,7 +75,7 @@ export function Categories() {
             </div>
           )}
           {form && (
-            <form className="apanel" onSubmit={onSubmit}>
+            <form key={form.id ?? "new"} ref={reveal} className="apanel" onSubmit={onSubmit}>
               <div className="apanel-head"><h2>{form.id ? t("แก้ไขหมวดหมู่") : t("เพิ่มหมวดหมู่")}</h2><button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setForm(null)}>{t("ปิด")}</button></div>
               <div className="mh-field"><label className="mh-label" htmlFor="cn">{t("ชื่อหมวดหมู่")}</label><input className="mh-input" id="cn" required maxLength={100} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} /></div>
               <div className="mh-field"><label className="mh-label" htmlFor="cne">{t("ชื่อภาษาอังกฤษ (ถ้ามี)")}</label><input className="mh-input" id="cne" lang="en" maxLength={100} value={form.name_en} onChange={(e) => setForm({ ...form, name_en: e.target.value })} /></div>

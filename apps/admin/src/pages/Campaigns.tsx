@@ -1,3 +1,4 @@
+import { CardTable } from "../components/CardTable";
 import { Perm } from "@maehai/api-client";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -69,8 +70,7 @@ function CampaignSummary() {
       <ErrorNotice error={q.error} />
       {q.data && q.data.items.length === 0 && <p className="ink-muted">{t("ยังไม่มีแคมเปญ")}</p>}
       {q.data && q.data.items.length > 0 && (
-        <div className="mh-tablewrap" style={{ border: 0 }}>
-          <table className="mh-table">
+        <CardTable>
             <thead><tr><th>{t("แคมเปญ")}</th><th>{t("สถานะ")}</th><th className="r">{t("ออเดอร์ที่จ่ายแล้ว")}</th><th className="r">{t("ยอดสินค้า")}</th><th className="r">{t("กดปุ่มบนหน้าแรก")}</th></tr></thead>
             <tbody>
               {q.data.items.map((c) => (
@@ -83,8 +83,7 @@ function CampaignSummary() {
                 </tr>
               ))}
             </tbody>
-          </table>
-        </div>
+          </CardTable>
       )}
       <p className="small muted" style={{ margin: "8px 0 0" }}>{t("นับเฉพาะออเดอร์ที่ชำระเงินแล้วและไม่ถูกยกเลิก ในช่วงเวลาที่แคมเปญแสดงอยู่")}</p>
     </section>
@@ -116,8 +115,7 @@ function CampaignList() {
         <span className="small muted" style={{ marginLeft: "auto" }}>{items.length} {t("รายการ##count")}</span>
       </div>
       <ErrorNotice error={list.error ?? end.error ?? copy.error} />
-      <div className="mh-tablewrap">
-        <table className="mh-table">
+      <CardTable>
           <thead><tr><th>{t("แคมเปญ")}</th><th>{t("หน้าตา")}</th><th>{t("ช่วงเวลา")}</th><th>{t("ส่วนหัว")}</th><th>{t("สถานะ")}</th><th><span style={{ position: "absolute", left: -9999 }}>{t("จัดการ")}</span></th></tr></thead>
           <tbody>
             {items.map((c) => (
@@ -141,8 +139,7 @@ function CampaignList() {
             ))}
             {list.data && items.length === 0 && <tr><td colSpan={6}>{(list.data?.items.length ?? 0) === 0 ? <EmptyState title={t("ยังไม่มีแคมเปญ")} hint={t("เปลี่ยนหน้าร้านตามเทศกาล ตั้งเวลาเปิดและปิดล่วงหน้า แล้วระบบจะเปลี่ยนให้เอง")}>{canEdit && <Link className="mh-btn mh-btn--primary mh-btn--sm btn-link" to="/campaigns/new">{t("สร้างแคมเปญแรก")}</Link>}</EmptyState> : <p className="ink-muted">{t("ยังไม่มีแคมเปญในกลุ่มนี้")}</p>}</td></tr>}
           </tbody>
-        </table>
-      </div>
+        </CardTable>
     </>
   );
 }

@@ -1,3 +1,5 @@
+import { reveal } from "../lib/reveal";
+import { CardTable } from "../components/CardTable";
 import { Perm, discountText, noticeText } from "@maehai/api-client";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
@@ -74,9 +76,8 @@ export function Promotions() {
       </div>
       <p className="sm ink-muted">{t("ส่วนลดไม่ซ้อนกัน ถ้าสินค้าอยู่ในหลายโปรโมชันพร้อมกัน ลูกค้าได้ส่วนลดที่มากที่สุดเพียงอันเดียว ราคาในคำสั่งซื้อจะถูกบันทึกตอนสั่ง ปิดโปรโมชันภายหลังไม่กระทบคำสั่งซื้อเก่า")}</p>
       <ErrorNotice error={promos.error ?? end.error} />
-      <div className="cols cols--2-1" style={{ alignItems: "start" }}>
-        <div className="mh-tablewrap">
-          <table className="mh-table">
+      <div className="cols cols--2-1 cols--list" style={{ alignItems: "start" }}>
+        <CardTable>
             <thead><tr><th>{t("โปรโมชัน")}</th><th>{t("ส่วนลด")}</th><th>{t("ใช้กับ")}</th><th>{t("ช่วงเวลา")}</th><th>{t("สถานะ")}</th><th /></tr></thead>
             <tbody>
               {promos.data?.map((p) => (
@@ -94,11 +95,10 @@ export function Promotions() {
               ))}
               {promos.data?.length === 0 && <tr><td colSpan={6}><EmptyState title={t("ยังไม่มีโปรโมชัน")} hint={t("ตั้งราคาลดให้สินค้าหรือทั้งร้านตามช่วงเวลา ราคาที่ลดจะแสดงบนหน้าร้านให้อัตโนมัติ")}>{canManage && <button type="button" className="mh-btn mh-btn--primary mh-btn--sm" onClick={() => show(blank())}>{t("สร้างโปรโมชันแรก")}</button>}</EmptyState></td></tr>}
             </tbody>
-          </table>
-        </div>
+          </CardTable>
 
         {form && (
-          <form className="apanel" onSubmit={onSubmit}>
+          <form key={form.id ?? "new"} ref={reveal} className="apanel" onSubmit={onSubmit}>
             <div className="apanel-head"><h2>{form.id ? t("แก้ไขโปรโมชัน") : t("สร้างโปรโมชัน")}</h2><button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => show(null)}>{t("ปิด")}</button></div>
             <div className="mh-field"><label className="mh-label" htmlFor="mn">{t("ชื่อโปรโมชัน")}</label><input className="mh-input" id="mn" maxLength={100} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder={t("เช่น ลดรับสงกรานต์")} /><span className="mh-help">{t("ลูกค้าเห็นชื่อนี้บนหน้าสินค้า")}</span></div>
             <div className="mh-field"><label className="mh-label" htmlFor="mne">{t("ชื่อภาษาอังกฤษ (ถ้ามี)")}</label><input className="mh-input" id="mne" lang="en" maxLength={100} value={form.name_en} onChange={(e) => setForm({ ...form, name_en: e.target.value })} /></div>

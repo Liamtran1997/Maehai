@@ -81,3 +81,11 @@ Quyền theo vai trò: [staff-permissions.md](staff-permissions.md). Kho: [inven
 - Tìm theo tên hoặc số; sắp theo mua gần nhất, chi nhiều nhất, mua nhiều lần nhất. Trang từng khách có tổng chi, món hay mua và các đơn.
 - Chỉ chủ tiệm và quản lý (`customers.view`). Địa chỉ trang dùng số đơn, không dùng số điện thoại, để số không nằm trong nhật ký máy chủ.
 - Khách đã xoá dữ liệu thì không còn ở đây. Một người dùng hai số được tính là hai khách.
+
+## 10. Danh sách trên điện thoại (25/12/2026)
+
+- Dưới 900 px, mỗi dòng của bảng thành một thẻ, không phải cuộn ngang: món, danh mục, khuyến mãi, mã giảm giá, chiến dịch, nhân viên, nhật ký, phiếu, kiểm kê, nguyên liệu, nguồn hàng, báo cáo kho.
+- Bảng mới thì dùng `<CardTable>` thay cho `<div class="mh-tablewrap"><table>`. Tên cột tự thành nhãn của từng ô.
+- Giữ dạng bảng: bảng quyền (phải so nhiều cột) và các bảng ngắn vừa màn hình.
+- Form sửa mở phía trên danh sách và trang tự cuộn tới đó (`lib/reveal.ts`).
+- Phiếu kho ghi **tên chi nhánh**, không ghi mã. API gửi kèm tên vì người của một chi nhánh không tra được chi nhánh kia.

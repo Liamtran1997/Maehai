@@ -41,3 +41,14 @@ Mã giảm giá: [coupons.md](coupons.md). Tồn và giữ hàng: [inventory.md]
 - Mở đơn bằng link không làm máy nhớ đơn đó, để máy của nhân viên không giữ đơn của khách.
 - "สั่งซ้ำ" có ở danh sách này và ở trang đơn, trừ khi đơn còn chờ trả tiền. Nút bỏ các món vào giỏ theo **giá hôm nay**, không quá số còn bán, và ghi rõ món nào thiếu hoặc không còn bán. Khách vẫn đặt và chọn ngày như bình thường.
 - Trang đơn tự cập nhật mỗi 5 giây khi chờ tiền, mỗi phút khi tiệm đang chuẩn bị.
+
+## 8. Danh sách món và giỏ hàng (25/12/2026)
+
+- **Món một cỡ:** nút "+" trên thẻ bỏ thẳng một cái vào giỏ, không mở trang. Nút mờ đi khi giỏ đã có hết số còn bán.
+- **Món nhiều cỡ:** thẻ có nút "เลือก" mở trang món. Ghi "เริ่มต้น" chỉ khi các cỡ khác giá. Món hết hàng có nút "ดู".
+- Giỏ hàng và trang món: gõ được số lượng, tối đa 99 và không quá số còn bán ở trang món. Số không giảm xuống dưới 1; xoá món bằng nút thùng rác, có "เลิกทำ" để lấy lại.
+
+## 9. Ảnh slip (25/12/2026)
+
+- Chọn ảnh xong thì thấy ngay ảnh đó, đổi được trước khi gửi.
+- Ảnh quá 5 MB bị báo ngay trên máy, không phải chờ tải lên. API vẫn kiểm tra lại.

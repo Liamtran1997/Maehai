@@ -54,7 +54,10 @@ def serialize_list(request, p: Product, amap: dict, prices: dict[int, Price], *,
     cheapest = min(variants, key=lambda v: prices[v.id].satang) if variants else None
     best = max((prices[v.id] for v in variants), key=lambda x: x.list_satang - x.satang, default=None)
     cp = prices[cheapest.id] if cheapest else None
+    only = variants[0] if len(variants) == 1 else None
     return {
+        "price_varies": len({prices[v.id].satang for v in variants}) > 1,
+        "only_size": {"sku": only.sku, "label": say(only, "label"), "price_satang": prices[only.id].satang, "available": amap.get(only.id)} if only else None,
         "in_stock": any(amap.get(v.id) is None or amap[v.id] > 0 for v in variants),
         "slug": p.slug, "name": say(p, "name"), "subtitle": say(p, "subtitle"), "category": _category(p.category, say),
         "badge": p.badge, "bands": p.bands, "image_url": _primary_url(request, p), "thumb_url": _primary_thumb_url(request, p),

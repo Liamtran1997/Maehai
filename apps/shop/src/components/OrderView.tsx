@@ -1,13 +1,14 @@
 "use client";
 import { AccountStatus, OrderEventKind, OrderStatus, PaymentMethod, PaymentStatus, label, orderEventText } from "@maehai/api-client";
 import { formatClock, formatDate, formatDateTime, formatTHB } from "@maehai/ui";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { to } from "../i18n";
 import { useLang } from "../i18n/context";
 import { ui } from "../i18n/ui";
 import { OrderPill, isChecking, mayReorder } from "./OrderPill";
 import { PayQr } from "./PayQr";
 import { Reorder } from "./Reorder";
+import { SlipPicker } from "./SlipPicker";
 import { API_URL, LANG_HEADERS, api, errorText, type Order, type Payment } from "../lib/client-api";
 
 const POLL_STATUSES = new Set<string>([OrderStatus.PENDING_QUOTE, OrderStatus.WAITING_PAYMENT]);
@@ -312,12 +313,11 @@ function SlipForm({ order, current, onSent }: { order: Order; current: Payment |
   const [paidId, setPaidId] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const [file, setFile] = useState<File | null>(null);
   // What is still missing belongs to the attempt it is missing from.
   const others = current?.status === PaymentStatus.SHORT ? [] : order.other_qrs;
 
   async function send() {
-    const file = fileRef.current?.files?.[0];
     if (!file) return setError(t.choose);
     if (others.length > 0 && paidId === null) return setError(t.whichQrMissing);
     setBusy(true); setError(null);
@@ -342,13 +342,9 @@ function SlipForm({ order, current, onSent }: { order: Order; current: Payment |
           {others.map((q) => <label key={q.id}><input type="radio" name="paid-qr" checked={paidId === q.id} onChange={() => { setPaidId(q.id); setError(null); }} /> {t.oldQr} · {accountText(q.account)}</label>)}
         </fieldset>
       )}
-      <div className="mh-field" style={{ textAlign: "left" }}>
-        <label className="mh-label" htmlFor="slip">{t.attach}</label>
-        <input className="mh-input" style={{ paddingTop: 8 }} id="slip" type="file" accept="image/jpeg,image/png,image/webp" ref={fileRef} />
-        <span className="mh-help">{t.files}</span>
-      </div>
+      <SlipPicker file={file} onPick={setFile} onError={setError} />
       {error && <div className="notice notice--warn" role="alert"><p>{error}</p></div>}
-      <button className="mh-btn mh-btn--secondary" type="button" onClick={() => void send()} disabled={busy}>{busy ? t.sending : t.send}</button>
+      <button className={`mh-btn ${file ? "mh-btn--primary" : "mh-btn--secondary"}`} type="button" onClick={() => void send()} disabled={busy}>{busy ? t.sending : t.send}</button>
     </>
   );
 }

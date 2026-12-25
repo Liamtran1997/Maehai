@@ -1,3 +1,4 @@
+import { CardTable } from "../../components/CardTable";
 import { DocKind, Perm } from "@maehai/api-client";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -41,22 +42,20 @@ export function CountsTab() {
           </div>
         )}
         <ErrorNotice error={start.error ?? counts.error} />
-        <div className="mh-tablewrap">
-          <table className="mh-table">
+        <CardTable>
             <thead><tr><th>{t("เลขที่")}</th><th>{t("สาขา")}</th><th>{t("สถานะ")}</th><th>{t("วันที่")}</th></tr></thead>
             <tbody>
               {counts.data?.map((d) => (
                 <tr key={d.number} className={d.number === open ? "sel" : ""} onClick={() => { if (d.number !== open && confirmLeave()) setOpen(d.number); }} style={{ cursor: "pointer" }}>
                   <td><span className="mh-code">{d.number}</span></td>
-                  <td>{d.to_branch ?? "—"}</td>
+                  <td>{d.to_branch_name ?? "—"}</td>
                   <td className="wrap">{label("DocStatus", d.status)}</td>
                   <td className="xs">{showDate(d.created_at)}</td>
                 </tr>
               ))}
               {counts.data?.length === 0 && <tr><td colSpan={4} className="ink-muted">{t("ยังไม่มีการนับ")}</td></tr>}
             </tbody>
-          </table>
-        </div>
+          </CardTable>
       </div>
       <div style={{ display: "grid", gap: 16, minWidth: 0 }}>
         {detail.data?.kind === DocKind.COUNT ? <CountSheet key={detail.data.number} doc={detail.data} onDone={refresh} onClose={() => setOpen(null)} /> : (

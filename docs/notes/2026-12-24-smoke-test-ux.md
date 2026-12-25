@@ -1,6 +1,6 @@
 # Smoke test và review UX
 
-**B1–B9 đã sửa ngày 24/12/2026** (test: `apps/api/tests/test_smoke_fixes.py`). **Đã làm cùng ngày:** U1–U5 và U8 ([spec](../specs/checkout.md)), U11–U16 ([spec](../specs/back-office.md)). **Đã làm 25/12/2026:** U7 ([spec](../specs/checkout.md), mục 7). Còn U6, U9, U10, U17, U18. Bản được thử: `7c854c3`. Shop chạy bản production, quản trị chạy bản dev, database tạm.
+**B1–B9 đã sửa ngày 24/12/2026** (test: `apps/api/tests/test_smoke_fixes.py`). **Đã làm cùng ngày:** U1–U5 và U8 ([spec](../specs/checkout.md)), U11–U16 ([spec](../specs/back-office.md)). **Đã làm 25/12/2026:** U6, U7, U9, U10 ([spec](../specs/checkout.md), mục 7–9), U17, U18 ([spec](../specs/back-office.md), mục 10). Bản được thử: `7c854c3`. Shop chạy bản production, quản trị chạy bản dev, database tạm.
 
 ## 1. Kết luận
 

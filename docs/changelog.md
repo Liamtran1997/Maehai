@@ -4,6 +4,10 @@ Mới nhất ở trên. Mỗi dòng: thay đổi gì, kèm link spec hoặc ghi 
 Các mục trước 23/12/2026 được tóm tắt lại từ git, bắt đầu từ 13/10/2026; cũ hơn thì xem `git log`.
 
 ## 25/12/2026
+- Shop: nút "+" bỏ thẳng món một cỡ vào giỏ; món nhiều cỡ ghi "เริ่มต้น" và nút "เลือก" ([spec](specs/checkout.md), mục 8).
+- Shop, giỏ hàng: gõ được số lượng, có nút xoá và lấy lại ([spec](specs/checkout.md), mục 8).
+- Shop: xem trước ảnh slip khi gửi, báo ngay nếu ảnh quá lớn ([spec](specs/checkout.md), mục 9).
+- Quản trị trên điện thoại: các danh sách hiện dạng thẻ, không phải cuộn ngang; phiếu kho ghi tên chi nhánh thay cho mã ([spec](specs/back-office.md), mục 10).
 - Đơn hàng: thêm trạng thái "พร้อมรับที่ร้าน" cho đơn khách tự đến lấy; khách nhận tin LINE khi hàng sẵn sàng ([spec](specs/back-office.md), mục 2).
 - Quản trị: đơn mới và slip mới tự hiện kèm âm thanh, danh sách đơn tự cập nhật; tắt tiếng ở trang đơn hàng ([spec](specs/back-office.md), mục 4).
 - Shop: trang "ติดตาม" hiện các đơn gần đây trên máy, có nút "สั่งซ้ำ" theo giá hôm nay ([spec](specs/checkout.md), mục 7).

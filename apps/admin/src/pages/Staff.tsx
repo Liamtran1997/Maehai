@@ -1,3 +1,5 @@
+import { reveal } from "../lib/reveal";
+import { CardTable } from "../components/CardTable";
 import { type AuditAction, BranchKind, Role } from "@maehai/api-client";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
@@ -66,9 +68,8 @@ export function Staff() {
       <ErrorNotice error={staff.error ?? reset.error} />
 
       {tab === "people" && (
-        <div className="cols cols--2-1" style={{ alignItems: "start" }}>
-          <div className="mh-tablewrap">
-            <table className="mh-table">
+        <div className="cols cols--2-1 cols--list" style={{ alignItems: "start" }}>
+          <CardTable>
               <thead><tr><th>{t("พนักงาน")}</th><th>{t("ตำแหน่ง")}</th><th>{t("เข้าล่าสุด")}</th><th>{t("สถานะ")}</th><th /></tr></thead>
               <tbody>
                 {staff.data?.map((s) => (
@@ -90,12 +91,11 @@ export function Staff() {
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+            </CardTable>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
             {phoneFor && (
-              <section className="apanel" role="alert">
+              <section key={phoneFor.id} ref={reveal} className="apanel" role="alert">
                 <h2>{t("ทำโทรศัพท์หาย")}: {phoneFor.username}</h2>
                 <p className="sm">{t("ปิดการยืนยันสองขั้นตอนของบัญชีนี้ ให้เข้าด้วยรหัสผ่านอย่างเดียวจนกว่าจะตั้งใหม่ โทรหรือเจอตัวก่อน ให้แน่ใจว่าเป็นเจ้าของบัญชีจริง")}</p>
                 <ErrorNotice error={resetTwoStep.error} />
@@ -103,7 +103,7 @@ export function Staff() {
               </section>
             )}
             {resetFor && (
-              <form className="apanel" onSubmit={(e) => { e.preventDefault(); reset.mutate(); }}>
+              <form key={resetFor.id} ref={reveal} className="apanel" onSubmit={(e) => { e.preventDefault(); reset.mutate(); }}>
                 <div className="apanel-head"><h2>{t("รีเซ็ตรหัสผ่าน")} {resetFor.username}</h2><button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setResetFor(null)}>{t("ปิด")}</button></div>
                 <div className="mh-field"><label className="mh-label" htmlFor="rp">{t("รหัสผ่านชั่วคราวใหม่")}</label><input className="mh-input" id="rp" type="text" autoComplete="off" value={resetPw} onChange={(e) => setResetPw(e.target.value)} required minLength={10} /><span className="mh-help">{t("ส่งให้พนักงานทางช่องทางส่วนตัว เขาจะถูกออกจากระบบทุกอุปกรณ์และต้องตั้งรหัสใหม่ตอนเข้าครั้งหน้า")}</span></div>
                 <ErrorNotice error={reset.error} />
@@ -111,7 +111,7 @@ export function Staff() {
               </form>
             )}
             {form && (
-              <form className="apanel" onSubmit={onSubmit}>
+              <form key={form.id ?? "new"} ref={reveal} className="apanel" onSubmit={onSubmit}>
                 <div className="apanel-head"><h2>{form.id ? t("แก้ไขพนักงาน") : t("เพิ่มพนักงาน")}</h2><button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setForm(null)}>{t("ปิด")}</button></div>
                 <div className="mh-field"><label className="mh-label" htmlFor="su">{t("ชื่อผู้ใช้")}</label><input className="mh-input" id="su" value={form.username} disabled={!!form.id} onChange={(e) => setForm({ ...form, username: e.target.value })} required minLength={3} maxLength={30} autoCapitalize="none" /><span className="mh-help">{t("a-z ตัวเลข จุด ขีดกลาง ขีดล่าง ตั้งแล้วเปลี่ยนไม่ได้")}</span></div>
                 <div className="mh-field"><label className="mh-label" htmlFor="sd">{t("ชื่อที่แสดง")}</label><input className="mh-input" id="sd" value={form.display_name} maxLength={80} onChange={(e) => setForm({ ...form, display_name: e.target.value })} /></div>
@@ -167,8 +167,7 @@ export function Staff() {
       )}
 
       {tab === "audit" && (
-        <div className="mh-tablewrap">
-          <table className="mh-table">
+        <CardTable>
             <thead><tr><th>{t("เมื่อ")}</th><th>{t("ใคร")}</th><th>{t("ทำอะไร")}</th><th>{t("รายการ")}</th><th>{t("รายละเอียด")}</th><th>IP</th></tr></thead>
             <tbody>
               {audit.data?.map((a, i) => (
@@ -179,8 +178,7 @@ export function Staff() {
               ))}
               {audit.data?.length === 0 && <tr><td colSpan={6} className="ink-muted">{t("ยังไม่มีประวัติ")}</td></tr>}
             </tbody>
-          </table>
-        </div>
+          </CardTable>
       )}
     </>
   );

@@ -1,3 +1,4 @@
+import { CardTable } from "../../components/CardTable";
 import { Perm } from "@maehai/api-client";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
@@ -195,8 +196,7 @@ export function ProductEditor({ initial, categories, onClose }: { initial: Form;
           <h2>{t("ขนาดและราคา")}</h2>
           <div>
             <p className="mh-label" style={{ marginBottom: 8 }}>{t("ขนาดและราคา (ราคาปกติก่อนลด)")}</p>
-            <div className="mh-tablewrap">
-              <table className="mh-table">
+            <CardTable>
                 <thead><tr><th>{t("ขนาด##table")}</th><th>{t("ขนาด (อังกฤษ)")}</th><th>SKU</th><th className="r">{t("ราคา (บาท)")}</th><th className="r">{t("น้ำหนัก (กรัม)")}</th><th>{t("นับสต็อก##track")}</th><th /></tr></thead>
                 <tbody>
                   {form.variants.map((v, i) => (
@@ -211,8 +211,7 @@ export function ProductEditor({ initial, categories, onClose }: { initial: Form;
                     </tr>
                   ))}
                 </tbody>
-              </table>
-            </div>
+              </CardTable>
             <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" style={{ marginTop: 8 }} onClick={() => set("variants", [...form.variants, blankVariant()])}>{t("เพิ่มขนาด")}</button>
             {form.variants.some((v) => !v.existing && !v.track) && <div className="notice notice--warn" style={{ marginTop: 8 }}><p>{t("ขนาดที่ไม่นับสต็อกจะขายได้ไม่จำกัด ใช้กับของที่ทำตามสั่งเท่านั้น")}</p></div>}
             <p className="xs ink-muted" style={{ marginTop: 8 }}>{t("น้ำหนักจะแสดงให้ลูกค้าเห็นในหน้าสินค้า ใส่ราคาปกติเสมอ ส่วนลดตั้งที่หน้า “โปรโมชัน” ขนาดที่ลบออกจะหยุดขาย แต่ไม่หายจากคำสั่งซื้อเก่า สต็อกจัดการที่หน้า “สต็อก”")}</p>

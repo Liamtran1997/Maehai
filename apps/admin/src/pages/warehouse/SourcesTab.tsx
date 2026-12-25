@@ -1,3 +1,5 @@
+import { reveal } from "../../lib/reveal";
+import { CardTable } from "../../components/CardTable";
 import { SourceKind } from "@maehai/api-client";
 import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
@@ -26,8 +28,7 @@ export function SourcesTab() {
   const onSubmit = (e: FormEvent) => { e.preventDefault(); save.mutate(); };
   return (
     <div className="cols cols--2-1" style={{ alignItems: "start" }}>
-      <div className="mh-tablewrap">
-        <table className="mh-table">
+      <CardTable>
           <thead><tr><th>{t("แหล่งสินค้า")}</th><th>{t("ประเภท")}</th><th>{t("สถานะ")}</th><th /></tr></thead>
           <tbody>
             {sources.data?.map((s) => (
@@ -40,9 +41,8 @@ export function SourcesTab() {
             ))}
             {sources.data?.length === 0 && <tr><td colSpan={4} className="ink-muted">{t("ยังไม่มีแหล่งสินค้า")}</td></tr>}
           </tbody>
-        </table>
-      </div>
-      <form className="apanel" onSubmit={onSubmit}>
+        </CardTable>
+      <form key={editing ?? "new"} ref={editing ? reveal : undefined} className="apanel" onSubmit={onSubmit}>
         <div className="apanel-head"><h2>{editing ? t("แก้ไขแหล่งสินค้า") : t("เพิ่มแหล่งสินค้า")}</h2>{editing && <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setEditing(null)}>{t("ยกเลิก")}</button>}</div>
         <div className="mh-field"><label className="mh-label" htmlFor="sn">{t("ชื่อ")}</label><input className="mh-input" id="sn" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></div>
         <div className="form-grid">

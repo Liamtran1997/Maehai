@@ -1,3 +1,4 @@
+import { CardTable } from "../../components/CardTable";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { KEY } from "../../lib/queries";
@@ -41,8 +42,7 @@ export function ReportTab() {
               : <span className="mh-status mh-status--cancel" data-glyph="✕">{t("มี")} {report.data.unbalanced} {t("รายการที่ยอดไม่ตรง ต้องตรวจก่อน")}</span>}
             <span className="xs ink-muted"> {t("· ยอดปลายงวด = ยอดต้นงวด + การเคลื่อนไหวในช่วง และต้องเท่ากับของที่มีจริงในระบบ")}</span>
           </p>
-          <div className="mh-tablewrap">
-            <table className="mh-table">
+          <CardTable>
               <thead><tr style={{ whiteSpace: "normal" }}><th>{t("รายการ")}</th><th className="r">{t("ต้นงวด")}</th><th>{t("การเคลื่อนไหว")}</th><th className="r">{t("ปลายงวด")}</th><th className="r">{t("มีอยู่")}</th><th className="r">{t("กำลังส่ง (เข้า/ออก)")}</th><th className="r">{t("หาย")}</th><th className="r">{t("ทิ้ง")}</th></tr></thead>
               <tbody>
                 {report.data.rows.map((r) => (
@@ -59,8 +59,7 @@ export function ReportTab() {
                 ))}
                 {report.data.rows.length === 0 && <tr><td colSpan={8} className="ink-muted">{t("ยังไม่มีการเคลื่อนไหวในช่วงนี้")}</td></tr>}
               </tbody>
-            </table>
-          </div>
+            </CardTable>
         </>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { CardTable } from "../../components/CardTable";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { KEY, useRefresh } from "../../lib/queries";
@@ -22,8 +23,7 @@ export function PlacesTab() {
     <div style={{ display: "grid", gap: 12, maxWidth: 820 }}>
       <p className="sm ink-muted">{t("แจ้งเตือนคลังของแต่ละสาขาจะส่งเข้ากลุ่ม LINE ของสาขานั้น เว้นว่างไว้จะใช้กลุ่มกลางของร้าน รหัสกลุ่มขึ้นต้นด้วย C ดูได้จากบอท LINE (พิมพ์ /id ในกลุ่ม)")}</p>
       <ErrorNotice error={save.error} />
-      <div className="mh-tablewrap">
-        <table className="mh-table">
+      <CardTable>
           <thead><tr><th>{t("สาขา")}</th><th>{t("ประเภท")}</th><th>{t("รหัสกลุ่ม LINE")}</th><th /></tr></thead>
           <tbody>
             {places.data?.map((p) => {
@@ -40,8 +40,7 @@ export function PlacesTab() {
               );
             })}
           </tbody>
-        </table>
-      </div>
+        </CardTable>
     </div>
   );
 }

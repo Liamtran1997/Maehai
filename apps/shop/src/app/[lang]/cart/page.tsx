@@ -4,7 +4,8 @@ import { PriceChanges } from "../../../components/PriceChanges";
 import { ShopHeader } from "../../../components/ShopHeader";
 import { Stepper } from "../../../components/Stepper";
 import { TrackOnMount } from "../../../components/Analytics";
-import { useCart } from "../../../lib/cart";
+import { useState } from "react";
+import { useCart, type CartLine } from "../../../lib/cart";
 import { to } from "../../../i18n";
 import { useLang } from "../../../i18n/context";
 import { ui } from "../../../i18n/ui";
@@ -14,12 +15,19 @@ export default function CartPage() {
   const lang = useLang();
   const u = ui(lang);
   const t = u.cartPage;
+  const [removed, setRemoved] = useState<CartLine | null>(null);
+  const remove = (l: CartLine) => { cart.setQty(l.sku, 0); setRemoved(l); };
   return (
     <>
       <ShopHeader lang={lang} />
       <section className="sec sec--tight" style={{ paddingTop: 24 }}>
         <h1 style={{ font: "500 32px/1.4 var(--font-display)" }}>{t.title}</h1>
 
+        <div className="live" aria-live="polite">
+          {removed && !cart.lines.some((l) => l.sku === removed.sku) && (
+            <div className="notice notice--info"><p>{t.removed(removed.productName)} <button type="button" className="linklike" onClick={() => { cart.add(removed); setRemoved(null); }}>{t.undo}</button></p></div>
+          )}
+        </div>
         {cart.ready && cart.lines.length === 0 && (
           <div className="panel" style={{ textAlign: "center", padding: 32 }}>
             <p className="ink-muted">{t.empty}</p>
@@ -43,9 +51,14 @@ export default function CartPage() {
                     <div className="grow">
                       <a className="bold" style={{ color: "var(--ink)", textDecoration: "none" }} href={to(lang, `/products/${l.slug}`)}>{l.productName}</a>
                       <p className="sm ink-muted">{l.variantLabel} · {formatTHB(l.unitPriceSatang, { hideZeroSatang: true })}</p>
-                      <p className="sm num bold">{formatTHB(l.unitPriceSatang * l.quantity, { hideZeroSatang: true })}</p>
+                      <div className="cartline__do">
+                        <Stepper small name={`${l.productName} (${l.variantLabel})`} value={l.quantity} onChange={(n) => cart.setQty(l.sku, n)} />
+                        <button type="button" className="icon-btn" aria-label={t.remove(l.productName)} onClick={() => remove(l)}>
+                          <svg className="ic ic--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v5M14 11v5" /></svg>
+                        </button>
+                        <b className="num">{formatTHB(l.unitPriceSatang * l.quantity, { hideZeroSatang: true })}</b>
+                      </div>
                     </div>
-                    <Stepper small value={l.quantity} onChange={(n) => cart.setQty(l.sku, n)} />
                   </div>
                 </div>
               ))}

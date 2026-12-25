@@ -8,7 +8,7 @@ import { KEY, STOCK_KEYS, useRefresh } from "../../lib/queries";
 import { ErrorNotice } from "../../components/Notice";
 import { api, unwrap } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
-import { REFUSE, useBranches, type DocLine, type FullDoc } from "./shared";
+import { REFUSE, type DocLine, type FullDoc } from "./shared";
 import { useUnsaved } from "../../lib/unsaved";
 import { showDate, unitText, t, label } from "../../i18n";
 
@@ -17,7 +17,6 @@ export function SlipPage() {
   const { number = "" } = useParams();
   const reload = useRefresh();
   const { can, user } = useAuth();
-  const branches = useBranches();
   const detail = useQuery({
     queryKey: [KEY.document, number],
     queryFn: async () => unwrap(await api.GET("/api/admin/inventory/documents/{number}", { params: { path: { number } } })),
@@ -35,8 +34,8 @@ export function SlipPage() {
       <section className="panel" aria-labelledby="info-h">
         <h2 id="info-h">{t("ข้อมูลใบ")}</h2>
         <dl className="kv">
-          {doc.from_branch && <><dt>{t("จาก##slip")}</dt><dd>{doc.from_branch}</dd></>}
-          {doc.to_branch && <><dt>{t("ไป")}</dt><dd><b>{doc.to_branch}</b></dd></>}
+          {doc.from_branch && <><dt>{t("จาก##slip")}</dt><dd>{doc.from_branch_name}</dd></>}
+          {doc.to_branch && <><dt>{t("ไป")}</dt><dd><b>{doc.to_branch_name}</b></dd></>}
           {doc.source && <><dt>{t("แหล่ง")}</dt><dd>{doc.source}</dd></>}
           {doc.vehicle && <><dt>{t("รถ")}</dt><dd>{doc.vehicle}</dd></>}
           {doc.carrier && <><dt>{t("ผู้นำส่ง")}</dt><dd>{doc.carrier}</dd></>}
@@ -78,7 +77,7 @@ export function SlipPage() {
       {blocked && ((doc.status === DocStatus.SENT && can(Perm.INVENTORY_RECEIVE_TRANSFER)) || (doc.status === DocStatus.SENT_BACK && can(Perm.INVENTORY_RECEIVE_RETURN))) && <div className="notice notice--info"><p>{t("คุณเป็นผู้ส่งใบนี้ ต้องให้อีกคนตรวจรับ")}</p></div>}
 
       {receiving
-        ? <ReceiveSlip doc={doc} toName={branches.data?.find((b) => b.code === doc.to_branch)?.name ?? doc.to_branch ?? ""} isSubstitute={user?.role !== Role.BRANCH_MANAGER} onDone={refresh} aside={aside} />
+        ? <ReceiveSlip doc={doc} toName={doc.to_branch_name ?? ""} isSubstitute={user?.role !== Role.BRANCH_MANAGER} onDone={refresh} aside={aside} />
         : returning
           ? <ReceiveReturnSlip doc={doc} needsReason={mine} onDone={refresh} aside={aside} />
           : (
@@ -102,9 +101,9 @@ const statusTone = (status: string) => (FINISHED.has(status) ? "mh-status--done"
 const statusGlyph = (status: string) => (FINISHED.has(status) ? "✓" : FAILED.has(status) ? "✕" : "○");
 
 function routeLine(doc: FullDoc) {
-  if (doc.kind === DocKind.RECEIPT) return t("แหล่ง {0} → {1}", doc.source ?? "—", doc.to_branch ?? t("คลังกลาง"));
-  if (doc.kind === DocKind.TRANSFER) return t("{0} → {1} · ส่งเมื่อ {2}", doc.from_branch ?? "—", doc.to_branch ?? "—", doc.sent_at ? showDate(doc.sent_at) : "—");
-  return `${doc.from_branch ?? "—"} → ${doc.to_branch ?? "—"}`;
+  if (doc.kind === DocKind.RECEIPT) return t("แหล่ง {0} → {1}", doc.source ?? "—", doc.to_branch_name ?? t("คลังกลาง"));
+  if (doc.kind === DocKind.TRANSFER) return t("{0} → {1} · ส่งเมื่อ {2}", doc.from_branch_name ?? "—", doc.to_branch_name ?? "—", doc.sent_at ? showDate(doc.sent_at) : "—");
+  return `${doc.from_branch_name ?? "—"} → ${doc.to_branch_name ?? "—"}`;
 }
 
 /** The path a slip has travelled, with the step it is on now highlighted. */
@@ -301,8 +300,6 @@ function CancelSlip({ number, onDone }: { number: string; onDone: () => void }) 
 
 /** Shown only when printing: a transfer slip with the number, place, vehicle, lines and signature boxes. */
 export function PrintSlip({ doc }: { doc: FullDoc }) {
-  const branches = useBranches();
-  const nameOf = (code: string | null | undefined) => branches.data?.find((b) => b.code === code)?.name ?? code ?? "—";
   return (
     <div className="print-slip" aria-hidden="true">
       <style>{`
@@ -319,7 +316,7 @@ export function PrintSlip({ doc }: { doc: FullDoc }) {
         }
       `}</style>
       <h2 style={{ margin: 0 }}>ใบส่งสินค้า {doc.number}</h2>
-      <p>จาก: {nameOf(doc.from_branch)} &nbsp;→&nbsp; ไป: <b>{nameOf(doc.to_branch)}</b></p>
+      <p>จาก: {doc.from_branch_name ?? "—"} &nbsp;→&nbsp; ไป: <b>{doc.to_branch_name ?? "—"}</b></p>
       <p>รถที่ใช้ส่ง: {doc.vehicle} {doc.carrier && <>· ผู้นำส่ง: {doc.carrier}</>}</p>
       <p>วันที่ส่ง: {doc.sent_at ? formatThaiDate(doc.sent_at) : "—"}</p>
       <table>

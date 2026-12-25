@@ -1,3 +1,4 @@
+import { CardTable } from "../components/CardTable";
 import { Perm, discountText } from "@maehai/api-client";
 import { LogMark, formatTHB } from "@maehai/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -83,8 +84,7 @@ export function Products() {
       <ErrorNotice error={products.error ?? toggle.error} />
 
       <div className="cols" style={{ alignItems: "start" }}>
-        <div className="mh-tablewrap">
-          <table className="mh-table">
+        <CardTable>
             <thead><tr><th>{t("สินค้า")}</th><th>{t("หมวดหมู่")}</th><th className="r">{t("ราคา (ก่อนลด)")}</th><th>{t("แสดงบนร้าน")}</th><th><span style={{ position: "absolute", left: -9999 }}>{t("แก้ไข")}</span></th></tr></thead>
             <tbody>
               {shown.map((p) => (
@@ -106,8 +106,7 @@ export function Products() {
               ))}
               {products.data && shown.length === 0 && <tr><td colSpan={5} className="ink-muted">{t("ไม่พบสินค้าตามที่กรอง")}</td></tr>}
             </tbody>
-          </table>
-        </div>
+          </CardTable>
       </div>
     </>
   );

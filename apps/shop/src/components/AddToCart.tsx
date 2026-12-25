@@ -4,7 +4,7 @@ import { useState } from "react";
 import { to } from "../i18n";
 import { useLang } from "../i18n/context";
 import { ui } from "../i18n/ui";
-import { useCart } from "../lib/cart";
+import { MAX_QTY, useCart } from "../lib/cart";
 import { Stepper } from "./Stepper";
 import { track } from "../lib/analytics";
 
@@ -60,7 +60,7 @@ export function AddToCart({ slug, productName, variants, imageUrl }: { slug: str
       </div>
       {low && <p className="sm" style={{ color: "var(--warning)" }} role="status">{t.left(v.available!)}</p>}
       <div className="buyrow">
-        <Stepper value={qty} onChange={(n) => { setQty(Math.max(1, Math.min(max, n))); setAdded(false); }} />
+        <Stepper name={productName} value={qty} max={Math.max(1, Math.min(MAX_QTY, max))} onChange={(n) => { setQty(n); setAdded(false); }} />
         <button className="mh-btn mh-btn--accent" type="button" disabled={soldOut(v)} onClick={addToCart}>
           <svg className="ic ic--sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h2l2.5 11h10L20 7H6.5" /><circle cx="9" cy="19" r="1.5" /><circle cx="17" cy="19" r="1.5" /></svg>
           {t.add} · {total}

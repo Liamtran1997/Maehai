@@ -1,3 +1,5 @@
+import { reveal } from "../lib/reveal";
+import { CardTable } from "../components/CardTable";
 import { Perm, discountText } from "@maehai/api-client";
 import { formatTHB } from "@maehai/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -101,9 +103,8 @@ export function Coupons() {
       </div>
       <p className="sm ink-muted">{t("ลูกค้ากรอกโค้ดตอนสั่งซื้อ ส่วนลดคิดจากยอดสินค้าหลังหักโปรโมชันรายสินค้าแล้ว ไม่รวมค่าจัดส่ง ใช้ร่วมกับโปรโมชันรายสินค้าได้ (หรือเลือกไม่ให้ใช้กับสินค้าที่ลดอยู่แล้ว) ยกเลิกคำสั่งซื้อจะคืนสิทธิ์การใช้โค้ด")}</p>
       <ErrorNotice error={list.error ?? end.error} />
-      <div className="cols cols--2-1" style={{ alignItems: "start" }}>
-        <div className="mh-tablewrap">
-          <table className="mh-table">
+      <div className="cols cols--2-1 cols--list" style={{ alignItems: "start" }}>
+        <CardTable>
             <thead><tr><th>{t("โค้ด")}</th><th>{t("ส่วนลด")}</th><th className="r">{t("ใช้แล้ว")}</th><th className="r">{t("ลดไปแล้ว")}</th><th>{t("ช่วงเวลา")}</th><th>{t("สถานะ")}</th><th /></tr></thead>
             <tbody>
               {list.data?.map((c) => (
@@ -122,12 +123,11 @@ export function Coupons() {
               ))}
               {list.data?.length === 0 && <tr><td colSpan={7}><EmptyState title={t("ยังไม่มีโค้ดส่วนลด")} hint={t("สร้างโค้ดให้ลูกค้ากรอกตอนสั่งซื้อ เช่น ลด 10% หรือส่งฟรี ตั้งขั้นต่ำและวันหมดอายุได้")}>{canManage && <button type="button" className="mh-btn mh-btn--primary mh-btn--sm" onClick={() => show({ ...blank(), code: randomCode() })}>{t("สร้างโค้ดแรก")}</button>}</EmptyState></td></tr>}
             </tbody>
-          </table>
-        </div>
+          </CardTable>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
           {form && (
-            <form className="apanel" onSubmit={onSubmit}>
+            <form key={form.id ?? "new"} ref={reveal} className="apanel" onSubmit={onSubmit}>
               <div className="apanel-head"><h2>{form.id ? t("แก้ไขโค้ด") : t("สร้างโค้ดส่วนลด")}</h2><button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => show(null)}>{t("ปิด")}</button></div>
               <div className="mh-field">
                 <label className="mh-label" htmlFor="cc">{t("โค้ด")}</label>
@@ -168,8 +168,7 @@ export function Coupons() {
           {historyOf && (
             <section className="apanel">
               <div className="apanel-head"><h2>{t("ประวัติการใช้")} {historyOf.code}</h2><button className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setHistoryOf(null)}>{t("ปิด")}</button></div>
-              <div className="mh-tablewrap" style={{ border: 0 }}>
-                <table className="mh-table">
+              <CardTable>
                   <thead><tr><th>{t("คำสั่งซื้อ")}</th><th>{t("เบอร์โทร")}</th><th className="r">{t("ลด")}</th><th>{t("เมื่อ")}</th></tr></thead>
                   <tbody>
                     {history.data?.map((r) => (
@@ -179,8 +178,7 @@ export function Coupons() {
                       </tr>
                     ))}
                   </tbody>
-                </table>
-              </div>
+                </CardTable>
             </section>
           )}
         </div>

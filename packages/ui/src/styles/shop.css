@@ -143,9 +143,14 @@
 .pgrid .mh-card__title a::after { content: ""; position: absolute; inset: 0; }
 .pgrid .mh-card__foot { flex-wrap: nowrap; padding-top: 6px; }
 .pgrid .mh-price { font-size: 19px; }
-.pgrid .mh-price small { display: none; font: 400 13px/1.4 var(--font-sans); color: var(--ink-muted); }
+.pgrid .mh-price small { display: block; font: 400 13px/1.4 var(--font-sans); color: var(--ink-muted); }
 .pgrid .mh-card__go { display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex: none; width: 44px; height: 44px; border-radius: 999px; background: var(--leaf); color: var(--on-leaf); }
 .pgrid .mh-card__go span { display: none; }
+.pgrid .mh-card__go--text { width: auto; padding: 0 14px; background: var(--leaf-soft); color: var(--leaf); font: 600 14px/1 var(--font-sans); }
+.pgrid .mh-card__add { position: relative; z-index: 1; border: 0; padding: 0; cursor: pointer; }       /* above the link that covers the card */
+.pgrid .mh-card__add:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.pgrid .mh-card__add--done { background: var(--success); }
+.pgrid .mh-card__add:disabled { opacity: .45; cursor: default; }
 .pgrid .mh-badge { top: 8px; left: 8px; z-index: 1; }
 @media (min-width: 900px) {
   .pgrid .mh-card__body { padding: 16px 20px 20px; gap: 4px; }
@@ -157,7 +162,7 @@
   .pgrid .mh-card__go span { display: inline; }
   .pgrid .mh-badge { top: 12px; left: 12px; font-size: 13px; padding: 2px 12px; }
 }
-.pgrid .mh-card__go:hover { background: var(--leaf-hover); }
+.pgrid .mh-card__go:not(.mh-card__go--text):not(:disabled):hover { background: var(--leaf-hover); }
 
 /* ---------- Rubber band guide ---------- */
 .bandgrid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
@@ -447,3 +452,16 @@
 .reorder > div:empty { display: none; }
 .reorder > div { flex: 1 1 100%; display: flex; flex-direction: column; gap: 8px; }
 .linklike { padding: 8px 0; border: 0; background: none; color: var(--leaf); font: inherit; font-weight: 600; text-decoration: underline; cursor: pointer; }
+
+/* ---------- Cart line controls, slip picture ---------- */
+.cartline { align-items: flex-start; }
+.cartline__do { display: flex; align-items: center; gap: 4px; margin-top: 8px; }
+.cartline__do b { margin-left: auto; }
+.cartline__do .icon-btn { border: 0; background: none; color: var(--ink-muted); cursor: pointer; }
+.cartline__do .icon-btn:hover { color: var(--danger); }
+.offscreen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.filebtn { position: relative; gap: 8px; }
+.filebtn input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.filebtn:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
+.slip-preview { display: block; max-width: 100%; max-height: 320px; margin-inline: auto; border: 1px solid var(--line); border-radius: var(--radius-md); }
+.live:empty { position: absolute; }        /* there for screen readers before it says anything; takes no gap */

@@ -1,3 +1,4 @@
+import { reveal } from "../../lib/reveal";
 import { DocStatus, Perm, Role } from "@maehai/api-client";
 import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
@@ -39,9 +40,9 @@ export function CountSheet({ doc, onDone, onClose }: { doc: FullDoc; onDone: () 
   const pending = doc.status === DocStatus.PENDING_APPROVAL;
   const own = doc.created_by === user?.username && user?.role !== Role.OWNER;      // the server refuses it too
   return (
-    <section className="apanel">
+    <section ref={reveal} className="apanel">
       <div className="apanel-head"><h2>{doc.number}</h2><button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => { if (confirmLeave()) onClose(); }}>{t("ปิด")}</button></div>
-      <p className="sm">{doc.to_branch} · <b>{label("DocStatus", doc.status)}</b></p>
+      <p className="sm">{doc.to_branch_name ?? "—"} · <b>{label("DocStatus", doc.status)}</b></p>
       {doc.review_note && <p className="xs">{t("ส่งกลับเพราะ:")} {doc.review_note}</p>}
       <div className="mh-tablewrap" style={{ border: 0, maxHeight: 420, overflowY: "auto" }}>
         <table className="mh-table">

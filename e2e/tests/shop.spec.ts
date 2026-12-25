@@ -98,6 +98,31 @@ test("catalog filter and search", async ({ page }) => {
   await expect(page.getByText("หมูยอพริกไทยดำ")).toHaveCount(0);
 });
 
+test("from the list into the cart, type how many, remove it and take that back", async ({ page }) => {
+  await page.goto("/products?category=naem");
+  await page.getByRole("button", { name: /^ใส่ตะกร้า แหนมหมู ฿/ }).click();
+  await expect(page).toHaveURL(/category=naem/);                                 // it did not open the product
+  await page.goto("/cart");
+  const quantity = page.getByRole("textbox", { name: "จำนวน" });
+  await expect(quantity).toHaveValue("1");
+  await quantity.fill("30");
+  await quantity.press("Enter");
+  await expect(quantity).toHaveValue("30");
+  await page.reload();
+  await expect(quantity).toHaveValue("30");
+  await page.getByRole("button", { name: "ลบ แหนมหมู ออกจากตะกร้า" }).click();
+  await expect(page.getByText("ยังไม่มีสินค้าในตะกร้า")).toBeVisible();
+  await page.getByRole("button", { name: "เลิกทำ" }).click();
+  await expect(quantity).toHaveValue("30");
+});
+
+test("a product with sizes says from what price, and opens instead", async ({ page }) => {
+  await page.goto("/products?category=moo-yo");
+  const card = page.locator(".mh-card", { hasText: "หมูยอพริกไทยดำ" });
+  await expect(card.getByText("เริ่มต้น")).toBeVisible();
+  await expect(card.getByRole("button")).toHaveCount(0);
+});
+
 test("unknown product shows not found, not a crash", async ({ page }) => {
   const r = await page.goto("/products/ไม่มีสินค้านี้");
   expect(r?.status()).toBe(404);

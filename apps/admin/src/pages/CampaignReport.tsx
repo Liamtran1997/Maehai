@@ -1,3 +1,4 @@
+import { CardTable } from "../components/CardTable";
 import { discountText } from "@maehai/api-client";
 import { formatTHB } from "@maehai/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -34,8 +35,7 @@ export function CampaignReport() {
         <h2>{t("โปรโมชันรายสินค้า")}</h2>
         {q.data?.promotions.length === 0 && <p className="ink-muted">{t("ไม่มีโปรโมชันที่ทำงานในช่วงนี้")}</p>}
         {q.data && q.data.promotions.length > 0 && (
-          <div className="mh-tablewrap" style={{ border: 0 }}>
-            <table className="mh-table">
+          <CardTable>
               <thead><tr><th>{t("โปรโมชัน")}</th><th>{t("ใช้กับ")}</th><th className="r">{t("ออเดอร์")}</th><th className="r">{t("ชิ้น")}</th><th className="r">{t("ยอดขาย")}</th><th className="r">{t("ส่วนลดที่ให้")}</th><th className="r">{t("ต่อวัน (ก่อน → ตอนนี้)")}</th><th>{t("ผล")}</th></tr></thead>
               <tbody>
                 {q.data.promotions.map((p) => (
@@ -50,8 +50,7 @@ export function CampaignReport() {
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+            </CardTable>
         )}
       </section>
 
@@ -59,8 +58,7 @@ export function CampaignReport() {
         <h2>{t("โค้ดส่วนลด")}</h2>
         {q.data?.coupons.length === 0 && <p className="ink-muted">{t("ไม่มีการใช้โค้ดในช่วงนี้")}</p>}
         {q.data && q.data.coupons.length > 0 && (
-          <div className="mh-tablewrap" style={{ border: 0 }}>
-            <table className="mh-table">
+          <CardTable>
               <thead><tr><th>{t("โค้ด")}</th><th className="r">{t("ใช้แล้ว")}</th><th className="r">{t("ยกเลิก (คืนสิทธิ์)")}</th><th className="r">{t("ออเดอร์")}</th><th className="r">{t("ยอดขายที่ได้")}</th><th className="r">{t("ส่วนลดที่ให้")}</th><th className="r">{t("เฉลี่ยต่อออเดอร์")}</th><th className="r">{t("ส่งฟรี")}</th></tr></thead>
               <tbody>
                 {q.data.coupons.map((c) => (
@@ -74,8 +72,7 @@ export function CampaignReport() {
                   </tr>
                 ))}
               </tbody>
-            </table>
-          </div>
+            </CardTable>
         )}
       </section>
     </>

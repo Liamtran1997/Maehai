@@ -1,3 +1,5 @@
+import { reveal } from "../../lib/reveal";
+import { CardTable } from "../../components/CardTable";
 import { Perm } from "@maehai/api-client";
 import { useMutation } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
@@ -27,8 +29,7 @@ export function MaterialsTab() {
   const onSubmit = (e: FormEvent) => { e.preventDefault(); save.mutate(); };
   return (
     <div className="cols cols--2-1" style={{ alignItems: "start" }}>
-      <div className="mh-tablewrap">
-        <table className="mh-table">
+      <CardTable>
           <thead><tr><th>{t("รายการ")}</th><th>{t("ประเภท")}</th><th>{t("หน่วย")}</th><th>{t("เตือนเมื่อเหลือ")}</th><th /></tr></thead>
           <tbody>
             {mats.data?.map((m) => (
@@ -42,11 +43,10 @@ export function MaterialsTab() {
             ))}
             {mats.data?.length === 0 && <tr><td colSpan={5} className="ink-muted">{t("ยังไม่มีวัตถุดิบหรือวัสดุ")}</td></tr>}
           </tbody>
-        </table>
-      </div>
+        </CardTable>
       <div style={{ display: "grid", gap: 16, minWidth: 0 }}>
         {can(Perm.INVENTORY_RECEIVE) && (
-          <form className="apanel" onSubmit={onSubmit}>
+          <form key={editing?.code ?? "new"} ref={editing ? reveal : undefined} className="apanel" onSubmit={onSubmit}>
             <div className="apanel-head"><h2>{editing ? t("แก้ไขรายการ") : t("เพิ่มวัตถุดิบหรือวัสดุ")}</h2>{editing && <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setEditing(null)}>{t("ยกเลิก")}</button>}</div>
             <div className="mh-field"><label className="mh-label" htmlFor="mn">{t("ชื่อ")}</label><input className="mh-input" id="mn" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} required /></div>
             {!editing && <div className="mh-field"><label className="mh-label" htmlFor="mc">{t("รหัส (a-z ตัวเลข ขีดกลาง)")}</label><input className="mh-input" id="mc" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value.toLowerCase() })} required pattern="[a-z0-9][a-z0-9\-]+" /></div>}

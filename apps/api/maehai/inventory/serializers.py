@@ -62,7 +62,9 @@ def document_out(doc: Document) -> dict:
     return {
         "number": doc.number, "kind": doc.kind, "status": doc.status,
         "from_branch": doc.from_branch.code if doc.from_branch_id else None,
+        "from_branch_name": doc.from_branch.name if doc.from_branch_id else None,
         "to_branch": doc.to_branch.code if doc.to_branch_id else None,
+        "to_branch_name": doc.to_branch.name if doc.to_branch_id else None,
         "source": doc.source.name if doc.source_id else None,
         "origin": doc.origin.number if doc.origin_id else None,
         "supplier_ref": doc.supplier_ref, "vehicle": doc.vehicle, "carrier": doc.carrier, "note": doc.note,

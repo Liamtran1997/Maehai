@@ -1,3 +1,4 @@
+import { CardTable } from "../components/CardTable";
 import { Perm } from "@maehai/api-client";
 import { StatusPill, formatTHB } from "@maehai/ui";
 import { useQuery } from "@tanstack/react-query";
@@ -31,8 +32,7 @@ export function Dashboard() {
 
       {can(Perm.ORDERS_VIEW) && <section className="apanel">
         <div className="apanel-head"><h2>{t("คำสั่งซื้อล่าสุด")}</h2><Link className="sm bold" to="/orders">{t("ดูทั้งหมด")}</Link></div>
-        <div className="mh-tablewrap" style={{ border: 0 }}>
-          <table className="mh-table">
+        <CardTable>
             <thead><tr><th>{t("เลขที่สั่งซื้อ")}</th><th>{t("ลูกค้า")}</th><th>{t("วิธีรับ")}</th><th className="r">{t("ยอดรวม")}</th><th>{t("สถานะ")}</th><th>{t("สั่งเมื่อ")}</th></tr></thead>
             <tbody>
               {recent.data?.items.map((o) => (
@@ -43,8 +43,7 @@ export function Dashboard() {
               ))}
               {recent.data?.items.length === 0 && <tr><td colSpan={6} className="ink-muted">{t("ยังไม่มีคำสั่งซื้อ")}</td></tr>}
             </tbody>
-          </table>
-        </div>
+          </CardTable>
       </section>}
     </div>
   );

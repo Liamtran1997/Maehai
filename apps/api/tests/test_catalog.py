@@ -135,3 +135,11 @@ def test_products_follow_sort_order_not_insertion_order(client, seeded):
     expected = list(Product.objects.order_by("sort_order", "name").values_list("slug", flat=True))
     assert names == expected
     assert names[0] == Product.objects.order_by("-id").first().slug     # last inserted now sorts first
+
+
+def test_a_card_knows_whether_it_can_go_straight_into_the_cart(client, seeded):
+    by = {p["slug"]: p for p in client.get("/api/catalog/products").json()}
+    one, sizes = by["naem-pork"], by["moo-yo-black-pepper"]
+    assert one["only_size"] == {"sku": "naem-pork-1", "label": one["only_size"]["label"], "price_satang": one["price_from_satang"], "available": None}
+    assert one["price_varies"] is False
+    assert sizes["only_size"] is None and sizes["price_varies"] is True

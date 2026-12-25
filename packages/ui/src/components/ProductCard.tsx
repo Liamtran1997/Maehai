@@ -1,11 +1,16 @@
+import type { ReactNode } from "react";
 import { formatTHB } from "../format";
 import { LogMark, type BandColor } from "./LogMark";
 
 export type ProductCardProps = {
   name: string;
   subtitle?: string;
-  /** Integer satang: what the customer pays now. For a product with sizes, the smallest size. */
+  /** Integer satang: what the customer pays now. For a product with sizes, the cheapest size. */
   priceSatang: number;
+  /** Sizes at different prices: the card says "from". */
+  priceVaries?: boolean;
+  /** A button of its own in the corner, such as "add to cart". Without it the corner is part of the link to the product. */
+  action?: ReactNode;
   /** List price before a promotion; shown struck through when set. */
   originalPriceSatang?: number | null;
   promotionLabel?: string | null;
@@ -25,9 +30,9 @@ export type ProductCardProps = {
   labels?: { from: string; regularPrice: string; choose: string };
 };
 
-const THAI = { from: "เริ่มต้น", regularPrice: "ราคาปกติ", choose: "เลือกขนาด" };
+const THAI = { from: "เริ่มต้น", regularPrice: "ราคาปกติ", choose: "เลือก" };
 
-export function ProductCard({ name, subtitle, priceSatang, originalPriceSatang, promotionLabel, badge, bands, bandDots, imageSrc, thumbSrc, href, headingLevel = 3, eager = false, labels = THAI }: ProductCardProps) {
+export function ProductCard({ name, subtitle, priceSatang, priceVaries = false, action, originalPriceSatang, promotionLabel, badge, bands, bandDots, imageSrc, thumbSrc, href, headingLevel = 3, eager = false, labels = THAI }: ProductCardProps) {
   const Heading = headingLevel === 2 ? "h2" : "h3";
   const shownBadge = badge ?? (promotionLabel ? { label: promotionLabel, tone: "red" as const } : undefined);
   return (
@@ -48,12 +53,10 @@ export function ProductCard({ name, subtitle, priceSatang, originalPriceSatang, 
         <Heading className="mh-card__title"><a href={href}>{name}</a></Heading>
         <div className="mh-card__foot">
           <span className={`mh-price${originalPriceSatang ? " mh-price--sale" : ""}`}>
-            <small>{labels.from} </small>{formatTHB(priceSatang, { hideZeroSatang: true })}
+            {priceVaries && <small>{labels.from} </small>}{formatTHB(priceSatang, { hideZeroSatang: true })}
             {originalPriceSatang ? <s aria-label={`${labels.regularPrice} ${formatTHB(originalPriceSatang, { hideZeroSatang: true })}`}>{formatTHB(originalPriceSatang, { hideZeroSatang: true })}</s> : null}
           </span>
-          <span className="mh-card__go" aria-hidden="true">
-            <svg className="ic ic--sm" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg><span>{labels.choose}</span>
-          </span>
+          {action ?? <span className="mh-card__go mh-card__go--text" aria-hidden="true">{labels.choose}</span>}
         </div>
       </div>
     </article>

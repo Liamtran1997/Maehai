@@ -2639,6 +2639,20 @@ export interface components {
             /** Max Satang */
             max_satang?: number | null;
         };
+        /**
+         * OnlySizeOut
+         * @description The one size of a product that has a single size: enough to put it in the cart from a list.
+         */
+        OnlySizeOut: {
+            /** Sku */
+            sku: string;
+            /** Label */
+            label: string;
+            /** Price Satang */
+            price_satang: number;
+            /** Available */
+            available: number | null;
+        };
         /** ProductListOut */
         ProductListOut: {
             /** Slug */
@@ -2666,6 +2680,12 @@ export interface components {
              * @default true
              */
             in_stock: boolean;
+            /**
+             * Price Varies
+             * @default false
+             */
+            price_varies: boolean;
+            only_size?: components["schemas"]["OnlySizeOut"] | null;
         };
         /** ProductImageOut */
         ProductImageOut: {
@@ -2701,6 +2721,12 @@ export interface components {
              * @default true
              */
             in_stock: boolean;
+            /**
+             * Price Varies
+             * @default false
+             */
+            price_varies: boolean;
+            only_size?: components["schemas"]["OnlySizeOut"] | null;
             /** Description */
             description: string;
             /** Ingredients */
@@ -2773,6 +2799,12 @@ export interface components {
              * @default true
              */
             in_stock: boolean;
+            /**
+             * Price Varies
+             * @default false
+             */
+            price_varies: boolean;
+            only_size?: components["schemas"]["OnlySizeOut"] | null;
             /** Description */
             description: string;
             /** Ingredients */
@@ -4635,8 +4667,12 @@ export interface components {
             status: string;
             /** From Branch */
             from_branch: string | null;
+            /** From Branch Name */
+            from_branch_name: string | null;
             /** To Branch */
             to_branch: string | null;
+            /** To Branch Name */
+            to_branch_name: string | null;
             /** Source */
             source: string | null;
             /** Origin */
@@ -4680,8 +4716,12 @@ export interface components {
             status: string;
             /** From Branch */
             from_branch: string | null;
+            /** From Branch Name */
+            from_branch_name: string | null;
             /** To Branch */
             to_branch: string | null;
+            /** To Branch Name */
+            to_branch_name: string | null;
             /** Source */
             source: string | null;
             /** Origin */

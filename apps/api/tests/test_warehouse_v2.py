@@ -480,3 +480,14 @@ def test_the_dashboard_counts_slips_waiting_to_be_received(warehouse):
     post(warehouse, "/api/admin/inventory/documents/transfers",
          {"to_branch": CHANGSANIT, "vehicle": "x", "lines": [{"sku": PEPPER, "quantity": 1}]})
     assert warehouse.get("/api/admin/reports/todo").json()["slips_to_receive"] == 1
+
+
+def test_a_branch_sees_the_name_of_the_other_branch_on_a_slip(stocked):
+    from maehai.inventory.models import Branch
+    from tests.conftest import login_as, make_staff
+    from tests.warehouse import NAEM, send_and_confirm
+
+    number = send_and_confirm(stocked, "changsanit", [(NAEM, 1)])["number"]
+    make_staff("there", "branch_manager").staff_profile.branches.set(Branch.objects.filter(code="changsanit"))
+    d = login_as("there").get(f"/api/admin/inventory/documents/{number}").json()
+    assert (d["from_branch_name"], d["to_branch_name"]) == tuple(Branch.objects.get(code=c).name for c in ("srinarong", "changsanit"))

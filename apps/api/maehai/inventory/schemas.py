@@ -320,7 +320,9 @@ class DocOut(Schema):
     kind: str
     status: str
     from_branch: str | None
+    from_branch_name: str | None      # staff of one branch cannot look the other one up
     to_branch: str | None
+    to_branch_name: str | None
     source: str | None
     origin: str | None
     supplier_ref: str

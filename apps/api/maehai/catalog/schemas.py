@@ -25,6 +25,14 @@ class VariantOut(Schema):
     restock_alert_url: str | None = None  # LINE link to ask for a back-in-stock message (sold-out tracked variants only)
 
 
+class OnlySizeOut(Schema):
+    """The one size of a product that has a single size: enough to put it in the cart from a list."""
+    sku: str
+    label: str
+    price_satang: int
+    available: int | None         # None = not counted
+
+
 class ProductListOut(Schema):
     slug: str
     name: str
@@ -38,6 +46,8 @@ class ProductListOut(Schema):
     original_price_from_satang: int | None = None
     discount: DiscountOut | None = None
     in_stock: bool = True
+    price_varies: bool = False    # sizes at different prices: price_from_satang is the lowest
+    only_size: OnlySizeOut | None = None
 
 
 class PromotionBrief(Schema):
