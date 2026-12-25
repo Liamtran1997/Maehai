@@ -12,7 +12,8 @@ export type AreaSource = { provinces: () => Promise<Province[]>; districts: (pro
 const NOTHING = { subdistrict: "", district: "", province: "", postal_code: "" };
 
 /** Choosing a Thai address: province, then district, then subdistrict, which brings the postal code.
- * Names are kept in Thai whatever the language of the page, because they go on the parcel. `source` must stay the same object. */
+ * Names are kept in Thai whatever the language of the page, because they go on the parcel. `source` must stay the same object.
+ * active: off while there is no address to give, or while it is typed by hand because the list does not have the place. */
 export function useAreas(value: Address, change: (part: Partial<Address>) => void, source: AreaSource, lang: "th" | "en", active = true) {
   const [provinces, setProvinces] = useState<Province[] | null>(null);
   const [inside, setInside] = useState<{ code: number; districts: District[] } | null>(null);
@@ -41,10 +42,11 @@ export function useAreas(value: Address, change: (part: Partial<Address>) => voi
 
   // Typed freely before there was a list, or gone from it since: it cannot be sent, so it must not look chosen.
   useEffect(() => {
+    if (!active) return;
     if (provinces && value.province && !province) change(NOTHING);
     else if (districts && value.district && !district) change({ ...NOTHING, province: value.province });
     else if (district && value.subdistrict && !subdistrict) change({ subdistrict: "", postal_code: "" });
-  }, [provinces, districts, value.province, value.district, value.subdistrict]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [active, provinces, districts, value.province, value.district, value.subdistrict]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const options = useCallback((rows: Named[] | undefined | null): ComboOption[] => (rows ?? [])
     .map((r) => ({ value: r.name, label: lang === "en" ? r.name_en : r.name, also: lang === "en" ? r.name : r.name_en }))

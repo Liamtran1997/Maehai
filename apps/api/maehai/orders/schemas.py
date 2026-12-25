@@ -10,11 +10,12 @@ class ItemIn(Schema):
 
 
 class AddressIn(Schema):
-    address_line: str = ""
-    subdistrict: str = ""
-    district: str = ""
-    province: str = ""
+    address_line: str = Field(default="", max_length=300)
+    subdistrict: str = Field(default="", max_length=80)
+    district: str = Field(default="", max_length=80)
+    province: str = Field(default="", max_length=80)
     postal_code: str = ""
+    unlisted: bool = False            # typed by hand because the list does not have it; staff look at it before quoting
 
 
 class OrderIn(Schema):
@@ -169,6 +170,7 @@ class OrderOut(Schema):
     district: str
     province: str
     postal_code: str
+    address_unlisted: bool = False       # typed by hand and not on the list: check it before sending anything there
     note: str
     items: list[ItemOut]
     subtotal_satang: int

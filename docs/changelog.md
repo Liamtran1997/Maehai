@@ -4,6 +4,8 @@ Mới nhất ở trên. Mỗi dòng: thay đổi gì, kèm link spec hoặc ghi 
 Các mục trước 23/12/2026 được tóm tắt lại từ git, bắt đầu từ 13/10/2026; cũ hơn thì xem `git log`.
 
 ## 25/12/2026
+- Địa chỉ giao hàng: khách không tìm thấy địa chỉ trong danh sách thì tự nhập được; đơn được đánh dấu để nhân viên kiểm tra trước khi báo phí ([spec](specs/checkout.md), mục 10).
+- Vận hành: mỗi tháng tự so danh sách địa chỉ với nguồn, có khác thì báo bằng issue trên GitHub ([spec](specs/operations.md), mục 5).
 - Địa chỉ giao hàng: chọn tỉnh, huyện, xã từ danh sách, mã bưu điện tự điền; phải chọn đủ mới đặt được. Áp dụng cho shop và form nhân viên tạo đơn ([spec](specs/checkout.md), mục 10).
 - Shop, trang sản phẩm trên máy tính: ảnh món không còn đè lên phần món liên quan khi cuộn.
 - Shop: nút "+" bỏ thẳng món một cỡ vào giỏ; món nhiều cỡ ghi "เริ่มต้น" và nút "เลือก" ([spec](specs/checkout.md), mục 8).

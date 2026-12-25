@@ -111,6 +111,7 @@ export function OrderDetail() {
         <span style={{ marginRight: "auto" }}><StatusPill {...pill} /></span>
       </div>
       <ErrorNotice error={mutationError} />
+      {o.address_unlisted && STILL_HERE.has(o.status) && <div className="notice notice--warn" role="note"><p><b>{t("ที่อยู่นี้พิมพ์เอง ไม่ตรงกับรายการจังหวัด อำเภอ ตำบล")}</b> {t("ตรวจกับลูกค้าก่อนแจ้งค่าส่งหรือส่งของ:")} {[o.address_line, o.subdistrict, o.district, o.province, o.postal_code].filter(Boolean).join(" ")}</p></div>}
 
       {next && <div className="od-next">{next === "fee" ? feePanel : next === "pay" ? payPanel : actionsPanel}</div>}
 

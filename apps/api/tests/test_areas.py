@@ -53,3 +53,41 @@ def test_the_customer_may_correct_the_postal_code(place):
 
 def test_picking_up_needs_no_address(place):
     assert place(address={"province": "x"}).status_code == 201
+
+
+# ---------- the list may be behind
+NEW = {**GOOD, "district": "อำเภอใหม่", "subdistrict": "ตำบลใหม่", "unlisted": True}
+
+
+def test_a_place_the_list_does_not_have_can_still_be_ordered_to(place, staff_client, settings):
+    from maehai.notifications.models import Outbox
+
+    settings.LINE_STAFF_IDS = ["Cstaff"]
+    r = place(shipping_method="parcel", address=NEW)
+    assert r.status_code == 201 and r.json()["subdistrict"] == "ตำบลใหม่"
+    seen = staff_client.get(f"/api/admin/orders/{r.json()['number']}").json()
+    assert seen["address_unlisted"] is True and "ตรวจก่อนส่ง" in Outbox.objects.get(kind="order_created").text
+
+
+def test_typing_a_place_that_is_on_the_list_needs_no_second_look(place, settings):
+    from maehai.notifications.models import Outbox
+
+    settings.LINE_STAFF_IDS = ["Cstaff"]
+    assert place(shipping_method="parcel", address={**GOOD, "unlisted": True}).json()["address_unlisted"] is False
+    assert "ตรวจก่อนส่ง" not in Outbox.objects.get(kind="order_created").text
+
+
+@pytest.mark.parametrize(("change", "status"), [({"district": ""}, 422), ({"postal_code": "123"}, 422), ({"province": "x" * 81}, 422)])
+def test_typing_by_hand_does_not_switch_off_the_other_checks(place, change, status):
+    assert place(shipping_method="parcel", address={**NEW, **change}).status_code == status
+
+
+def test_a_newer_list_says_what_changed():
+    from maehai.shipping.areas_source import differences
+
+    ours = [[34, "อุบล", "Ubon", [["ก", "Ko", [["ก1", "K1", ["34000"]], ["ก2", "K2", ["34001"]]]], ["ข", "Kho", [["ข1", "Kh1", ["34002"]]]]]]]
+    theirs = [[34, "อุบล", "Ubon", [["ก", "Kor", [["ก1", "K1", ["34009"]], ["ก3", "K3", [["34003", "ม.1", "Moo 1"], ["34004", "ม.2", "Moo 2"]]]]], ["ค", "Khor", [["ค1", "C1", ["34005"]]]]]]]
+    assert differences(ours, ours) == {}
+    assert differences(ours, theirs) == {
+        "Added": ["อุบล / ก / ก3: 34003 (ม.1), 34004 (ม.2)", "อุบล / ค"], "Removed": ["อุบล / ก / ก2: 34001", "อุบล / ข"],
+        "Postal code": ["อุบล / ก / ก1: 34000 -> 34009"], "English name": ["อุบล / ก: Ko -> Kor"]}

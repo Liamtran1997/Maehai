@@ -1,0 +1,50 @@
+# Once a month: does our list of provinces, districts, subdistricts and postal codes still match its source?
+# It only reports, in an issue. Somebody reads the differences before they go in: apps/api/data/areas/README.md.
+name: Address list
+on:
+  schedule: [{ cron: "0 2 1 * *" }]      # 09:00 in Thailand on the first of the month
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SOURCE: thailand-geography-data/thailand-geography-json
+      TITLE: "Danh sách địa chỉ Thái có thay đổi, cần xem lại"
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with: { python-version: "3.13", enable-cache: true, cache-dependency-glob: apps/api/uv.lock }
+      - run: uv sync --frozen
+        working-directory: apps/api
+      - name: Download the source
+        run: |
+          mkdir source
+          commit=$(gh api "repos/$SOURCE/commits/HEAD" --jq .sha)
+          echo "COMMIT=$commit" >> "$GITHUB_ENV"
+          for f in provinces districts subdistricts; do
+            curl -fsSL --retry 5 --retry-all-errors --retry-delay 10 -o "source/$f.json" "https://raw.githubusercontent.com/$SOURCE/$commit/src/$f.json"
+          done
+      - name: Compare
+        working-directory: apps/api
+        run: |
+          uv run python manage.py check_areas ../../source > ../../differences.md
+          cat ../../differences.md >> "$GITHUB_STEP_SUMMARY"
+          [ -s ../../differences.md ] || echo "Không có gì khác." >> "$GITHUB_STEP_SUMMARY"
+      - name: Report in one issue, updated while it is open
+        run: |
+          [ -s differences.md ] || exit 0
+          {
+            echo "Danh sách trong dự án khác với [$SOURCE](https://github.com/$SOURCE) tại commit \`$COMMIT\`."
+            echo "Nguồn này do cộng đồng duy trì: xem từng thay đổi trước khi cập nhật, theo \`apps/api/data/areas/README.md\`."
+            echo
+            cat differences.md
+          } > issue.md
+          number=$(gh issue list --state open --limit 200 --json number,title --jq "map(select(.title == env.TITLE))[0].number // empty")
+          if [ -n "$number" ]; then gh issue edit "$number" --body-file issue.md; else gh issue create --title "$TITLE" --body-file issue.md; fi

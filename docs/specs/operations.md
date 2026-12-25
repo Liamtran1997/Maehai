@@ -1,6 +1,6 @@
 # Spec: Vận hành: biết khi hỏng, sao lưu, giữ dữ liệu khách
 
-Trạng thái: đã làm (24/12/2026). **Còn chờ chủ tiệm:** số năm giữ dữ liệu khách (mục 3) và nơi chứa bản sao lưu ngoài máy chủ (mục 2). Cập nhật: 24/12/2026
+Trạng thái: đã làm (24/12/2026). **Còn chờ chủ tiệm:** số năm giữ dữ liệu khách (mục 3) và nơi chứa bản sao lưu ngoài máy chủ (mục 2). Cập nhật: 25/12/2026
 
 Cài đặt và lệnh: [deploy/README.md](../../deploy/README.md).
 
@@ -41,3 +41,13 @@ Trước đây tiến trình gửi LINE hoặc tiến trình huỷ đơn dừng 
 ## 4. CI
 
 Mỗi lần push hoặc mở pull request, GitHub Actions (`.github/workflows/ci.yml`) chạy: test API trên Postgres, kiểm tra migration và file sinh từ API, kiểu TypeScript, build, bộ test trình duyệt, và build ba image Docker.
+
+## 5. Danh sách địa chỉ Thái (25/12/2026)
+
+- Nguồn là kho cộng đồng trên GitHub, không phải của nhà nước, và cập nhật không theo lịch. Vì vậy hệ thống **chỉ báo, không tự cập nhật**: kho này cũng có lúc sai.
+- Ngày 1 mỗi tháng, `.github/workflows/areas.yml` tải bản mới nhất và so với `apps/api/data/areas/areas.json` (`check_areas`). Có khác thì mở một issue "Danh sách địa chỉ Thái có thay đổi, cần xem lại", ghi rõ nơi thêm, bỏ, đổi mã bưu điện và đổi tên tiếng Anh. Issue còn mở thì cập nhật vào đó, không mở thêm.
+- Chạy ngay khi cần: GitHub → Actions → "Address list" → Run workflow.
+- Duyệt xong thì cập nhật theo [README của dữ liệu](../../apps/api/data/areas/README.md).
+- **Giới hạn:** với kho public, GitHub tự tắt lịch này khi 60 ngày không có hoạt động nào trong kho. Khi đó phải bật lại ở trang Actions.
+- Mỗi năm một lần nên đối chiếu với dữ liệu của Cục Hành chính (DOPA), vì kho cộng đồng có thể bỏ sót.
+- Danh sách có cũ thì khách vẫn đặt được, bằng cách tự nhập ([checkout.md](checkout.md), mục 10).

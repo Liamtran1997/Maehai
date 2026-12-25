@@ -92,6 +92,7 @@ class Order(models.Model):
     district = models.CharField(max_length=80, blank=True)
     province = models.CharField(max_length=80, blank=True)
     postal_code = models.CharField(max_length=5, blank=True)
+    address_unlisted = models.BooleanField(default=False, help_text="Typed by hand, and not on the list of places (shipping/areas.py)")
     note = models.CharField(max_length=300, blank=True)
 
     # Money, integer satang. total = subtotal - coupon_discount + shipping_fee. VAT is the portion already inside total (0 if not VAT registered).

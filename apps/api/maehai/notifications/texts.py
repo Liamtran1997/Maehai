@@ -50,8 +50,9 @@ def _slip_url(doc) -> str:
 
 def staff_new_order(order) -> str:
     action = "ต้องแจ้งค่าจัดส่ง" if order.shipping_fee_satang is None else "รอลูกค้าชำระเงิน"
+    where = "\nลูกค้าพิมพ์ที่อยู่เอง ไม่ตรงกับรายการ ตรวจก่อนส่ง" if order.address_unlisted else ""
     return (f"คำสั่งซื้อใหม่ {order.number}\n{order.customer_name} · {order.shipping_method.name}\n"
-            f"สินค้า {format_thb(order.subtotal_satang)} · นัดรับ {thai_date(order.requested_date)}\n{action}\n{_admin_url(order)}")
+            f"สินค้า {format_thb(order.subtotal_satang)} · นัดรับ {thai_date(order.requested_date)}{where}\n{action}\n{_admin_url(order)}")
 
 
 def staff_slip(order, amount_satang: int) -> str:

@@ -77,6 +77,17 @@ test("a delivery address is chosen from lists and brings its postal code", async
   await page.keyboard.press("Enter");
   await expect(page.getByLabel("รหัสไปรษณีย์")).toHaveValue("");
   await expect(page.getByLabel("ตำบล/แขวง")).toBeDisabled();
+
+  await page.getByRole("button", { name: "ไม่พบที่อยู่ของฉัน พิมพ์เอง" }).click();          // the list can be behind: that must not stop an order
+  await page.getByLabel("อำเภอ/เขต").fill("อำเภอใหม่");
+  await page.getByLabel("ตำบล/แขวง").fill("ตำบลใหม่");
+  await page.getByLabel("รหัสไปรษณีย์").fill("10999");
+  await page.getByLabel("บ้านเลขที่ ซอย ถนน").fill("1");
+  await page.getByLabel("ชื่อผู้รับ").fill("ทดสอบ");
+  await page.getByLabel("เบอร์โทรศัพท์").fill("0812345678");
+  await page.getByRole("checkbox").last().check();
+  await page.getByRole("button", { name: "ยืนยันคำสั่งซื้อ" }).click();
+  await page.waitForURL(/\/orders\/MH-/);
 });
 
 test("checkout has no tab bar over the order button", async ({ page }) => {

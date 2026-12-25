@@ -3894,6 +3894,11 @@ export interface components {
             province: string;
             /** Postal Code */
             postal_code: string;
+            /**
+             * Address Unlisted
+             * @default false
+             */
+            address_unlisted: boolean;
             /** Note */
             note: string;
             /** Items */
@@ -4162,6 +4167,11 @@ export interface components {
              * @default
              */
             postal_code: string;
+            /**
+             * Unlisted
+             * @default false
+             */
+            unlisted: boolean;
         };
         /** OrderIn */
         OrderIn: {
@@ -4184,7 +4194,8 @@ export interface components {
              *       "subdistrict": "",
              *       "district": "",
              *       "province": "",
-             *       "postal_code": ""
+             *       "postal_code": "",
+             *       "unlisted": false
              *     }
              */
             address: components["schemas"]["AddressIn"];
@@ -5161,7 +5172,8 @@ export interface components {
              *       "subdistrict": "",
              *       "district": "",
              *       "province": "",
-             *       "postal_code": ""
+             *       "postal_code": "",
+             *       "unlisted": false
              *     }
              */
             address: components["schemas"]["AddressIn"];

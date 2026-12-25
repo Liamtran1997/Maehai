@@ -97,12 +97,15 @@ def create_order(*, items: list[tuple[str, int]], customer_name: str, phone: str
     if err:
         raise ApiError(422, err)
 
+    typed = bool(address.get("unlisted"))
+    unlisted = False
     address = {k: (address.get(k) or "").strip() for k in ("address_line", "subdistrict", "district", "province", "postal_code")}
     _validate_postal(address["postal_code"])
     if method.requires_address:
         if not all(address.values()):
             raise ApiError(422, msg.ADDRESS_INCOMPLETE)
-        if not areas.exists(address["province"], address["district"], address["subdistrict"]):
+        unlisted = not areas.exists(address["province"], address["district"], address["subdistrict"])
+        if unlisted and not typed:         # the list may be behind: whoever says so can still order
             raise ApiError(422, msg.ADDRESS_UNKNOWN)
 
     prices = prices_for(variants.values())          # promotions applied here, server-side, at the moment of ordering
@@ -122,7 +125,7 @@ def create_order(*, items: list[tuple[str, int]], customer_name: str, phone: str
     quoted = method.fee_is_quoted and not waived          # free shipping: no fee to quote, straight to payment
     order = Order.objects.create(
         customer_name=customer_name.strip(), phone=phone, shipping_method=method,
-        requested_date=requested_date, note=note.strip(), subtotal_satang=subtotal,
+        requested_date=requested_date, note=note.strip(), address_unlisted=unlisted, subtotal_satang=subtotal,
         coupon_code=evaluation.coupon.code if evaluation else "", coupon_discount_satang=coupon_off,
         terms_accepted_at=timezone.now() if accepted_terms else None, channel=channel, created_by=created_by,
         traffic_source=traffic_source.strip().lower() if _SOURCE.match(traffic_source.strip().lower()) else "",

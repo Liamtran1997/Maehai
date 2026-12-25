@@ -31,7 +31,8 @@ export function NewOrder() {
 
   const sizes = (options.data?.products ?? []).flatMap((p) => p.variants.map((v) => ({ ...v, name: `${p.name} (${v.label})` })));
   const method = options.data?.methods.find((m) => m.code === f.method) ?? options.data?.methods[0];
-  const areas = useAreas(f, (part) => setF((now) => ({ ...now, ...part })), AREAS, lang, !!method?.requires_address);
+  const [typing, setTyping] = useState(false);            // the list does not have the place
+  const areas = useAreas(f, (part) => setF((now) => ({ ...now, ...part })), AREAS, lang, !!method?.requires_address && !typing);
   const date = f.date || options.data?.earliest_date || "";
   const chosen = lines.filter((l) => l.sku);
   const goods = chosen.reduce((sum, l) => sum + (sizes.find((s) => s.sku === l.sku)?.price_satang ?? 0) * (Number(l.quantity) || 0), 0);
@@ -44,8 +45,8 @@ export function NewOrder() {
       return unwrap(await api.POST("/api/admin/orders", {
         body: {
           channel, items, customer_name: f.name.trim(), phone: f.phone, shipping_method: method?.code ?? "", requested_date: date, note: f.note, coupon_code: f.coupon.trim(),
-          address: method?.requires_address ? { address_line: f.address_line, subdistrict: f.subdistrict, district: f.district, province: f.province, postal_code: f.postal_code }
-            : { address_line: "", subdistrict: "", district: "", province: "", postal_code: "" },
+          address: method?.requires_address ? { address_line: f.address_line, subdistrict: f.subdistrict, district: f.district, province: f.province, postal_code: f.postal_code, unlisted: typing }
+            : { address_line: "", subdistrict: "", district: "", province: "", postal_code: "", unlisted: false },
         },
       }));
     },
@@ -91,13 +92,14 @@ export function NewOrder() {
           {method?.requires_address && (
             <>
               <div className="mh-field"><label className="mh-label" htmlFor="oa">{t("บ้านเลขที่ ซอย ถนน")}</label><input className="mh-input" id="oa" required {...field("address_line")} /></div>
-              <div className="mh-field"><label className="mh-label" htmlFor="ov">{t("จังหวัด")}</label><Combobox id="ov" required options={areas.provinces} value={f.province} onChange={areas.pickProvince} placeholder={t("พิมพ์หรือเลือก")} none={t("ไม่พบชื่อนี้")} /></div>
-              <div className="mh-field"><label className="mh-label" htmlFor="oi">{t("อำเภอ/เขต")}</label><Combobox id="oi" required options={areas.districts} value={f.district} onChange={areas.pickDistrict} disabled={!f.province} placeholder={t("พิมพ์หรือเลือก")} none={t("ไม่พบชื่อนี้")} /></div>
-              <div className="mh-field"><label className="mh-label" htmlFor="os">{t("ตำบล/แขวง")}</label><Combobox id="os" required options={areas.subdistricts} value={f.subdistrict} onChange={areas.pickSubdistrict} disabled={!f.district} placeholder={t("พิมพ์หรือเลือก")} none={t("ไม่พบชื่อนี้")} /></div>
-              <div className="mh-field"><label className="mh-label" htmlFor="oz">{t("รหัสไปรษณีย์")}</label>{areas.postalCodes.length > 1 ? (
+              <div className="mh-field"><label className="mh-label" htmlFor="ov">{t("จังหวัด")}</label>{typing ? <input className="mh-input" id="ov" required maxLength={80} {...field("province")} /> : <Combobox id="ov" required options={areas.provinces} value={f.province} onChange={areas.pickProvince} placeholder={t("พิมพ์หรือเลือก")} none={t("ไม่พบชื่อนี้")} />}</div>
+              <div className="mh-field"><label className="mh-label" htmlFor="oi">{t("อำเภอ/เขต")}</label>{typing ? <input className="mh-input" id="oi" required maxLength={80} {...field("district")} /> : <Combobox id="oi" required options={areas.districts} value={f.district} onChange={areas.pickDistrict} disabled={!f.province} placeholder={t("พิมพ์หรือเลือก")} none={t("ไม่พบชื่อนี้")} />}</div>
+              <div className="mh-field"><label className="mh-label" htmlFor="os">{t("ตำบล/แขวง")}</label>{typing ? <input className="mh-input" id="os" required maxLength={80} {...field("subdistrict")} /> : <Combobox id="os" required options={areas.subdistricts} value={f.subdistrict} onChange={areas.pickSubdistrict} disabled={!f.district} placeholder={t("พิมพ์หรือเลือก")} none={t("ไม่พบชื่อนี้")} />}</div>
+              <div className="mh-field"><label className="mh-label" htmlFor="oz">{t("รหัสไปรษณีย์")}</label>{!typing && areas.postalCodes.length > 1 ? (
                 <select className="mh-select" id="oz" required {...field("postal_code")}><option value="">{t("เลือกตามพื้นที่")}</option>{areas.postalCodes.map((c) => <option key={c.code} value={c.code}>{c.code} · {c.where}</option>)}</select>
               ) : <input className="mh-input num" id="oz" inputMode="numeric" maxLength={5} required {...field("postal_code")} />}</div>
-              {areas.failed && <div className="notice notice--warn" role="alert"><p>{t("โหลดรายชื่อจังหวัดไม่สำเร็จ")} <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={areas.retry}>{t("ลองใหม่")}</button></p></div>}
+              <div className="mh-field" style={{ alignSelf: "end" }}><button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" aria-pressed={typing} onClick={() => setTyping(!typing)}>{typing ? t("เลือกจากรายการ") : t("ไม่พบที่อยู่ พิมพ์เอง")}</button></div>
+              {areas.failed && !typing && <div className="notice notice--warn" role="alert"><p>{t("โหลดรายชื่อจังหวัดไม่สำเร็จ")} <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={areas.retry}>{t("ลองใหม่")}</button></p></div>}
             </>
           )}
           <div className="mh-field"><label className="mh-label" htmlFor="oc">{t("โค้ดส่วนลด (ถ้ามี)")}</label><input className="mh-input" id="oc" maxLength={24} {...field("coupon")} /></div>

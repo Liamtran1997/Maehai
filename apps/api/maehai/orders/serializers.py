@@ -100,7 +100,7 @@ def order_out(request, o: Order, *, staff: bool = False, can_see_slips: bool = T
         "forgotten": o.forgotten_at is not None, "customer_name": o.customer_name, "phone": o.phone,
         "shipping_method": _shipping_out(o.shipping_method, staff=staff), "requested_date": o.requested_date,
         "address_line": o.address_line, "subdistrict": o.subdistrict, "district": o.district,
-        "province": o.province, "postal_code": o.postal_code, "note": o.note,
+        "province": o.province, "postal_code": o.postal_code, "address_unlisted": o.address_unlisted, "note": o.note,
         "items": [_item_out(i, staff=staff) for i in o.items.all()],
         "subtotal_satang": o.subtotal_satang, "shipping_fee_satang": o.shipping_fee_satang,
         "discount_satang": sum(i.line_discount_satang for i in o.items.all()),

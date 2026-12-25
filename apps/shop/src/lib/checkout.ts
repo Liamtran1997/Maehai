@@ -1,7 +1,9 @@
 import type { Notice } from "@maehai/api-client";
 
 /** What the customer types at checkout. */
-export const BLANK = { name: "", phone: "", date: "", note: "", address_line: "", subdistrict: "", district: "", province: "", postal_code: "", method: "", coupon: "" };
+export const BLANK = { name: "", phone: "", date: "", note: "", address_line: "", subdistrict: "", district: "", province: "", postal_code: "", method: "", coupon: "",
+  /** "1" while the address is typed by hand, because the list does not have the place. */
+  unlisted: "" };
 export type Draft = typeof BLANK;
 export type FieldName = keyof Draft | "terms";
 export type FieldErrors = Partial<Record<FieldName, string>>;

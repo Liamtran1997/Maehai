@@ -57,8 +57,10 @@ Mã giảm giá: [coupons.md](coupons.md). Tồn và giữ hàng: [inventory.md]
 
 - Khách **chọn** tỉnh → huyện → xã, không gõ tự do. Mỗi ô gõ để tìm được, bằng tên Thái hoặc tên tiếng Anh. Đổi tỉnh thì huyện, xã và mã bưu điện bị xoá.
 - Chọn xã thì **mã bưu điện tự điền**. 86 xã có nhiều mã: khách chọn theo khu vực. Mã tự điền vẫn sửa được, vì khách có thể biết rõ hơn danh sách.
-- Giao tận nhà phải đủ cả năm phần. Thiếu thì API trả `ADDRESS_INCOMPLETE`; tỉnh, huyện, xã không khớp nhau thì trả `ADDRESS_UNKNOWN`.
+- Giao tận nhà phải đủ cả năm phần. Thiếu thì API trả `ADDRESS_INCOMPLETE`; tỉnh, huyện, xã không khớp nhau thì trả `ADDRESS_UNKNOWN`, trừ khi khách nói rõ là tự nhập (dòng dưới).
+- **Không tìm thấy thì tự nhập được** ("ไม่พบที่อยู่ของฉัน พิมพ์เอง"), vì danh sách có thể chậm hơn thay đổi của nhà nước. API ghi `address_unlisted` khi địa chỉ đúng là không có trong danh sách: trang đơn và tin LINE nhắc nhân viên kiểm tra trước khi báo phí. Danh sách không tải được thì khách cũng dùng cách này.
 - Đơn luôn lưu **tên tiếng Thái**, kể cả khi khách dùng trang tiếng Anh, vì tên này ghi lên kiện hàng.
 - Form nhân viên tạo đơn hộ khách dùng cùng cách chọn (`useAreas`, `<Combobox>` trong `packages/ui`).
 - Danh sách nằm trong dự án (`apps/api/data/areas`, có ghi nguồn và cách cập nhật), không gọi dịch vụ ngoài. Trình duyệt tải danh sách tỉnh, rồi chỉ tải tỉnh được chọn, và giữ lại một ngày.
+- Mỗi tháng GitHub Actions so danh sách với nguồn và báo chỗ khác ([operations.md](operations.md), mục 5).
 - Đơn cũ giữ nguyên địa chỉ đã gõ.

@@ -101,9 +101,10 @@ export default function CheckoutPage() {
     if (!isThaiPhone(form.phone)) found.phone = e.phone;
     if (chosen?.requires_address) {
       if (!form.address_line.trim()) found.address_line = e.address;
-      if (!form.province) found.province = e.province;
-      if (!form.district) found.district = e.district;
-      if (!form.subdistrict) found.subdistrict = e.subdistrict;
+      const typing = form.unlisted === "1";
+      if (!form.province.trim()) found.province = typing ? e.typed : e.province;
+      if (!form.district.trim()) found.district = typing ? e.typed : e.district;
+      if (!form.subdistrict.trim()) found.subdistrict = typing ? e.typed : e.subdistrict;
       if (!/^\d{5}$/.test(form.postal_code.trim())) found.postal_code = e.postal;
     }
     if (!terms) found.terms = e.terms;
@@ -150,7 +151,7 @@ export default function CheckoutPage() {
         items: cart.lines.map((l) => ({ sku: l.sku, quantity: l.quantity })),
         customer_name: str("name"), phone: str("phone"), shipping_method: method, requested_date: str("date"), note: str("note"),
         coupon_code: code?.code ?? "", expected_goods_satang: code?.goodsTotal ?? cart.subtotalSatang, accepted_terms: terms, ...orderAttribution(),
-        address: { address_line: str("address_line"), subdistrict: str("subdistrict"), district: str("district"), province: str("province"), postal_code: str("postal_code") },
+        address: { address_line: str("address_line"), subdistrict: str("subdistrict"), district: str("district"), province: str("province"), postal_code: str("postal_code"), unlisted: form.unlisted === "1" },
       },
     }).catch(() => null);
     setBusy(false);
