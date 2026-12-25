@@ -1,3 +1,18 @@
+{
+	servers {
+		# Another proxy in front of this one, such as Cloudflare: its addresses go in TRUSTED_PROXIES, or everybody behind it
+		# looks like one visitor (deploy/README.md).
+		trusted_proxies static {$TRUSTED_PROXIES:127.0.0.1/32}
+		trusted_proxies_strict
+		# Connections kept open by sending almost nothing.
+		timeouts {
+			read_header 10s
+			read_body 5m
+			idle 5m
+		}
+	}
+}
+
 # One domain for everything:
 #   /            customer shop (Next.js)
 #   /admin       back office (static files built into this image)
@@ -9,6 +24,15 @@
 (patient) {
 	lb_try_duration 25s
 	lb_try_interval 250ms
+}
+
+# The API answers a few requests at a time. A slow upload is collected here first, so that it cannot keep one of those places
+# busy for minutes: three of them would stop the whole shop.
+(api) {
+	reverse_proxy api:8000 {
+		import patient
+		request_buffers {args[0]}
+	}
 }
 
 {$SITE_ADDRESS} {
@@ -47,27 +71,19 @@
 		request_body {
 			max_size 30MB
 		}
-		reverse_proxy api:8000 {
-			import patient
-		}
+		import api 30MiB
 	}
 	handle /api/* {
 		request_body {
 			max_size 8MB
 		}
-		reverse_proxy api:8000 {
-			import patient
-		}
+		import api 8MiB
 	}
 	handle /django-admin/* {
-		reverse_proxy api:8000 {
-			import patient
-		}
+		import api 8MiB
 	}
 	handle /static/* {
-		reverse_proxy api:8000 {
-			import patient
-		}
+		import api 8MiB
 	}
 
 	# Built files have a new name whenever they change, so browsers may keep them. One that is gone is a 404, never the page.

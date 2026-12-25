@@ -44,6 +44,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "corsheaders.middleware.CorsMiddleware",
+    "maehai.core.ratelimit.everything",             # before anything that costs a query
     "maehai.core.i18n.LanguageMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
@@ -148,7 +149,8 @@ CUSTOMER_DATA_KEEP_YEARS = int(os.environ.get("CUSTOMER_DATA_KEEP_YEARS") or "0"
 # Rate limiting. Counters live in the Django cache: use Redis in production so every worker shares them.
 CACHES = {
     "default": (
-        {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": os.environ["REDIS_URL"]}
+        {"BACKEND": "django.core.cache.backends.redis.RedisCache", "LOCATION": os.environ["REDIS_URL"],
+         "OPTIONS": {"socket_connect_timeout": 1, "socket_timeout": 1}}      # a Redis that hangs must not hang the shop
         if os.environ.get("REDIS_URL")
         else {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}
     )
@@ -159,7 +161,10 @@ RATE_LIMIT_ENABLED = os.environ.get("RATE_LIMIT_ENABLED", "1") == "1"
 TRUSTED_PROXY_COUNT = int(os.environ.get("TRUSTED_PROXY_COUNT", "0"))
 # name: (max requests, window seconds). Windows are fixed, so a client can burst up to 2x at a window edge.
 RATE_LIMITS = {
-    "order_create_ip": (10, 3600),
+    "api_ip": (600, 60),                   # everything together. Phones of one mobile network can share an address, and an
+                                           # open order page asks every 5 seconds, so this is only for floods
+    "order_try_ip": (60, 3600),            # also those that are refused: sold out, price changed, a typo
+    "order_create_ip": (10, 3600),         # orders that were placed
     "order_create_phone": (10, 86400),
     "lookup_ip": (20, 600),
     "lookup_fail_ip": (10, 900),
@@ -174,6 +179,7 @@ RATE_LIMITS = {
     "slip_ip": (30, 3600),
     "account_password_user": (5, 900),
     "account_switch": (3, 86400),
+    "campaign_click_ip": (5, 600),         # more presses than this still work, but are not counted
     "analytics_ip": (120, 60),
     "analytics_visitor": (100, 86400),     # batches per visitor per day
 }

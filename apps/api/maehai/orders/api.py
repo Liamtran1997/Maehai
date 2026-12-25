@@ -22,9 +22,12 @@ def _load(number: str) -> Order:
 
 @router.post("", response={201: OrderOut})
 def place_order(request, data: OrderIn):
-    ratelimit.hit("order_create_ip", ratelimit.client_ip(request))
-    ratelimit.hit("order_create_phone", services.normalize_phone(data.phone))
     ip = ratelimit.client_ip(request)
+    ratelimit.hit("order_try_ip", ip)
+    phone = services.normalize_phone(data.phone)
+    # Only orders that are placed count here: somebody who is told "sold out" ten times is a customer, not spam.
+    ratelimit.blocked("order_create_ip", ip)
+    ratelimit.blocked("order_create_phone", phone)
     if data.coupon_code.strip():
         ratelimit.blocked("coupon_fail_ip", ip)   # stops anyone from guessing codes through checkout
     try:
@@ -32,6 +35,8 @@ def place_order(request, data: OrderIn):
     except CouponError:
         ratelimit.failed("coupon_fail_ip", ip)
         raise
+    ratelimit.count("order_create_ip", ip)
+    ratelimit.count("order_create_phone", phone)
     return 201, order_out(request, _load(order.number))
 
 

@@ -6,6 +6,7 @@ from ninja.errors import AuthenticationError, HttpError, ValidationError
 
 from maehai.core import health as background
 from maehai.core import messages as common
+from maehai.core import ratelimit
 from maehai.core.errors import ApiError, Message
 from maehai.core.ratelimit import RateLimited
 
@@ -18,7 +19,7 @@ def _refuse(request, status: int, message: Message, **extra):
 
 @api.exception_handler(RateLimited)
 def on_rate_limited(request, exc: RateLimited):
-    response = _refuse(request, 429, common.TOO_MANY_REQUESTS, retry_after=exc.retry_after)
+    response = api.create_response(request, ratelimit.body(exc), status=429)
     response["Retry-After"] = str(exc.retry_after)
     return response
 

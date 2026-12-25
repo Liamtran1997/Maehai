@@ -11,6 +11,7 @@ from django.conf import settings
 from django.utils import timezone
 
 from . import messages as msg
+from . import ratelimit
 from .errors import Message
 from .models import Heartbeat
 
@@ -50,6 +51,8 @@ def problems(now: datetime | None = None) -> list[Message]:
             found += [msg.JOB_FAILING(job=job) for job, minutes in JOBS.items() if quiet(_job(job), timedelta(minutes=3 * minutes + 10))]
         if quiet(BACKUP, BACKUP_EVERY):
             found.append(msg.BACKUP_MISSING)
+    if settings.RATE_LIMIT_ENABLED and not ratelimit.counting():
+        found.append(msg.LIMITS_OFF)
     if failed := Outbox.objects.filter(status=Outbox.Status.FAILED).count():
         found.append(msg.LINE_NOT_SENT(count=failed))
     return found

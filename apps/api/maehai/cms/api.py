@@ -4,6 +4,7 @@ from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from ninja import Router, Schema
 
+from maehai.core import ratelimit
 from maehai.core.enums import CampaignStatus
 from maehai.core.errors import ApiError
 from maehai.core.i18n import localized
@@ -76,11 +77,20 @@ def current_campaign(request, preview: str = ""):
     return _public(request, c, preview=False) if c else None
 
 
+def _counts(request) -> bool:
+    """Pressing again and again must not make a campaign look better than it is."""
+    try:
+        ratelimit.hit("campaign_click_ip", ratelimit.client_ip(request))
+        return True
+    except ratelimit.RateLimited:
+        return False
+
+
 @router.get("/campaign/{campaign_id}/go", response={302: None})
 def campaign_go(request, campaign_id: int, lang: str = ""):
     """The hero button. Counts one press for a campaign that is live now, then sends the customer on.
     No cookies and no personal data: only the count goes up. A link cannot send X-Language, so the English shop adds ?lang=en."""
     c = get_object_or_404(Campaign, pk=campaign_id)
-    if services.status(c) == CampaignStatus.LIVE:
+    if services.status(c) == CampaignStatus.LIVE and _counts(request):
         Campaign.objects.filter(pk=c.pk).update(hero_clicks=F("hero_clicks") + 1)
     return HttpResponseRedirect(services.safe_redirect(c.hero_cta_url or "/", english=lang == "en"))

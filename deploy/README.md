@@ -201,7 +201,7 @@ dc restart api              # khởi động lại một service
 
 - `deploy/.env` chứa mọi khóa bí mật. Đã bị `.gitignore` chặn, **không bao giờ commit**. Repo GitHub đang public.
 - Chỉ Caddy mở cổng ra ngoài. `db`, `redis`, `api`, `shop` chỉ nằm trong mạng nội bộ Docker.
-- API tin đúng một lớp proxy (`TRUSTED_PROXY_COUNT=1`, là Caddy) khi xác định IP khách cho rate limit. Nếu đặt thêm proxy/CDN phía trước (ví dụ Cloudflare), tăng số này lên tương ứng, nếu không mọi khách sẽ bị coi là cùng một IP.
+- API tin đúng một lớp proxy (`TRUSTED_PROXY_COUNT=1`, là Caddy) khi xác định IP khách cho rate limit. Nếu đặt thêm proxy/CDN phía trước (ví dụ Cloudflare), khai **cả hai** trong `deploy/.env`: `TRUSTED_PROXY_COUNT=2`, và `TRUSTED_PROXIES` là các dải IP của dịch vụ đó (Cloudflare công bố ở cloudflare.com/ips). Thiếu một trong hai thì mọi khách bị coi là cùng một IP và sẽ bị chặn hàng loạt. Giới hạn từng chỗ: [operations.md](../docs/specs/operations.md), mục 7.
 - Admin chạy chung tên miền với shop (`/admin`). Nhờ vậy cookie đăng nhập chỉ dùng trong một origin, không cần CORS. Đổi lại, nếu sau này shop bị lỗi XSS thì trang admin cũng chịu ảnh hưởng. Muốn tách hẳn, có thể chuyển admin sang tên miền con riêng.
 
 ## Chạy thử trên máy cá nhân (không HTTPS)

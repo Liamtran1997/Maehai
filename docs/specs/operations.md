@@ -73,3 +73,34 @@ Mỗi lần push hoặc mở pull request, GitHub Actions (`.github/workflows/ci
 - Log mỗi container tối đa 50 MB. Trước đây không giới hạn, lâu ngày sẽ đầy ổ đĩa.
 - `deploy/test_deploy.sh` thử script với các tình huống hỏng, bằng Docker giả; chạy vài giây.
 - **Chưa làm:** tự deploy khi push. Cần máy chủ thật, và nên để người bấm vì cập nhật có thể đổi database. Build sẵn image trên GitHub rồi máy chủ chỉ tải về sẽ nhanh hơn, nhưng cần chủ kho cấp quyền và khai tên miền.
+
+## 7. Chống spam (25/12/2026)
+
+Đếm theo địa chỉ IP bằng Redis (`core/ratelimit.py`, con số ở `RATE_LIMITS` trong `settings.py`). Vượt giới hạn thì trả 429 kèm số phút phải chờ.
+
+| Lớp | Giới hạn mỗi địa chỉ | Chặn gì |
+|---|---|---|
+| Mọi trang của shop | 240 trang / phút | Cào trang, xả lũ. Đếm trong shop (`lib/page-limit.ts`) |
+| Mọi API cộng lại | 600 lượt / phút | Xả lũ vào API không có giới hạn riêng |
+| Đặt đơn | 10 đơn thành công / giờ, 60 lần thử / giờ; mỗi số điện thoại 10 đơn / ngày | Đơn ảo giữ hàng và làm phiền nhóm LINE |
+| Tra đơn, mở link đơn | Sai 10–20 lần / 15 phút; mỗi đơn sai 5 lần | Dò số điện thoại, dò link |
+| Mã giảm giá | Sai 10 lần / 15 phút | Dò mã |
+| Đăng nhập | Sai 10 lần / 15 phút; mỗi tài khoản sai 5 lần | Dò mật khẩu |
+| Tạo QR, gửi slip | 20 QR và 10 slip mỗi đơn / giờ; 30 slip / giờ | Đầy ổ đĩa, làm phiền người kiểm slip |
+| Nút chiến dịch | Tính 5 lượt / 10 phút, vẫn mở được trang | Làm sai báo cáo chiến dịch |
+
+- **Số chung để rộng có chủ ý:** nhiều khách dùng cùng mạng di động có thể chung một IP, và trang đơn đang mở hỏi API mỗi 5 giây.
+- **Đơn bị từ chối** (hết hàng, đổi giá, gõ sai) không tính vào 10 đơn / giờ. Trước đây có tính, nên khách thật gặp lỗi vài lần là bị chặn cả giờ.
+- **IPv6 đếm theo cả mạng /64**, vì một thuê bao có hàng tỷ địa chỉ trong đó.
+- Bịa `X-Forwarded-For` không có tác dụng: chỉ tin địa chỉ do proxy của mình ghi.
+- Shop dựng trang thay cho khách nên máy chủ của shop không bị API giới hạn; khách của nó bị giới hạn ở lớp trang.
+- LINE và cổng thanh toán không bị giới hạn: chữ ký đã chặn người khác.
+- **Tải lên chậm:** Caddy nhận đủ dữ liệu rồi mới chuyển cho API. API chỉ trả lời vài yêu cầu một lúc, nên trước đây ba kết nối cố tình gửi chậm là đủ làm nghẽn cả tiệm.
+- **Redis hỏng:** tiệm vẫn bán, giới hạn tạm tắt, trang quản trị và LINE cảnh báo. Riêng đăng nhập nhân viên bị khoá, để không ai dò được mật khẩu lúc đó.
+- Mỗi lần có địa chỉ chạm giới hạn, log API ghi một dòng: `dc logs api | grep "rate limit"`.
+
+**Chưa chặn được:**
+
+- **Tấn công từ rất nhiều IP cùng lúc (DDoS).** Cần một dịch vụ đứng trước như Cloudflare. Cách khai báo: [deploy/README.md](../../deploy/README.md), "Lưu ý bảo mật".
+- **Một đơn ảo giữ nhiều hàng.** Một đơn được đặt tối đa 99 cái mỗi món và giữ hàng 60 phút. Hạn mức bán online mỗi ngày làm giảm thiệt hại; nhân viên huỷ được đơn ngay.
+- **Cố tình khoá tài khoản nhân viên.** Ai biết tên đăng nhập thì gõ sai 5 lần là khoá tài khoản đó 15 phút. Đổi lại, không ai dò được mật khẩu. Nên đặt tên đăng nhập khó đoán, không dùng `owner` hay `admin`.

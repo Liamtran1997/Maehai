@@ -154,3 +154,111 @@ def test_charge_and_slip_limits_per_order(client, order_payload, seeded):
 def test_catalog_is_not_limited(client, seeded):
     for _ in range(40):
         assert client.get("/api/catalog/products").status_code == 200
+
+
+# ---------- the ceiling for one address, whatever it asks for
+def few(settings, n=3):
+    settings.RATE_LIMITS = {**settings.RATE_LIMITS, "api_ip": (n, 60)}
+
+
+def test_one_address_cannot_flood_even_what_has_no_limit_of_its_own(client, seeded, settings, clock):
+    few(settings)
+    codes = [client.get("/api/catalog/products", REMOTE_ADDR="10.1.0.1").status_code for _ in range(5)]
+    assert codes == [200, 200, 200, 429, 429]
+    r = client.get("/api/shipping/methods", REMOTE_ADDR="10.1.0.1")                         # counted together
+    assert r.status_code == 429 and r.json()["code"] == "TOO_MANY_REQUESTS" and r.json()["params"] == {"minutes": 1} and int(r["Retry-After"]) <= 60
+    assert client.get("/api/catalog/products", REMOTE_ADDR="10.1.0.2").status_code == 200
+    clock["now"] += 60
+    assert client.get("/api/catalog/products", REMOTE_ADDR="10.1.0.1").status_code == 200
+
+
+def test_the_shops_own_server_is_never_limited_but_a_visitor_behind_the_proxy_is(client, seeded, settings, clock):
+    few(settings)
+    settings.TRUSTED_PROXY_COUNT = 1
+    assert {client.get("/api/catalog/products", REMOTE_ADDR="172.18.0.5").status_code for _ in range(9)} == {200}
+    visit = lambda claimed: client.get("/api/catalog/products", REMOTE_ADDR="172.18.0.2", HTTP_X_FORWARDED_FOR=f"{claimed}, 8.8.8.8").status_code
+    assert [visit(f"1.1.1.{i}") for i in range(4)] == [200, 200, 200, 429]                  # inventing addresses does not help
+
+
+def test_changing_address_inside_one_ipv6_network_does_not_help(client, seeded, settings, clock):
+    few(settings)
+    ask = lambda ip: client.get("/api/catalog/products", REMOTE_ADDR=ip).status_code
+    assert [ask(f"2001:db8:1:2::{i:x}") for i in range(1, 5)] == [200, 200, 200, 429]
+    assert ask("2001:db8:1:3::1") == 200
+    assert [ask("::ffff:10.2.0.1"), ask("10.2.0.1"), ask("::ffff:10.2.0.1"), ask("10.2.0.1")][-1] == 429          # the same IPv4 address
+
+
+def test_line_and_the_payment_service_are_not_limited(client, db, settings, clock):
+    few(settings, 1)
+    for url in ("/api/line/webhook", "/api/payments/webhooks/truemoney"):
+        assert 429 not in {post(client, url, {}).status_code for _ in range(4)}
+
+
+def test_the_browsers_question_before_a_request_is_not_counted(client, seeded, settings, clock):
+    few(settings, 1)
+    for _ in range(3):
+        client.options("/api/orders", HTTP_ORIGIN="http://localhost:3000", HTTP_ACCESS_CONTROL_REQUEST_METHOD="POST")
+    r = client.get("/api/catalog/products", HTTP_ORIGIN="http://localhost:3000")
+    assert r.status_code == 200
+    r = client.get("/api/catalog/products", HTTP_ORIGIN="http://localhost:3000")
+    assert r.status_code == 429 and r["Access-Control-Allow-Origin"]                         # or the page could not read why
+
+
+# ---------- customers are not spam
+def test_an_order_that_is_refused_does_not_use_up_the_limit(client, order_payload, seeded):
+    for _ in range(6):
+        assert post(client, "/api/orders", order_payload(expected_goods_satang=1)).status_code == 409
+    assert post(client, "/api/orders", order_payload()).status_code == 201
+
+
+def test_but_trying_has_a_limit_too(client, order_payload, seeded, settings):
+    settings.RATE_LIMITS = {**settings.RATE_LIMITS, "order_try_ip": (2, 3600)}
+    codes = [post(client, "/api/orders", order_payload(phone="x")).status_code for _ in range(3)]
+    assert codes == [422, 422, 429]
+
+
+def test_pressing_a_campaign_button_again_and_again_counts_a_few_times(client, db, settings, clock):
+    from django.utils import timezone
+
+    from maehai.cms.models import Campaign
+
+    settings.RATE_LIMITS = {**settings.RATE_LIMITS, "campaign_click_ip": (2, 600)}
+    now, day = timezone.now(), timezone.timedelta(days=1)
+    c = Campaign.objects.create(name="x", starts_at=now - day, ends_at=now + day, published_at=now, hero_cta_url="/products")
+    assert {client.get(f"/api/shop/campaign/{c.pk}/go").status_code for _ in range(5)} == {302}
+    c.refresh_from_db()
+    assert c.hero_clicks == 2
+
+
+# ---------- Redis is away
+@pytest.fixture
+def no_redis(monkeypatch):
+    class Gone:
+        def __getattr__(self, name):
+            raise ConnectionError("redis")
+    monkeypatch.setattr(ratelimit, "cache", Gone())
+
+
+def test_the_shop_goes_on_selling(client, order_payload, seeded, no_redis):
+    r = post(client, "/api/orders", order_payload())
+    assert r.status_code == 201
+    assert client.get(f"/api/orders/{r.json()['number']}", {"token": r.json()["token"]}).status_code == 200
+
+
+def test_but_nobody_can_guess_passwords_meanwhile(client, db, no_redis):
+    make_staff("owner", "owner")
+    assert post(client, "/api/auth/login", {"username": "owner", "password": "pw-test-123"}).status_code == 429
+
+
+def test_and_the_owner_hears_about_it(db, no_redis):
+    from maehai.core import health
+    assert "LIMITS_OFF" in [p.code for p in health.problems()]
+
+
+def test_a_flood_is_one_line_in_the_log(clock, caplog):
+    for _ in range(9):
+        try:
+            ratelimit.hit("order_create_ip", "2001:db8::5")
+        except ratelimit.RateLimited:
+            pass
+    assert [r.getMessage() for r in caplog.records] == ["rate limit order_create_ip reached by 2001:db8::/64"]

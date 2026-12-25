@@ -43,6 +43,15 @@ step "An update that does not work: the shop has to come back by itself"
 if SMOKE_EXTRA=/no-such-page SMOKE_TRIES=2 deploy/deploy.sh --no-pull --any-commit; then echo "It should have been refused"; exit 1; fi
 curl -fsS -o /dev/null "$SITE/"; curl -fsS "$SITE/api/orders/$OLD" >/dev/null
 tail -1 deploy/deployments.log | grep -q failed
+step "One address floods the shop: it is refused, and the shop itself stays well"
+flood() { seq "$1" | xargs -P 20 -I{} curl -s -m 30 -o /dev/null -w '%{http_code}\n' -H "X-Forwarded-For: 1.2.3.{}" "$SITE$2" | sort | uniq -c; }
+local path answers
+for path in "700 /api/shipping/schedule" "260 /en/terms"; do                          # inventing addresses does not help
+  answers="$(flood $path)"; printf '%s:\n%s\n' "$path" "$answers"
+  [[ "$answers" == *" 429"* && "$answers" == *" 200"* ]] || { echo "The limit does not work"; exit 1; }
+done
+dc exec -T shop wget -qO- http://api:8000/api/health >/dev/null                        # the shop's own server still gets answers
+[ -z "$(dc ps -q --status exited api shop web worker scheduler)" ]
 step "All good"; cat deploy/deployments.log
 }
 cd "$(dirname "$0")/.."

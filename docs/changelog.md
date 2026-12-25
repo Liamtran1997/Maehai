@@ -4,6 +4,9 @@ Mới nhất ở trên. Mỗi dòng: thay đổi gì, kèm link spec hoặc ghi 
 Các mục trước 23/12/2026 được tóm tắt lại từ git, bắt đầu từ 13/10/2026; cũ hơn thì xem `git log`.
 
 ## 25/12/2026
+- Chống spam: mọi trang và mọi API đều có giới hạn theo địa chỉ, kể cả IPv6; thông báo ghi rõ phải chờ mấy phút ([spec](specs/operations.md), mục 7).
+- Đặt đơn: khách gặp lỗi hết hàng hay đổi giá nhiều lần không còn bị chặn cả giờ.
+- Vận hành: kết nối tải lên chậm không còn làm nghẽn API; Redis hỏng thì tiệm vẫn bán và có cảnh báo.
 - Vận hành: sửa lỗi `deploy/backup.sh` báo hỏng dù bản sao lưu vẫn tốt, trên máy chủ Linux.
 - Vận hành: cập nhật máy chủ bằng một lệnh `deploy/deploy.sh`: kiểm tra trước, sao lưu, tự thử sau khi đổi bản, tự quay về khi hỏng ([spec](specs/operations.md), mục 6).
 - Vận hành: khách không còn gặp trang lỗi trong lúc đổi bản API và shop; log có giới hạn dung lượng; `/api/health` cho biết phiên bản đang chạy.

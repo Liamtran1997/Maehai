@@ -177,6 +177,18 @@ test("a product with sizes says from what price, and opens instead", async ({ pa
   await expect(card.getByRole("button")).toHaveCount(0);
 });
 
+test("one address that opens page after page is asked to wait, others are not", async ({ request }) => {
+  const open = (from: string, path = "/th") => request.get(path, { maxRedirects: 0, headers: { "X-Forwarded-For": from } });
+  for (let i = 0; i < 240; i += 40) {
+    for (const r of await Promise.all(Array.from({ length: 40 }, () => open("203.0.113.9")))) expect(r.status()).toBe(308);
+  }
+  const refused = await open("203.0.113.9", "/en/products");
+  expect(refused.status()).toBe(429);
+  expect(Number(refused.headers()["retry-after"])).toBeGreaterThan(0);
+  expect(await refused.text()).toContain("Too many pages at once");
+  expect((await open("203.0.113.10")).status()).toBe(308);
+});
+
 test("unknown product shows not found, not a crash", async ({ page }) => {
   const r = await page.goto("/products/ไม่มีสินค้านี้");
   expect(r?.status()).toBe(404);

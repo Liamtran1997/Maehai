@@ -439,6 +439,7 @@ export type MessageCode =
   | "WORKER_STOPPED"
   | "SCHEDULER_STOPPED"
   | "JOB_FAILING"
+  | "LIMITS_OFF"
   | "BACKUP_MISSING"
   | "LINE_NOT_SENT"
   | "TWO_STEP_REQUIRED"
