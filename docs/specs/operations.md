@@ -68,7 +68,8 @@ Mỗi lần push hoặc mở pull request, GitHub Actions (`.github/workflows/ci
 - **Chỉ deploy commit đã qua CI.** Trước đây máy chủ `git pull` thẳng từ `main`, kể cả khi test đang đỏ.
 - **Tự quay về bản cũ chỉ khi database không đổi.** Django thêm cột bắt buộc mà bản cũ không biết, nên bản cũ có thể không ghi được đơn. Lúc đó con người quyết định: sửa tiếp hay khôi phục bản sao lưu.
 - `/api/health` trả thêm `version` (mã commit). Script dựa vào đó để biết chắc bản mới đang trả lời, và người vận hành biết máy chủ đang chạy bản nào.
-- Caddy chờ tối đa 25 giây khi API hoặc shop đang được thay, thay vì báo lỗi cho khách. Trang quản trị luôn được hỏi lại bản mới, nên không còn cảnh trang cũ gọi API mới.
+- Script thay từng phần: API, shop, worker và scheduler, cuối cùng mới tới Caddy, và chỉ thay phần có đổi. Caddy và shop chờ API lên thay vì báo lỗi cho khách. Đo trong CI ngày 25/12/2026: cách cũ (`docker compose up`) mất trang 29 giây; cách này đổi bản trong 6 giây, 1 trên 105 lượt truy cập bị lỗi. CI báo đỏ nếu tiệm mất trang quá 5 giây.
+- Trang quản trị luôn được hỏi lại bản mới, nên không còn cảnh trang cũ gọi API mới.
 - Log mỗi container tối đa 50 MB. Trước đây không giới hạn, lâu ngày sẽ đầy ổ đĩa.
 - `deploy/test_deploy.sh` thử script với các tình huống hỏng, bằng Docker giả; chạy vài giây.
 - **Chưa làm:** tự deploy khi push. Cần máy chủ thật, và nên để người bấm vì cập nhật có thể đổi database. Build sẵn image trên GitHub rồi máy chủ chỉ tải về sẽ nhanh hơn, nhưng cần chủ kho cấp quyền và khai tên miền.
