@@ -57,7 +57,7 @@ test("a delivery address is chosen from lists and brings its postal code", async
   await page.goto("/products/naem-pork");
   await page.getByRole("button", { name: "เพิ่มลงตะกร้า", exact: true }).click();
   await page.goto("/checkout");
-  await page.getByText("พัสดุถึงบ้าน").click();
+  await page.getByRole("radio", { name: "พัสดุถึงบ้าน" }).check();
   await expect(page.getByLabel("อำเภอ/เขต")).toBeDisabled();                       // a province first
   await page.getByRole("button", { name: "ยืนยันคำสั่งซื้อ" }).click();
   for (const text of ["เลือกจังหวัด", "เลือกอำเภอหรือเขต", "เลือกตำบลหรือแขวง"]) await expect(page.getByText(text, { exact: true })).toBeVisible();
