@@ -172,7 +172,8 @@ test.describe("usage statistics and consent", () => {
     expect(kinds).toContain("product_view");
     expect(kinds).toContain("add_to_cart");
     expect(events.every((e) => /^[a-f0-9]{32}$/.test(e.v))).toBe(true);
-    expect(sent.map((b) => b.body).join("")).not.toMatch(/\d{9,10}|\?|token/);   // no phone numbers, no query strings or tokens
+    // The visitor's random id is left out: now and then it has ten digits in a row and looks like a phone number.
+    expect(sent.map((b) => b.body.replace(/"v":"[0-9a-f]{32}"/g, "")).join("")).not.toMatch(/\d{9,10}|\?|token/);   // no phone numbers, no query strings or tokens
     expect(kinds.filter((k) => k === "page_view")).toHaveLength(1);        // one page, one view
   });
 
