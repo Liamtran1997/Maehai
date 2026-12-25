@@ -30,7 +30,8 @@ echo "[$STAMP] archiving payment slips"
 "${COMPOSE[@]}" exec -T api tar -C /data/private -czf - . > "$PRIVATE"
 
 echo "[$STAMP] reading them back"
-"${COMPOSE[@]}" exec -T db pg_restore --list < "$DB" | grep -q "TABLE DATA" || { echo "the database backup cannot be read: $DB" >&2; exit 1; }
+# grep -c reads to the end. grep -q would stop at the first match, cut pg_restore off, and a good backup would count as broken.
+"${COMPOSE[@]}" exec -T db pg_restore --list < "$DB" | grep -c "TABLE DATA" >/dev/null || { echo "the database backup cannot be read: $DB" >&2; exit 1; }
 for f in "$MEDIA" "$PRIVATE"; do tar -tzf "$f" >/dev/null || { echo "the archive cannot be read: $f" >&2; exit 1; }; done
 
 if [ -n "$REMOTE" ]; then
