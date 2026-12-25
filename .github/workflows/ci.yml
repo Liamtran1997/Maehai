@@ -69,11 +69,20 @@ jobs:
         if: failure()
         with: { name: browser-test-results, path: e2e/test-results, retention-days: 7 }
 
-  images:
+  # Builds the three images and uses them: installs the version before, updates it with deploy/deploy.sh, and lets one fail.
+  deploy:
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    strategy:
-      matrix: { image: [api, shop, web] }
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -f deploy/Dockerfile.${{ matrix.image }} .
+        with: { fetch-depth: 0 }
+      - name: Deploy script, against pretend failures
+        run: deploy/test_deploy.sh
+      - name: Install the version before and update it
+        env: { BEFORE: "${{ github.event.before || github.event.pull_request.base.sha }}" }
+        run: |
+          git cat-file -e "$BEFORE^{commit}" 2>/dev/null || BEFORE=$(git rev-parse HEAD^)     # a new branch, or rewritten history
+          deploy/rehearse.sh "$BEFORE"
+      - name: What the containers said
+        if: failure()
+        run: docker compose -f deploy/docker-compose.yml --env-file deploy/.env ps -a; docker compose -f deploy/docker-compose.yml --env-file deploy/.env logs --tail 80

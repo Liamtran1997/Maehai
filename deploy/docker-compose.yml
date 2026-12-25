@@ -1,12 +1,16 @@
-# Production stack. Run from the repo root:
-#   cp deploy/.env.example deploy/.env   (then fill it in)
-#   docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
+# Production stack. Install and update it with deploy/deploy.sh, after filling in deploy/.env (deploy/README.md).
 name: maehai
 
+# Docker keeps every line a container ever printed unless told otherwise, until the disk is full.
+x-logging: &logging { driver: json-file, options: { max-size: 10m, max-file: "5" } }
+
 x-api: &api
-  build: { context: .., dockerfile: deploy/Dockerfile.api }
+  build: { context: .., dockerfile: deploy/Dockerfile.api, args: { APP_VERSION: "${APP_VERSION:-unknown}" } }
   image: maehai-api
   restart: unless-stopped
+  init: true                      # passes "stop" on to Python, which as the first process would ignore it and be killed
+  stop_grace_period: 35s          # longer than gunicorn gives a request to finish
+  logging: *logging
   env_file: .env
   environment: &api-env
     DJANGO_DEBUG: "0"
@@ -30,6 +34,7 @@ services:
   db:
     image: postgres:16-alpine
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-maehai}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
@@ -44,12 +49,13 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
+    logging: *logging
     command: ["redis-server", "--save", "", "--appendonly", "no"]   # rate-limit counters only; losing them on restart is fine
     healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 5s, timeout: 3s, retries: 10 }
 
   migrate:
-    build: { context: .., dockerfile: deploy/Dockerfile.api }
-    image: maehai-api
+    image: maehai-api             # built by the api service
+    logging: *logging
     env_file: .env
     environment:
       <<: *api-env
@@ -92,6 +98,7 @@ services:
         NEXT_PUBLIC_ANALYTICS_BASELINE: ${ANALYTICS_BASELINE:-0}
     image: maehai-shop
     restart: unless-stopped
+    logging: *logging
     environment:
       API_URL: http://api:8000          # server-side rendering talks to the API over the internal network
     expose: ["3000"]
@@ -105,6 +112,7 @@ services:
       args: { VITE_API_URL: "" }
     image: maehai-web
     restart: unless-stopped
+    logging: *logging
     environment:
       SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in deploy/.env}
     ports:
@@ -115,6 +123,7 @@ services:
       - media:/srv/media:ro            # product photos; the Caddyfile refuses everything else under /media
       - caddy_data:/data               # certificates
       - caddy_config:/config
+    healthcheck: { test: ["CMD", "wget", "-qO-", "http://127.0.0.1:2019/config/admin"], interval: 10s, timeout: 3s, retries: 5, start_period: 5s }
     depends_on:
       api: { condition: service_healthy }
       shop: { condition: service_healthy }

@@ -12,6 +12,7 @@ def _isolate(settings, tmp_path):
     from django.core.cache import cache
 
     cache.clear()
+    settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]   # the real one is slow on purpose; tests sign in all the time
     settings.RATE_LIMIT_ENABLED = False   # most tests place many orders from one address; rate limit tests switch it on
     settings.MEDIA_ROOT = tmp_path
     settings.PRIVATE_MEDIA_ROOT = tmp_path / "private"

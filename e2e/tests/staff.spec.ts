@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const ADMIN = "http://localhost:5173";   // the back office runs on its own port
+import { ADMIN } from "../ports";
 
 async function signIn(page: Page, user: string, pass: string) {
   await page.goto(`${ADMIN}/login`);

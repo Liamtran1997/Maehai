@@ -1,12 +1,12 @@
 import { expect, test } from "@playwright/test";
 import path from "node:path";
+import { ADMIN, API } from "../ports";
 
 // One customer order from the shop, through payment, to the owner confirming it in the back office.
 // Serial: each step needs the order the previous one created.
 test.describe.configure({ mode: "serial" });
 
 const SLIP = { name: "slip.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64") };
-const ADMIN = "http://localhost:5173";   // the back office runs on its own port
 let orderNumber = "";
 let orderUrl = "";
 
@@ -89,7 +89,6 @@ test("staff pack it and say it is ready; the customer finds it by number, sees t
 });
 
 test("an order that comes in shows up in the back office by itself", async ({ page, request }) => {
-  const api = "http://localhost:8000";
   await page.goto(`${ADMIN}/login`);
   await page.getByLabel("ชื่อผู้ใช้").fill("owner");
   await page.getByLabel("รหัสผ่าน").fill("E2e-owner-pass-1");
@@ -98,8 +97,8 @@ test("an order that comes in shows up in the back office by itself", async ({ pa
   await page.goto(`${ADMIN}/orders`);
   await expect(page.getByRole("link", { name: orderNumber }).first()).toBeAttached();
   await page.waitForResponse((r) => r.url().includes("/reports/todo") && r.ok());    // from here on, anything is news
-  const { earliest_date } = await (await request.get(`${api}/api/shipping/schedule`)).json();
-  const placed = await request.post(`${api}/api/orders`, { data: { items: [{ sku: "moo-yo-black-pepper-2", quantity: 1 }], customer_name: "ลูกค้าใหม่", phone: "0899999999",
+  const { earliest_date } = await (await request.get(`${API}/api/shipping/schedule`)).json();
+  const placed = await request.post(`${API}/api/orders`, { data: { items: [{ sku: "moo-yo-black-pepper-2", quantity: 1 }], customer_name: "ลูกค้าใหม่", phone: "0899999999",
     shipping_method: "pickup-srinarong", requested_date: earliest_date, accepted_terms: true } });
   const { number } = await placed.json();
   await expect(page.getByRole("link", { name: `คำสั่งซื้อใหม่ ${number}` })).toBeVisible({ timeout: 30_000 });

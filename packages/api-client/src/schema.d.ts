@@ -11,7 +11,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Health */
+        /**
+         * Health
+         * @description Docker's check, and how deploy/deploy.sh sees that the new version is the one that answers.
+         */
         get: operations["config_api_health"];
         put?: never;
         post?: never;

@@ -31,6 +31,7 @@ Cập nhật: 12/10/2026. Phần kỹ thuật đã làm xong trên máy phát tr
 ## Cần máy chủ thật
 
 - [ ] Tên miền, HTTPS, bản ghi DNS.
+- [ ] Cài bằng `deploy/deploy.sh`, và thử một lần cập nhật ([deploy/README.md](../deploy/README.md)).
 - [ ] Bộ khóa riêng cho máy chủ (`deploy/.env`), không dùng khóa của máy phát triển.
 - [ ] Migration trên Postgres của máy chủ, sao lưu trước.
 - [ ] Lịch sao lưu hằng ngày và thử khôi phục đủ ba file, gồm cả ảnh slip ([deploy/README.md](../deploy/README.md)).

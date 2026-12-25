@@ -40,7 +40,17 @@ Trước đây tiến trình gửi LINE hoặc tiến trình huỷ đơn dừng 
 
 ## 4. CI
 
-Mỗi lần push hoặc mở pull request, GitHub Actions (`.github/workflows/ci.yml`) chạy: test API trên Postgres, kiểm tra migration và file sinh từ API, kiểu TypeScript, build, bộ test trình duyệt, và build ba image Docker.
+Mỗi lần push hoặc mở pull request, GitHub Actions (`.github/workflows/ci.yml`) chạy bốn việc song song:
+
+| Job | Kiểm tra gì |
+|---|---|
+| `api` | Test API trên Postgres, migration có đủ, lint |
+| `web` | File sinh từ API, kiểu TypeScript, build shop và trang quản trị |
+| `browser` | Bộ test trình duyệt (`e2e/`) |
+| `deploy` | Build ba image, **cài bản trước rồi cập nhật lên bản mới bằng `deploy/deploy.sh`**, trong lúc có khách truy cập; rồi cố ý cho một lần cập nhật hỏng để xem có tự quay về không (`deploy/rehearse.sh`) |
+
+- Bộ test trình duyệt dùng cổng riêng (8010, 3010, 5183), nên chạy được trên máy cá nhân cùng lúc với `pnpm dev`. Nên chạy trước khi push thay đổi giao diện: cả 5 lần CI đỏ ngày 24–25/12/2026 đều ở bộ này, vì chưa ai chạy nó trước khi push.
+- Test dùng thuật toán mật khẩu nhanh (`tests/conftest.py`). Máy chủ thật vẫn dùng loại chậm.
 
 ## 5. Danh sách địa chỉ Thái (25/12/2026)
 
@@ -51,3 +61,14 @@ Mỗi lần push hoặc mở pull request, GitHub Actions (`.github/workflows/ci
 - **Giới hạn:** với kho public, GitHub tự tắt lịch này khi 60 ngày không có hoạt động nào trong kho. Khi đó phải bật lại ở trang Actions.
 - Mỗi năm một lần nên đối chiếu với dữ liệu của Cục Hành chính (DOPA), vì kho cộng đồng có thể bỏ sót.
 - Danh sách có cũ thì khách vẫn đặt được, bằng cách tự nhập ([checkout.md](checkout.md), mục 10).
+
+## 6. Deploy (25/12/2026)
+
+- Một lệnh `deploy/deploy.sh` cho cả cài mới và cập nhật. Cách dùng: [deploy/README.md](../../deploy/README.md).
+- **Chỉ deploy commit đã qua CI.** Trước đây máy chủ `git pull` thẳng từ `main`, kể cả khi test đang đỏ.
+- **Tự quay về bản cũ chỉ khi database không đổi.** Django thêm cột bắt buộc mà bản cũ không biết, nên bản cũ có thể không ghi được đơn. Lúc đó con người quyết định: sửa tiếp hay khôi phục bản sao lưu.
+- `/api/health` trả thêm `version` (mã commit). Script dựa vào đó để biết chắc bản mới đang trả lời, và người vận hành biết máy chủ đang chạy bản nào.
+- Caddy chờ tối đa 25 giây khi API hoặc shop đang được thay, thay vì báo lỗi cho khách. Trang quản trị luôn được hỏi lại bản mới, nên không còn cảnh trang cũ gọi API mới.
+- Log mỗi container tối đa 50 MB. Trước đây không giới hạn, lâu ngày sẽ đầy ổ đĩa.
+- `deploy/test_deploy.sh` thử script với các tình huống hỏng, bằng Docker giả; chạy vài giây.
+- **Chưa làm:** tự deploy khi push. Cần máy chủ thật, và nên để người bấm vì cập nhật có thể đổi database. Build sẵn image trên GitHub rồi máy chủ chỉ tải về sẽ nhanh hơn, nhưng cần chủ kho cấp quyền và khai tên miền.

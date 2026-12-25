@@ -16,5 +16,6 @@ ENV VITE_API_URL=$VITE_API_URL VITE_BASE=/admin/
 RUN pnpm --filter @maehai/admin build
 
 FROM caddy:2-alpine
+LABEL project=maehai
 COPY --from=admin /repo/apps/admin/dist /srv/admin
 COPY deploy/Caddyfile /etc/caddy/Caddyfile

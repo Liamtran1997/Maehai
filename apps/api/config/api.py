@@ -1,4 +1,5 @@
 """Single Ninja API. Each domain app exposes a `router` that is mounted here."""
+from django.conf import settings
 from django.http import Http404
 from ninja import NinjaAPI
 from ninja.errors import AuthenticationError, HttpError, ValidationError
@@ -52,7 +53,8 @@ def on_invalid_input(request, exc: ValidationError):
 
 @api.get("/health", tags=["system"])
 def health(request):
-    return {"status": "ok"}
+    """Docker's check, and how deploy/deploy.sh sees that the new version is the one that answers."""
+    return {"status": "ok", "version": settings.APP_VERSION}
 
 
 @api.get("/health/full", tags=["system"], response={200: dict, 503: dict})

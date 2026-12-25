@@ -30,3 +30,7 @@ apps/api/private_media/
 
 # superpowers working files (mockups, task progress); specs and plans go in docs/
 .superpowers/
+
+# written by deploy/deploy.sh on the server
+deploy/deployments.log
+deploy/.deploying/

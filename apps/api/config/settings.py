@@ -7,6 +7,7 @@ from corsheaders.defaults import default_headers
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 DEBUG = os.environ.get("DJANGO_DEBUG", "1") == "1"
+APP_VERSION = os.environ.get("APP_VERSION", "dev")      # the commit, set when the image is built
 SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "dev-only-secret" if DEBUG else "")
 if not DEBUG and (len(SECRET_KEY) < 32 or SECRET_KEY.startswith("dev-only")):
     from django.core.exceptions import ImproperlyConfigured

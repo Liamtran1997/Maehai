@@ -4,6 +4,8 @@ Mới nhất ở trên. Mỗi dòng: thay đổi gì, kèm link spec hoặc ghi 
 Các mục trước 23/12/2026 được tóm tắt lại từ git, bắt đầu từ 13/10/2026; cũ hơn thì xem `git log`.
 
 ## 25/12/2026
+- Vận hành: cập nhật máy chủ bằng một lệnh `deploy/deploy.sh`: kiểm tra trước, sao lưu, tự thử sau khi đổi bản, tự quay về khi hỏng ([spec](specs/operations.md), mục 6).
+- Vận hành: khách không còn gặp trang lỗi trong lúc đổi bản API và shop; log có giới hạn dung lượng; `/api/health` cho biết phiên bản đang chạy.
 - Địa chỉ giao hàng: khách không tìm thấy địa chỉ trong danh sách thì tự nhập được; đơn được đánh dấu để nhân viên kiểm tra trước khi báo phí ([spec](specs/checkout.md), mục 10).
 - Vận hành: mỗi tháng tự so danh sách địa chỉ với nguồn, có khác thì báo bằng issue trên GitHub ([spec](specs/operations.md), mục 5).
 - Địa chỉ giao hàng: chọn tỉnh, huyện, xã từ danh sách, mã bưu điện tự điền; phải chọn đủ mới đặt được. Áp dụng cho shop và form nhân viên tạo đơn ([spec](specs/checkout.md), mục 10).

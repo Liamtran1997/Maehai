@@ -26,6 +26,10 @@ RUN useradd --system --uid 10001 --home /app app && mkdir -p /data/media /data/p
 USER app
 ENV MEDIA_ROOT=/data/media PRIVATE_MEDIA_ROOT=/data/private DJANGO_DEBUG=0
 EXPOSE 8000
+LABEL project=maehai
+# Which commit this is, shown by /api/health. Last, because it changes every time.
+ARG APP_VERSION=unknown
+ENV APP_VERSION=$APP_VERSION
 
 HEALTHCHECK --interval=15s --timeout=5s --start-period=20s --retries=5 \
   CMD python -c "import urllib.request as u; u.urlopen('http://localhost:8000/api/health', timeout=4)" || exit 1

@@ -2,6 +2,8 @@
 
 Chạy cả API, shop và admin trên một database SQLite riêng (`e2e/e2e.sqlite3`, không đụng dữ liệu dev), rồi mở trình duyệt thật để đi qua các luồng chính.
 
+Dùng cổng riêng (`ports.ts`), nên chạy được cùng lúc với `pnpm dev` và dự án khác. **Nên chạy trước khi push thay đổi giao diện**; CI cũng chạy bộ này.
+
 Lần đầu:
 
 ```bash

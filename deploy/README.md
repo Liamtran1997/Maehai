@@ -26,7 +26,7 @@ Một máy chủ, một tên miền, một lệnh. Toàn bộ hệ thống chạ
 
 ## Yêu cầu
 
-- Máy chủ Linux có Docker Engine 24+ và Docker Compose v2. 2 GB RAM là đủ cho một cửa hàng.
+- Máy chủ Linux có Docker Engine 24+, Docker Compose v2, `git` và `curl`. RAM 2 GB đủ để chạy; vì build ngay trên máy chủ nên cần thêm ít nhất 2 GB swap, hoặc dùng máy 4 GB. Ổ đĩa trống từ 20 GB.
 - Một tên miền (ví dụ `maehai.example.com`) có bản ghi DNS `A` trỏ về IP máy chủ.
 - Cổng 80 và 443 mở ra Internet (Caddy cần cả hai để xin chứng chỉ HTTPS).
 
@@ -48,15 +48,10 @@ Sửa `deploy/.env`:
 Khởi động:
 
 ```bash
-docker compose -f deploy/docker-compose.yml --env-file deploy/.env up -d --build
+deploy/deploy.sh
 ```
 
-Lần build đầu mất vài phút. Kiểm tra:
-
-```bash
-docker compose -f deploy/docker-compose.yml --env-file deploy/.env ps
-curl https://maehai.example.com/api/health
-```
+Lệnh này kiểm tra cấu hình, build, khởi động rồi tự mở thử các trang. Lần đầu mất vài phút. Xem phiên bản đang chạy: `curl https://maehai.example.com/api/health`.
 
 Nạp dữ liệu ban đầu và tạo tài khoản quản trị:
 
@@ -93,13 +88,27 @@ dc exec api python manage.py reset_two_step <tên đăng nhập>
 ## Cập nhật phiên bản mới
 
 ```bash
-cd /srv/maehai
-deploy/backup.sh          # luôn sao lưu trước
-git pull
-dc up -d --build
+/srv/maehai/deploy/deploy.sh
 ```
 
-`migrate` tự chạy trước khi `api` mới khởi động. Nếu migration lỗi, `api` cũ không bị thay và lệnh báo lỗi.
+Một lệnh, làm lần lượt và **dừng ngay khi có bước hỏng, trước khi đụng tới bản đang chạy**:
+
+1. Kiểm tra `deploy/.env`, ổ đĩa (cần 5 GB trống), và không có file nào bị sửa tay trên máy chủ.
+2. Hỏi GitHub: test của đúng commit mới nhất phải đạt. Đang chạy hoặc đỏ thì không cập nhật.
+3. Sao lưu.
+4. Build từng image một, trong lúc tiệm vẫn chạy.
+5. Chạy migration, đổi sang bản mới, rồi tự mở thử trang chủ, sản phẩm, trang quản trị, API, và xem `worker`, `scheduler` có chạy không.
+
+Bản mới không chạy được:
+
+- **Không có thay đổi database:** tự quay về bản cũ.
+- **Có thay đổi database:** không tự quay về, vì bản cũ có thể không chạy đúng với database mới. Script dừng và in log. Sửa lỗi rồi deploy lại, hoặc khôi phục bản sao lưu vừa tạo (mục Sao lưu).
+
+Bản mới chạy được nhưng có lỗi khác, muốn quay lại: `deploy/deploy.sh --rollback` (chỉ lùi một bản, và chỉ khi bản đó không đổi database). Lịch sử deploy nằm ở `deploy/deployments.log`. Tuỳ chọn khác ghi ở đầu file `deploy/deploy.sh`.
+
+Trong vài giây đổi bản, Caddy giữ yêu cầu của khách lại và gửi tiếp khi bản mới sẵn sàng. Riêng khi chính Caddy được thay thì khách phải tải lại trang. Bản có đổi database nên cập nhật lúc vắng khách.
+
+Lần đầu dùng script trên máy đã cài theo cách cũ: `git pull` một lần rồi chạy `deploy/deploy.sh`.
 
 Bản có tiếng Anh (23/12/2026): sau khi cập nhật, chạy một lần để điền bản dịch nháp. Lệnh chỉ điền ô tiếng Anh đang trống; thêm `--dry-run` để xem trước.
 
@@ -205,7 +214,7 @@ HTTP_PORT=8080
 HTTPS_PORT=8443
 ```
 
-Rồi `dc up -d --build` và mở http://localhost:8080 (shop) và http://localhost:8080/admin.
+Rồi `deploy/deploy.sh --no-pull --any-commit` và mở http://localhost:8080 (shop) và http://localhost:8080/admin.
 
 ## Lưu trữ ảnh
 

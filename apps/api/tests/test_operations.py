@@ -87,6 +87,7 @@ def test_the_monitor_outside_gets_a_503_without_details(client, all_well):
     Heartbeat.objects.filter(name="job:sync_payments").delete()
     r = client.get("/api/health/full")
     assert r.status_code == 503 and r.json() == {"status": "problem", "problems": ["JOB_FAILING"]}
+    assert client.get("/api/health").json() == {"status": "ok", "version": "dev"}      # which commit runs, for deploy.sh
     assert client.get("/api/health").status_code == 200                      # Docker's own check: the API itself is fine
 
 
