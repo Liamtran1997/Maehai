@@ -74,7 +74,7 @@ def test_sunday_rejected(place):
 
 
 def test_parcel_with_address_ok(place):
-    o = place(shipping_method="parcel", address={"address_line": "99/1 ถ.ชยางกูร", "province": "อุบลราชธานี", "postal_code": "34000"}).json()
+    o = place(shipping_method="parcel", address={"address_line": "99/1 ถ.ชยางกูร", "subdistrict": "ในเมือง", "district": "เมืองอุบลราชธานี", "province": "อุบลราชธานี", "postal_code": "34000"}).json()
     assert o["status"] == "pending_quote" and o["postal_code"] == "34000"
 
 

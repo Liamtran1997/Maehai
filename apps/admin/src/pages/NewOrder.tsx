@@ -1,5 +1,5 @@
 import { OrderChannel } from "@maehai/api-client";
-import { formatDayRanges, formatTHB } from "@maehai/ui";
+import { Combobox, formatDayRanges, formatTHB, useAreas, type AreaSource } from "@maehai/ui";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -9,6 +9,11 @@ import { ErrorNotice } from "../components/Notice";
 import { api, unwrap } from "../lib/api";
 import { useUnsaved } from "../lib/unsaved";
 import { lang, t } from "../i18n";
+
+const AREAS: AreaSource = {
+  provinces: async () => unwrap(await api.GET("/api/shipping/areas")),
+  districts: async (province_code) => unwrap(await api.GET("/api/shipping/areas/{province_code}", { params: { path: { province_code } } })),
+};
 
 type Line = { sku: string; quantity: string };
 
@@ -26,6 +31,7 @@ export function NewOrder() {
 
   const sizes = (options.data?.products ?? []).flatMap((p) => p.variants.map((v) => ({ ...v, name: `${p.name} (${v.label})` })));
   const method = options.data?.methods.find((m) => m.code === f.method) ?? options.data?.methods[0];
+  const areas = useAreas(f, (part) => setF((now) => ({ ...now, ...part })), AREAS, lang, !!method?.requires_address);
   const date = f.date || options.data?.earliest_date || "";
   const chosen = lines.filter((l) => l.sku);
   const goods = chosen.reduce((sum, l) => sum + (sizes.find((s) => s.sku === l.sku)?.price_satang ?? 0) * (Number(l.quantity) || 0), 0);
@@ -85,10 +91,13 @@ export function NewOrder() {
           {method?.requires_address && (
             <>
               <div className="mh-field"><label className="mh-label" htmlFor="oa">{t("บ้านเลขที่ ซอย ถนน")}</label><input className="mh-input" id="oa" required {...field("address_line")} /></div>
-              <div className="mh-field"><label className="mh-label" htmlFor="os">{t("ตำบล/แขวง")}</label><input className="mh-input" id="os" {...field("subdistrict")} /></div>
-              <div className="mh-field"><label className="mh-label" htmlFor="oi">{t("อำเภอ/เขต")}</label><input className="mh-input" id="oi" {...field("district")} /></div>
-              <div className="mh-field"><label className="mh-label" htmlFor="ov">{t("จังหวัด")}</label><input className="mh-input" id="ov" required {...field("province")} /></div>
-              <div className="mh-field"><label className="mh-label" htmlFor="oz">{t("รหัสไปรษณีย์")}</label><input className="mh-input num" id="oz" inputMode="numeric" maxLength={5} required {...field("postal_code")} /></div>
+              <div className="mh-field"><label className="mh-label" htmlFor="ov">{t("จังหวัด")}</label><Combobox id="ov" required options={areas.provinces} value={f.province} onChange={areas.pickProvince} placeholder={t("พิมพ์หรือเลือก")} none={t("ไม่พบชื่อนี้")} /></div>
+              <div className="mh-field"><label className="mh-label" htmlFor="oi">{t("อำเภอ/เขต")}</label><Combobox id="oi" required options={areas.districts} value={f.district} onChange={areas.pickDistrict} disabled={!f.province} placeholder={t("พิมพ์หรือเลือก")} none={t("ไม่พบชื่อนี้")} /></div>
+              <div className="mh-field"><label className="mh-label" htmlFor="os">{t("ตำบล/แขวง")}</label><Combobox id="os" required options={areas.subdistricts} value={f.subdistrict} onChange={areas.pickSubdistrict} disabled={!f.district} placeholder={t("พิมพ์หรือเลือก")} none={t("ไม่พบชื่อนี้")} /></div>
+              <div className="mh-field"><label className="mh-label" htmlFor="oz">{t("รหัสไปรษณีย์")}</label>{areas.postalCodes.length > 1 ? (
+                <select className="mh-select" id="oz" required {...field("postal_code")}><option value="">{t("เลือกตามพื้นที่")}</option>{areas.postalCodes.map((c) => <option key={c.code} value={c.code}>{c.code} · {c.where}</option>)}</select>
+              ) : <input className="mh-input num" id="oz" inputMode="numeric" maxLength={5} required {...field("postal_code")} />}</div>
+              {areas.failed && <div className="notice notice--warn" role="alert"><p>{t("โหลดรายชื่อจังหวัดไม่สำเร็จ")} <button type="button" className="mh-btn mh-btn--secondary mh-btn--sm" onClick={areas.retry}>{t("ลองใหม่")}</button></p></div>}
             </>
           )}
           <div className="mh-field"><label className="mh-label" htmlFor="oc">{t("โค้ดส่วนลด (ถ้ามี)")}</label><input className="mh-input" id="oc" maxLength={24} {...field("coupon")} /></div>

@@ -7,7 +7,7 @@ export type FieldName = keyof Draft | "terms";
 export type FieldErrors = Partial<Record<FieldName, string>>;
 
 /** The order of the page, so the first mistake is the topmost one. */
-export const FIELD_ORDER: FieldName[] = ["method", "date", "name", "phone", "address_line", "subdistrict", "district", "province", "postal_code", "note", "coupon", "terms"];
+export const FIELD_ORDER: FieldName[] = ["method", "date", "name", "phone", "address_line", "province", "district", "subdistrict", "postal_code", "note", "coupon", "terms"];
 
 // Kept for this tab only: it holds a name, a phone number and an address, and phones are shared.
 const KEY = "maehai.checkout.v1";
@@ -30,7 +30,7 @@ export function isThaiPhone(raw: string): boolean {
 
 /** Which field a refusal from the API is about. Anything else is shown by the button. */
 const FIELD_OF: Record<string, FieldName> = {
-  BAD_PHONE: "phone", BAD_POSTAL_CODE: "postal_code", ADDRESS_INCOMPLETE: "address_line", DATE_TOO_SOON: "date", SHOP_CLOSED_THAT_DAY: "date",
+  BAD_PHONE: "phone", BAD_POSTAL_CODE: "postal_code", ADDRESS_INCOMPLETE: "address_line", ADDRESS_UNKNOWN: "subdistrict", DATE_TOO_SOON: "date", SHOP_CLOSED_THAT_DAY: "date",
   BAD_SHIPPING_METHOD: "method", BRANCH_IS_SHORT: "method", NOT_ENOUGH_FOR_ORDER: "method", TERMS_REQUIRED: "terms",
 };
 export const fieldOf = (notice: Notice | null | undefined): FieldName | undefined => (notice ? FIELD_OF[notice.code] : undefined);

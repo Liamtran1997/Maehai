@@ -1,6 +1,7 @@
 from collections import Counter
 
 from django.conf import settings
+from django.http import HttpResponse
 from ninja import Router, Schema
 
 from maehai.catalog.models import ProductVariant
@@ -11,6 +12,7 @@ from maehai.inventory.services import shortages_by_method
 from maehai.orders.schemas import ItemIn
 from maehai.orders.services import MAX_LINES, MAX_QTY_PER_LINE
 
+from . import areas
 from .models import ShippingMethod
 from .schedule import closed_dates, earliest_fulfillment_date
 
@@ -66,6 +68,51 @@ def method_stock(request, data: StockIn):
     lines = [(v, qty[v.sku]) for v in ProductVariant.objects.filter(sku__in=qty)]
     short = shortages_by_method(lines, ShippingMethod.objects.filter(is_active=True))
     return [{"code": code, "short": items} for code, items in short.items()]
+
+
+class ProvinceOut(Schema):
+    code: int
+    name: str                 # Thai: what an order stores
+    name_en: str
+
+
+class PostalCodeOut(Schema):
+    code: str
+    where: str                # which part of the subdistrict, when it has several codes
+    where_en: str
+
+
+class SubdistrictOut(Schema):
+    name: str
+    name_en: str
+    postal_codes: list[PostalCodeOut]
+
+
+class DistrictOut(Schema):
+    name: str
+    name_en: str
+    subdistricts: list[SubdistrictOut]
+
+
+def _keep_for_a_day(response) -> None:
+    response["Cache-Control"] = "public, max-age=86400"
+
+
+@router.get("/areas", response=list[ProvinceOut])
+def list_provinces(request, response: HttpResponse):
+    """For choosing an address instead of typing it."""
+    _keep_for_a_day(response)
+    return areas.provinces()
+
+
+@router.get("/areas/{province_code}", response=list[DistrictOut])
+def list_districts(request, response: HttpResponse, province_code: int):
+    """Everything inside one province, so the phone never loads the whole country."""
+    found = areas.districts(province_code)
+    if found is None:
+        raise ApiError(404, common.NOT_FOUND)
+    _keep_for_a_day(response)
+    return found
 
 
 @router.get("/schedule", response=ScheduleOut)

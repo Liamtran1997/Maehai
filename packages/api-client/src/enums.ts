@@ -562,6 +562,7 @@ export type MessageCode =
   | "BAD_PHONE"
   | "BAD_POSTAL_CODE"
   | "ADDRESS_INCOMPLETE"
+  | "ADDRESS_UNKNOWN"
   | "BAD_STATUS_MOVE"
   | "MONEY_STATUS"
   | "FEE_LOCKED"

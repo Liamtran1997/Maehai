@@ -6,3 +6,5 @@ export * from "./components/StatusPill";
 export * from "./components/StatTile";
 export * from "./components/Field";
 export * from "./format";
+export * from "./components/Combobox";
+export * from "./areas";

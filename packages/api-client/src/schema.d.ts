@@ -919,6 +919,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/shipping/areas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Provinces
+         * @description For choosing an address instead of typing it.
+         */
+        get: operations["maehai_shipping_api_list_provinces"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/shipping/areas/{province_code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Districts
+         * @description Everything inside one province, so the phone never loads the whole country.
+         */
+        get: operations["maehai_shipping_api_list_districts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/shipping/schedule": {
         parameters: {
             query?: never;
@@ -3544,6 +3584,42 @@ export interface components {
         StockIn: {
             /** Items */
             items: components["schemas"]["ItemIn"][];
+        };
+        /** ProvinceOut */
+        ProvinceOut: {
+            /** Code */
+            code: number;
+            /** Name */
+            name: string;
+            /** Name En */
+            name_en: string;
+        };
+        /** DistrictOut */
+        DistrictOut: {
+            /** Name */
+            name: string;
+            /** Name En */
+            name_en: string;
+            /** Subdistricts */
+            subdistricts: components["schemas"]["SubdistrictOut"][];
+        };
+        /** PostalCodeOut */
+        PostalCodeOut: {
+            /** Code */
+            code: string;
+            /** Where */
+            where: string;
+            /** Where En */
+            where_en: string;
+        };
+        /** SubdistrictOut */
+        SubdistrictOut: {
+            /** Name */
+            name: string;
+            /** Name En */
+            name_en: string;
+            /** Postal Codes */
+            postal_codes: components["schemas"]["PostalCodeOut"][];
         };
         /** ScheduleOut */
         ScheduleOut: {
@@ -7084,6 +7160,48 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MethodStockOut"][];
+                };
+            };
+        };
+    };
+    maehai_shipping_api_list_provinces: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProvinceOut"][];
+                };
+            };
+        };
+    };
+    maehai_shipping_api_list_districts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                province_code: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DistrictOut"][];
                 };
             };
         };

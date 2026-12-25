@@ -52,3 +52,13 @@ Mã giảm giá: [coupons.md](coupons.md). Tồn và giữ hàng: [inventory.md]
 
 - Chọn ảnh xong thì thấy ngay ảnh đó, đổi được trước khi gửi.
 - Ảnh quá 5 MB bị báo ngay trên máy, không phải chờ tải lên. API vẫn kiểm tra lại.
+
+## 10. Địa chỉ giao hàng (25/12/2026)
+
+- Khách **chọn** tỉnh → huyện → xã, không gõ tự do. Mỗi ô gõ để tìm được, bằng tên Thái hoặc tên tiếng Anh. Đổi tỉnh thì huyện, xã và mã bưu điện bị xoá.
+- Chọn xã thì **mã bưu điện tự điền**. 86 xã có nhiều mã: khách chọn theo khu vực. Mã tự điền vẫn sửa được, vì khách có thể biết rõ hơn danh sách.
+- Giao tận nhà phải đủ cả năm phần. Thiếu thì API trả `ADDRESS_INCOMPLETE`; tỉnh, huyện, xã không khớp nhau thì trả `ADDRESS_UNKNOWN`.
+- Đơn luôn lưu **tên tiếng Thái**, kể cả khi khách dùng trang tiếng Anh, vì tên này ghi lên kiện hàng.
+- Form nhân viên tạo đơn hộ khách dùng cùng cách chọn (`useAreas`, `<Combobox>` trong `packages/ui`).
+- Danh sách nằm trong dự án (`apps/api/data/areas`, có ghi nguồn và cách cập nhật), không gọi dịch vụ ngoài. Trình duyệt tải danh sách tỉnh, rồi chỉ tải tỉnh được chọn, và giữ lại một ngày.
+- Đơn cũ giữ nguyên địa chỉ đã gõ.

@@ -15,6 +15,7 @@ from maehai.core.money import vat_included
 from maehai.coupons import services as coupon_services
 from maehai.inventory import services as stock
 from maehai.notifications import events as notify
+from maehai.shipping import areas
 from maehai.shipping import messages as shipping_msg
 from maehai.shipping.models import ShippingMethod
 from maehai.shipping.schedule import is_closed, validate_fulfillment_date
@@ -98,8 +99,11 @@ def create_order(*, items: list[tuple[str, int]], customer_name: str, phone: str
 
     address = {k: (address.get(k) or "").strip() for k in ("address_line", "subdistrict", "district", "province", "postal_code")}
     _validate_postal(address["postal_code"])
-    if method.requires_address and not all(address[k] for k in ("address_line", "province", "postal_code")):
-        raise ApiError(422, msg.ADDRESS_INCOMPLETE)
+    if method.requires_address:
+        if not all(address.values()):
+            raise ApiError(422, msg.ADDRESS_INCOMPLETE)
+        if not areas.exists(address["province"], address["district"], address["subdistrict"]):
+            raise ApiError(422, msg.ADDRESS_UNKNOWN)
 
     prices = prices_for(variants.values())          # promotions applied here, server-side, at the moment of ordering
     subtotal = sum(prices[variants[s].id].satang * q for s, q in qty.items())

@@ -43,7 +43,7 @@ const th = {
     inStock: "มีของครบ", short: (items: string) => `ของไม่พอ: ${items}`, leftOf: (name: string, left: number) => (left > 0 ? `${name} เหลือ ${left}` : `${name} หมด`),
     errors: {
       name: "กรอกชื่อผู้รับ", phone: "กรอกเบอร์โทรไทย 9 หรือ 10 หลัก เช่น 081-234-5678", dateMissing: "เลือกวันที่ต้องการรับของ", dateSoon: (d: string) => `เลือกได้ตั้งแต่ ${d}`, dateSunday: "ไม่มีรอบส่งวันอาทิตย์ เลือกวันอื่น", dateClosed: "ร้านหยุดวันนั้น เลือกวันอื่น",
-      address: "กรอกบ้านเลขที่ ซอย ถนน", province: "กรอกจังหวัด", postal: "กรอกรหัสไปรษณีย์ 5 หลัก", terms: "ติ๊กยอมรับเงื่อนไขก่อนสั่งซื้อ",
+      address: "กรอกบ้านเลขที่ ซอย ถนน", province: "เลือกจังหวัด", district: "เลือกอำเภอหรือเขต", subdistrict: "เลือกตำบลหรือแขวง", postal: "กรอกรหัสไปรษณีย์ 5 หลัก", terms: "ติ๊กยอมรับเงื่อนไขก่อนสั่งซื้อ",
     },
     couponStop: "ใช้โค้ดส่วนลดไม่ได้ แก้โค้ด หรือลบออกจากช่องเพื่อสั่งซื้อโดยไม่ใช้โค้ด",
     title: "สั่งซื้อ", empty: "ตะกร้าว่างอยู่", steps: "ขั้นตอนการสั่งซื้อ", stepDelivery: "จัดส่ง", stepPay: "ชำระเงิน",
@@ -51,6 +51,7 @@ const th = {
     method: "วิธีรับสินค้า", feeLater: "ร้านแจ้งค่าจัดส่งภายหลัง", noFee: "ไม่มีค่าจัดส่ง",
     receiver: "ข้อมูลผู้รับ", date: "วันที่ต้องการรับของ", dateHelp: "สั่งก่อน 13:00 น. เลือกได้ตั้งแต่พรุ่งนี้ ไม่มีรอบส่งวันอาทิตย์และวันหยุดร้าน", closedOn: (days: string) => `ร้านหยุด ${days}`,
     name: "ชื่อผู้รับ", phone: "เบอร์โทรศัพท์", address: "บ้านเลขที่ ซอย ถนน", subdistrict: "ตำบล/แขวง", district: "อำเภอ/เขต", province: "จังหวัด",
+    areaChoose: "พิมพ์หรือเลือก", areaNone: "ไม่พบชื่อนี้", areaProvinceFirst: "เลือกจังหวัดก่อน", areaDistrictFirst: "เลือกอำเภอก่อน", areaFailed: "โหลดรายชื่อจังหวัดไม่สำเร็จ", postalChoose: "เลือกตามพื้นที่",
     postal: "รหัสไปรษณีย์", note: "หมายเหตุถึงร้าน (ถ้ามี)",
     coupon: "โค้ดส่วนลด", couponAsk: "มีโค้ดส่วนลดไหม", couponOff: (amount: string) => `ลด ${amount}`, remove: "เอาออก", checking: "กำลังตรวจ…", useCode: "ใช้โค้ด",
     summary: "สรุปคำสั่งซื้อ", couponLine: (code: string) => `ส่วนลดโค้ด ${code}`, fee: "ค่าจัดส่ง", feeWaived: "ส่งฟรี (โค้ด)", feeQuoted: "ร้านแจ้งภายหลัง", feeNone: "ไม่มี", goods: "ยอดสินค้า",
@@ -153,7 +154,7 @@ const en: Ui = {
     inStock: "Everything in stock", short: (items) => `Not enough stock: ${items}`, leftOf: (name, left) => (left > 0 ? `${name}, ${left} left` : `${name}, sold out`),
     errors: {
       name: "Enter your name", phone: "Enter a Thai phone number with 9 or 10 digits, such as 081-234-5678", dateMissing: "Choose a date", dateSoon: (d) => `The earliest date is ${d}`, dateSunday: "No deliveries on Sundays. Choose another day", dateClosed: "The shop is closed that day. Choose another",
-      address: "Enter the house number, soi and street", province: "Enter the province", postal: "Enter the 5-digit postal code", terms: "Accept the terms before ordering",
+      address: "Enter the house number, soi and street", province: "Choose the province", district: "Choose the district", subdistrict: "Choose the subdistrict", postal: "Enter the 5-digit postal code", terms: "Accept the terms before ordering",
     },
     couponStop: "The discount code cannot be used. Correct it, or clear the box to order without it",
     title: "Checkout", empty: "Your cart is empty", steps: "Order steps", stepDelivery: "Delivery", stepPay: "Payment",
@@ -161,6 +162,7 @@ const en: Ui = {
     method: "Delivery or pickup", feeLater: "The shop confirms the fee later", noFee: "No delivery fee",
     receiver: "Your details", date: "Date to receive the goods", dateHelp: "Order before 13:00 to choose tomorrow. No deliveries on Sundays and days the shop is closed.", closedOn: (days) => `Closed ${days}`,
     name: "Name", phone: "Phone number (Thai number)", address: "House number, soi, street", subdistrict: "Subdistrict (tambon)", district: "District (amphoe)", province: "Province",
+    areaChoose: "Type or choose", areaNone: "Nothing by that name", areaProvinceFirst: "Choose the province first", areaDistrictFirst: "Choose the district first", areaFailed: "Could not load the provinces.", postalChoose: "Choose by area",
     postal: "Postal code", note: "Note to the shop (optional)",
     coupon: "Discount code", couponAsk: "Do you have a discount code?", couponOff: (amount) => `${amount} off`, remove: "Remove", checking: "Checking…", useCode: "Apply",
     summary: "Order summary", couponLine: (code) => `Discount code ${code}`, fee: "Delivery fee", feeWaived: "Free (code)", feeQuoted: "Confirmed later", feeNone: "None", goods: "Subtotal",

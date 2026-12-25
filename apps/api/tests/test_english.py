@@ -110,7 +110,7 @@ def test_an_english_order_is_stored_in_thai_and_shown_in_english(client, transla
 
 
 def test_order_history_is_data(client, translated, place, staff_client):
-    o = place(shipping_method="parcel", address={"address_line": "1", "province": "กรุงเทพฯ", "postal_code": "10110"}).json()
+    o = place(shipping_method="parcel", address={"address_line": "99/1 ถ.ชยางกูร", "subdistrict": "ในเมือง", "district": "เมืองอุบลราชธานี", "province": "อุบลราชธานี", "postal_code": "34000"}).json()
     r = post(staff_client, f"/api/admin/orders/{o['number']}/fee", {"fee_satang": 5000})
     assert r.status_code == 200, r.content
     post(staff_client, f"/api/admin/orders/{o['number']}/status", {"status": "cancelled"})

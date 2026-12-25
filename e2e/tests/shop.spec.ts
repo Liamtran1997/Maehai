@@ -53,6 +53,32 @@ test("on a computer the product photo stops before the related products", async 
   expect(overlap).toBeLessThanOrEqual(0);
 });
 
+test("a delivery address is chosen from lists and brings its postal code", async ({ page }) => {
+  await page.goto("/products/naem-pork");
+  await page.getByRole("button", { name: "เพิ่มลงตะกร้า", exact: true }).click();
+  await page.goto("/checkout");
+  await page.getByText("พัสดุถึงบ้าน").click();
+  await expect(page.getByLabel("อำเภอ/เขต")).toBeDisabled();                       // a province first
+  await page.getByRole("button", { name: "ยืนยันคำสั่งซื้อ" }).click();
+  for (const text of ["เลือกจังหวัด", "เลือกอำเภอหรือเขต", "เลือกตำบลหรือแขวง"]) await expect(page.getByText(text, { exact: true })).toBeVisible();
+
+  await page.getByLabel("จังหวัด").fill("อุบล");
+  await page.getByRole("option", { name: "อุบลราชธานี" }).click();
+  await page.getByLabel("อำเภอ/เขต").fill("warin");                                  // the English name finds it too
+  await page.keyboard.press("Enter");
+  await page.getByLabel("ตำบล/แขวง").fill("บุ่งหวาย");
+  await page.keyboard.press("Tab");
+  await expect(page.getByLabel("รหัสไปรษณีย์")).toHaveValue("34310");
+  await expect(page.getByText("เลือกจังหวัด", { exact: true })).toHaveCount(0);
+
+  await page.reload();                                                                // kept, like the rest of the form
+  await expect(page.getByLabel("ตำบล/แขวง")).toHaveValue("บุ่งหวาย");
+  await page.getByLabel("จังหวัด").fill("กรุงเทพ");                                     // another province: what was under it goes
+  await page.keyboard.press("Enter");
+  await expect(page.getByLabel("รหัสไปรษณีย์")).toHaveValue("");
+  await expect(page.getByLabel("ตำบล/แขวง")).toBeDisabled();
+});
+
 test("checkout has no tab bar over the order button", async ({ page }) => {
   await page.goto("/checkout");
   await expect(page.locator("body")).toBeVisible();

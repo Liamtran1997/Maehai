@@ -4,6 +4,7 @@ import { formatDate, formatDayRanges, formatTHB } from "@maehai/ui";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type InputHTMLAttributes } from "react";
 import { TrackOnMount } from "../../../components/Analytics";
 import { orderAttribution } from "../../../lib/analytics";
+import { AreaFields } from "../../../components/AreaFields";
 import { MethodPicker } from "../../../components/MethodPicker";
 import { PriceChanges } from "../../../components/PriceChanges";
 import { ShopHeader } from "../../../components/ShopHeader";
@@ -38,7 +39,11 @@ export default function CheckoutPage() {
   const [couponBusy, setCouponBusy] = useState(false);
   const couponRef = useRef<HTMLInputElement>(null);
 
-  const set = (k: keyof Draft, v: string) => { setForm((f) => ({ ...f, [k]: v })); setErrors((e) => ({ ...e, [k]: undefined })); setError(null); };
+  const patch = (part: Partial<Draft>) => {
+    setForm((f) => ({ ...f, ...part })); setError(null);
+    setErrors((e) => ({ ...e, ...Object.fromEntries(Object.entries(part).filter(([, v]) => v).map(([k]) => [k, undefined])) }));     // filled in: no longer wrong
+  };
+  const set = (k: keyof Draft, v: string) => { patch({ [k]: v }); setErrors((e) => ({ ...e, [k]: undefined })); };
   const method = form.method;
   const couponInput = form.coupon;
 
@@ -96,7 +101,9 @@ export default function CheckoutPage() {
     if (!isThaiPhone(form.phone)) found.phone = e.phone;
     if (chosen?.requires_address) {
       if (!form.address_line.trim()) found.address_line = e.address;
-      if (!form.province.trim()) found.province = e.province;
+      if (!form.province) found.province = e.province;
+      if (!form.district) found.district = e.district;
+      if (!form.subdistrict) found.subdistrict = e.subdistrict;
       if (!/^\d{5}$/.test(form.postal_code.trim())) found.postal_code = e.postal;
     }
     if (!terms) found.terms = e.terms;
@@ -213,12 +220,7 @@ export default function CheckoutPage() {
                   <textarea className="mh-textarea" id="address_line" name="address_line" maxLength={300} autoComplete="street-address" value={form.address_line} onChange={(e) => set("address_line", e.target.value)} {...wrong("address_line")} />
                   {message("address_line")}
                 </div>
-                <div className="form-grid">
-                  {field("subdistrict", t.subdistrict)}
-                  {field("district", t.district)}
-                  {field("province", t.province, { autoComplete: "address-level1" })}
-                  {field("postal_code", t.postal, { inputMode: "numeric", maxLength: 5, autoComplete: "postal-code" })}
-                </div>
+                <AreaFields form={form} errors={errors} onChange={patch} />
               </>
             )}
             {field("note", t.note, { maxLength: 300 })}

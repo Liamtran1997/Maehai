@@ -124,6 +124,7 @@ export const MESSAGES: Record<MessageCode, Text> = {
   BAD_PHONE: { th: "เบอร์โทรศัพท์ไม่ถูกต้อง", en: "This phone number is not valid" },
   BAD_POSTAL_CODE: { th: "เลขไปรษณีย์ต้องมี 5 หลัก", en: "The postal code must have 5 digits" },
   ADDRESS_INCOMPLETE: { th: "กรุณากรอกที่อยู่จัดส่งให้ครบ", en: "Please complete the delivery address" },
+  ADDRESS_UNKNOWN: { th: "จังหวัด อำเภอ และตำบลไม่ตรงกัน เลือกใหม่จากรายการ", en: "The province, district and subdistrict do not belong together. Choose them from the list again" },
   BAD_STATUS_MOVE: { th: "เปลี่ยนสถานะจาก {from_status} เป็น {to_status} ไม่ได้", en: "The status cannot change from {from_status} to {to_status}" },
   MONEY_STATUS: { th: "สถานะนี้เปลี่ยนผ่านการแจ้งค่าส่งหรือการยืนยันชำระเงินเท่านั้น", en: "This status only changes by setting the delivery fee or confirming the payment" },
   FEE_LOCKED: { th: "แก้ค่าจัดส่งไม่ได้แล้ว", en: "The delivery fee can no longer be changed" },
