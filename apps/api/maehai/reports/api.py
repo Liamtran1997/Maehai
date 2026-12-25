@@ -143,11 +143,20 @@ class AccountChange(Schema):
     by: str
 
 
+class Arrival(Schema):
+    """The latest of its kind. A higher id than last time means something came in."""
+    id: int
+    order: str
+
+
 class Todo(Schema):
     slips_to_check: int
     pending_quote: int
     waiting_payment: int
     to_pack: int
+    ready: int = 0                # waiting for the customer to collect
+    newest_order: Arrival | None = None        # placed by a customer, for those who see orders
+    newest_slip: Arrival | None = None         # for those who check slips
     low_stock: int = 0
     slips_to_receive: int = 0
     expiring: int = 0             # lots past their date or nearly
@@ -187,7 +196,10 @@ def overview(request, params: Query[OverviewQuery]):
 def todo(request):
     """Counts of things waiting for action. Visible to every staff member (no money figures), for their own branches."""
     found = health.problems() if has(request.user, Perm.SYSTEM_HEALTH) else []
-    return {**services.todo(visible_branch_ids(request.user)), "problems": [p.as_dict() for p in found]}
+    branches = visible_branch_ids(request.user)
+    return {**services.todo(branches), "problems": [p.as_dict() for p in found],
+            "newest_order": services.newest_order(branches) if has(request.user, Perm.ORDERS_VIEW) else None,
+            "newest_slip": services.newest_slip(branches) if has(request.user, Perm.PAYMENTS_REVIEW) else None}
 
 
 class LedgerRow(Schema):

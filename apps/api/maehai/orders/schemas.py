@@ -47,6 +47,7 @@ class StaffOrderIn(Schema):
 
 class ItemOut(Schema):
     sku: str
+    slug: str                     # of the product as it is now, to order it again
     product_name: str
     variant_label: str
     unit_price_satang: int

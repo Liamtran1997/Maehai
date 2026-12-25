@@ -1,7 +1,14 @@
 import { useSyncExternalStore } from "react";
-import { current, subscribe } from "../lib/toast";
+import { Link } from "react-router-dom";
+import { current, dismiss, subscribe } from "../lib/toast";
 
 export function Toasts() {
   const list = useSyncExternalStore(subscribe, current);
-  return <div className="toasts" role="status" aria-live="polite">{list.map((x) => <p key={x.id} className="toast">✓ {x.text}</p>)}</div>;
+  return (
+    <div className="toasts" role="status" aria-live="polite">
+      {list.map((x) => x.to
+        ? <Link key={x.id} className="toast toast--news" to={x.to} onClick={() => dismiss(x.id)}>{x.text} <span aria-hidden="true">›</span></Link>
+        : <p key={x.id} className="toast">✓ {x.text}</p>)}
+    </div>
+  );
 }

@@ -23,7 +23,13 @@ from maehai.shipping.schedule import closed_dates, earliest_fulfillment_date
 from . import messages as msg
 from . import services
 from .access import staff_methods, staff_orders
-from .models import STILL_HERE_STATUSES, Order, OrderEventKind, OrderStatus
+from .models import (
+    PAID_STILL_HERE_STATUSES,
+    STILL_HERE_STATUSES,
+    Order,
+    OrderEventKind,
+    OrderStatus,
+)
 from .schemas import (
     BranchIn,
     ConfirmIn,
@@ -44,12 +50,12 @@ router = Router(tags=["admin-orders"])
 
 
 def _qs(request):
-    return staff_orders(request).select_related("shipping_method", "fulfillment_branch").prefetch_related("items", "events", "payments__refunds", "payments__slips", "payments__receiving_account")
+    return staff_orders(request).select_related("shipping_method", "fulfillment_branch").prefetch_related("items__variant__product", "events", "payments__refunds", "payments__slips", "payments__receiving_account")
 
 
 def _fresh(order: Order) -> Order:
     """The order just changed, as it is now. Not limited to the person's branches: they may have moved it to another one."""
-    return Order.objects.select_related("shipping_method", "fulfillment_branch").prefetch_related("items", "events", "payments__refunds", "payments__slips", "payments__receiving_account").get(pk=order.pk)
+    return Order.objects.select_related("shipping_method", "fulfillment_branch").prefetch_related("items__variant__product", "events", "payments__refunds", "payments__slips", "payments__receiving_account").get(pk=order.pk)
 
 
 def _payment(request, payment_id: int) -> Payment:
@@ -145,7 +151,7 @@ def set_status(request, number: str, data: StatusIn):
         online.sync_order(order)                     # it may have been paid with TrueMoney just now
         order.refresh_from_db()
         # Cancelling after payment means the shop owes money back, so it needs the stronger permission.
-        paid = order.status in (OrderStatus.PAID, OrderStatus.PACKING) or order.payments.filter(status=PaymentStatus.SHORT).exists()
+        paid = order.status in PAID_STILL_HERE_STATUSES or order.payments.filter(status=PaymentStatus.SHORT).exists()
         check(request, Perm.ORDERS_CANCEL_PAID if paid else Perm.ORDERS_CANCEL)
         if paid:
             audit(request, Audit.ORDER_CANCEL_PAID, order.number, status=order.status)

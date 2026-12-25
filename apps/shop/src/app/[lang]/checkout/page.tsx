@@ -10,11 +10,11 @@ import { ShopHeader } from "../../../components/ShopHeader";
 import { BLANK, FIELD_ORDER, clearDraft, fieldOf, focusField, isThaiPhone, loadDraft, saveDraft, type Draft, type FieldErrors, type FieldName } from "../../../lib/checkout";
 import { api, errorText, type MethodStock, type ShippingMethod } from "../../../lib/client-api";
 import { useCart } from "../../../lib/cart";
+import { rememberOrder } from "../../../lib/orders";
 import { to } from "../../../i18n";
 import { useLang } from "../../../i18n/context";
 import { ui } from "../../../i18n/ui";
 
-const ORDERS_KEY = "maehai.orders.v1";
 type AppliedCoupon = { code: string; label: string; discount: number; goodsTotal: number; shippingWaived: boolean };
 
 export default function CheckoutPage() {
@@ -156,10 +156,7 @@ export default function CheckoutPage() {
       if (notice?.code === "PRICE_CHANGED") void cart.refreshPrices();
       return;
     }
-    try {
-      const prev = JSON.parse(localStorage.getItem(ORDERS_KEY) ?? "[]") as { number: string; token: string }[];
-      localStorage.setItem(ORDERS_KEY, JSON.stringify([{ number: res.data.number, token: res.data.token }, ...prev].slice(0, 20)));
-    } catch {}
+    rememberOrder(res.data);
     clearDraft();
     cart.clear();
     window.location.href = to(lang, `/orders/${res.data.number}?t=${encodeURIComponent(res.data.token)}`);

@@ -70,6 +70,7 @@ export const LABELS = {
     waiting_payment: { th: "รอชำระเงิน", en: "Waiting for payment" },
     paid: { th: "ชำระแล้ว", en: "Paid" },
     packing: { th: "กำลังจัดเตรียม", en: "Being prepared" },
+    ready: { th: "พร้อมรับที่ร้าน", en: "Ready for pickup" },
     shipped: { th: "จัดส่งแล้ว", en: "Shipped" },
     done: { th: "สำเร็จ", en: "Completed" },
     cancelled: { th: "ยกเลิก", en: "Cancelled" },

@@ -30,7 +30,7 @@ type Action =
   | { type: "clear" };
 
 const KEY = "maehai.cart.v1";
-const MAX_QTY = 99;
+export const MAX_QTY = 99;
 
 function reducer(s: State, a: Action): State {
   switch (a.type) {

@@ -2,7 +2,7 @@
 from datetime import date, datetime, timedelta
 
 from django.conf import settings
-from django.db.models import Count, Sum
+from django.db.models import Count, F, Sum
 from django.utils import timezone
 
 from maehai.catalog.models import ProductVariant, Promotion
@@ -14,6 +14,7 @@ from maehai.inventory.services import low_stock_count
 from maehai.orders.models import MONEY_IN_STATUSES, Order, OrderItem, OrderStatus
 from maehai.payments.accounts import changed_lately
 from maehai.payments.gateways import is_sandbox
+from maehai.payments.models import PaymentSlip
 from maehai.payments.services import awaiting_review
 
 
@@ -38,12 +39,28 @@ def todo(branch_ids: set[int] | None = None) -> dict:
         "pending_quote": by_status.get(OrderStatus.PENDING_QUOTE, 0),
         "waiting_payment": by_status.get(OrderStatus.WAITING_PAYMENT, 0) - slips.filter(order__status=OrderStatus.WAITING_PAYMENT).count(),
         "to_pack": by_status.get(OrderStatus.PAID, 0),
+        "ready": by_status.get(OrderStatus.READY, 0),
         "low_stock": low_stock_count(branch_ids),
         "slips_to_receive": arriving.count(),
         "expiring": expiring(branch_ids, settings.EXPIRY_WARNING_DAYS).count(),
         "test_mode": is_sandbox(),
         "account_change": {"account": str(changed), "at": changed.activated_at, "by": changed.activated_by} if (changed := changed_lately()) else None,
     }
+
+
+def newest_order(branch_ids: set[int] | None) -> dict | None:
+    """The last order a customer placed. Staff know about the ones they typed in themselves."""
+    qs = Order.objects.filter(created_by="")
+    if branch_ids is not None:
+        qs = qs.filter(fulfillment_branch_id__in=branch_ids)
+    return qs.order_by("-id").values("id", order=F("number")).first()
+
+
+def newest_slip(branch_ids: set[int] | None) -> dict | None:
+    qs = PaymentSlip.objects.all()
+    if branch_ids is not None:
+        qs = qs.filter(payment__order__fulfillment_branch_id__in=branch_ids)
+    return qs.order_by("-id").values("id", order=F("payment__order__number")).first()
 
 
 # ---------------------------------------------------------------- campaign effectiveness

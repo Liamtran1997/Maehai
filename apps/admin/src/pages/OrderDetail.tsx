@@ -11,7 +11,7 @@ import { PaymentReview } from "../components/PaymentReview";
 import { RefundPanel } from "../components/RefundPanel";
 import { api, bahtToSatang, satangToInput, unwrap, type Order } from "../lib/api";
 import { useAuth } from "../lib/auth";
-import { NEXT_STATUS, STILL_HERE, orderPill } from "../lib/status";
+import { PAID_STILL_HERE, STILL_HERE, nextSteps as stepsOf, orderPill } from "../lib/status";
 import { showDateTime } from "../lib/datetime";
 import { t, label, lang } from "../i18n";
 
@@ -49,9 +49,8 @@ export function OrderDetail() {
   const p = o.payment;
   // Picking up in a shop has no delivery fee to quote, so the form is only for the other ways of receiving.
   const quoteOpen = can(Perm.ORDERS_QUOTE) && o.shipping_method.kind !== ShippingKind.PICKUP && (o.status === OrderStatus.PENDING_QUOTE || o.status === OrderStatus.WAITING_PAYMENT);
-  // Goods collected at the shop are handed over, never given to a carrier.
-  const nextSteps = can(Perm.ORDERS_FULFIL) ? (NEXT_STATUS[o.status] ?? []).filter((n) => !(n.to === OrderStatus.SHIPPED && o.shipping_method.kind === ShippingKind.PICKUP)) : [];
-  const mayCancel = STILL_HERE.has(o.status) && can(o.status === OrderStatus.PAID || o.status === OrderStatus.PACKING ? Perm.ORDERS_CANCEL_PAID : Perm.ORDERS_CANCEL);
+  const nextSteps = can(Perm.ORDERS_FULFIL) ? stepsOf(o) : [];
+  const mayCancel = STILL_HERE.has(o.status) && can(PAID_STILL_HERE.has(o.status) ? Perm.ORDERS_CANCEL_PAID : Perm.ORDERS_CANCEL);
   const feeSatang = bahtToSatang(feeText);
   const mutationError = fee.error ?? status.error ?? moveBranch.error;
   const canMoveBranch = can(Perm.ORDERS_FULFIL) && can(Perm.INVENTORY_VIEW) && o.shipping_method.kind !== ShippingKind.PICKUP && STILL_HERE.has(o.status);
@@ -85,18 +84,19 @@ export function OrderDetail() {
   const actionsPanel = (
           <section className="apanel od-actions">
             <h2>{t("ดำเนินการ")}</h2>
-            {nextSteps.map((n) => (
+            {o.status === OrderStatus.READY && !o.line_linked && <div className="notice notice--info"><p>{t("ลูกค้ายังไม่เชื่อมต่อ LINE โทรแจ้งว่าของพร้อมรับแล้ว:")} <a className="bold num" href={`tel:${o.phone}`}>{o.phone}</a></p></div>}
+            {nextSteps.map((n, i) => (
               <div key={n.to} className="mh-field">
                 {n.askTracking && (<><label className="mh-label" htmlFor="trk">{t("เลขใบฝากส่ง / เลขพัสดุ (ถ้ามี)")}</label><input className="mh-input" id="trk" value={tracking} onChange={(e) => setTracking(e.target.value)} maxLength={60} /></>)}
-                <button className="mh-btn mh-btn--primary" disabled={status.isPending} onClick={() => status.mutate({ to: n.to, tracking: n.askTracking ? tracking : undefined })}>{n.label}</button>
+                <button className={`mh-btn ${i === 0 || n.askTracking ? "mh-btn--primary" : "mh-btn--secondary"}`} disabled={status.isPending} onClick={() => status.mutate({ to: n.to, tracking: n.askTracking ? tracking : undefined })}>{n.label}</button>
               </div>
             ))}
-            {!nextSteps.length && !mayCancel && <p className="ink-muted">{STILL_HERE.has(o.status) || NEXT_STATUS[o.status]?.length ? t("ไม่มีการดำเนินการที่ตำแหน่งของคุณทำได้ในขั้นตอนนี้") : t("คำสั่งซื้อนี้ปิดแล้ว")}</p>}
+            {!nextSteps.length && !mayCancel && <p className="ink-muted">{STILL_HERE.has(o.status) || stepsOf(o).length ? t("ไม่มีการดำเนินการที่ตำแหน่งของคุณทำได้ในขั้นตอนนี้") : t("คำสั่งซื้อนี้ปิดแล้ว")}</p>}
             {o.tracking_ref && <p className="sm">{t("เลขพัสดุ:")} <span className="mh-code">{o.tracking_ref}</span></p>}
             {mayCancel && reviewing && <p className="sm ink-muted">{t("ยกเลิกได้หลังตรวจสลิปแล้ว ถ้าได้รับเงินให้ยืนยันก่อน แล้วระบบจะเตือนให้คืนเงิน")}</p>}
             {mayCancel && !reviewing && (confirmCancel ? (
               <div className="notice notice--warn" role="alert" style={{ flexDirection: "column" }}>
-                <p>{o.status === OrderStatus.PAID || o.status === OrderStatus.PACKING ? t("ลูกค้าชำระเงินแล้ว ระบบไม่คืนเงินให้ ต้องโอนคืนเองนอกระบบ แล้วบันทึกการคืนเงินในหน้านี้ ") : ""}{t("ยืนยันยกเลิก")} {o.number}{t("? ย้อนกลับไม่ได้")}</p>
+                <p>{PAID_STILL_HERE.has(o.status) ? t("ลูกค้าชำระเงินแล้ว ระบบไม่คืนเงินให้ ต้องโอนคืนเองนอกระบบ แล้วบันทึกการคืนเงินในหน้านี้ ") : ""}{t("ยืนยันยกเลิก")} {o.number}{t("? ย้อนกลับไม่ได้")}</p>
                 <div className="mh-row"><button className="mh-btn mh-btn--danger mh-btn--sm" disabled={status.isPending} onClick={() => status.mutate({ to: OrderStatus.CANCELLED })}>{t("ยืนยันยกเลิก")}</button><button className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setConfirmCancel(false)}>{t("ไม่ยกเลิก")}</button></div>
               </div>
             ) : <button className="mh-btn mh-btn--secondary mh-btn--sm" onClick={() => setConfirmCancel(true)}>{t("ยกเลิกคำสั่งซื้อ")}</button>)}

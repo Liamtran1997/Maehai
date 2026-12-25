@@ -1,6 +1,6 @@
 # Spec: Trang quản trị, cách làm việc chung
 
-Trạng thái: đã làm (U11–U16 của [báo cáo UX](../notes/2026-12-24-smoke-test-ux.md)). Cập nhật: 24/12/2026
+Trạng thái: đã làm (U11–U16 của [báo cáo UX](../notes/2026-12-24-smoke-test-ux.md)). Cập nhật: 25/12/2026
 
 Quyền theo vai trò: [staff-permissions.md](staff-permissions.md). Kho: [inventory.md](inventory.md).
 
@@ -21,6 +21,14 @@ Quyền theo vai trò: [staff-permissions.md](staff-permissions.md). Kho: [inven
 
 "รอตรวจสลิป" **không** phải trạng thái đơn: API gửi `slip_to_check`, trạng thái vẫn là `waiting_payment`. Đơn có slip chỉ nằm ở tab "สลิปรอตรวจ", không nằm ở tab "รอชำระเงิน".
 
+**พร้อมรับที่ร้าน** (`ready`) nằm giữa "กำลังจัดเตรียม" và "สำเร็จ", chỉ cho đơn khách tự đến lấy (`ONLY_PICKUP_IS_READY`):
+
+- Nhân viên bấm "พร้อมรับที่ร้าน แจ้งลูกค้า": khách đã nối LINE nhận tin, trang đơn của khách đổi theo. Khách chưa nối LINE thì trang đơn nhắc nhân viên gọi, kèm số điện thoại.
+- Hàng **vẫn còn ở tiệm**: tồn chỉ trừ khi bấm "ลูกค้ารับของแล้ว". Đổi ngày hẹn và huỷ vẫn được; huỷ cần quyền huỷ đơn đã trả tiền.
+- Khách đang đứng ở quầy thì bấm thẳng "ลูกค้ารับของแล้ว", không cần qua bước này.
+- Bấm nhầm thì chưa quay lại được, vì tin đã gửi. Phải gọi cho khách.
+- Đơn chờ khách đến lấy có tab riêng và một dòng ở "ต้องจัดการ".
+
 ## 3. Trang đơn hàng
 
 - Việc phải làm ngay nằm trên cùng, viền xanh: báo phí, kiểm slip, hoặc bước giao hàng tiếp theo. Các ô khác giữ chỗ cũ.
@@ -33,6 +41,14 @@ Quyền theo vai trò: [staff-permissions.md](staff-permissions.md). Kho: [inven
 
 - Mọi thao tác lưu thành công đều hiện thông báo ngắn ở góc màn hình (`mutationCache` trong `main.tsx`). Muốn câu riêng thì đặt `meta: { done: t("…") }`.
 - Dùng `meta: { done: false }` khi trang đã tự hiện kết quả, hoặc khi đang ở trong ngăn trượt.
+
+### Đơn mới và slip mới (25/12/2026)
+
+- Khi trang quản trị đang mở, đơn khách vừa đặt và slip vừa gửi hiện ở góc màn hình 20 giây, kèm âm thanh; bấm vào thì mở đơn. Trễ nhất khoảng 20 giây, hoặc khoảng 1 phút khi thẻ bị che (trình duyệt tự làm chậm).
+- Danh sách đơn tự cập nhật. Tên thẻ trình duyệt ghi số việc đang chờ, ví dụ "(3) Maehai Admin".
+- Mỗi người chỉ được báo việc của chi nhánh mình và đúng quyền: đơn mới cần `orders.view`, slip cần `payments.review`. Đơn nhân viên tự tạo thì không báo.
+- Bật tắt tiếng bằng nút "เสียงเตือน" ở trang đơn hàng, nhớ theo từng máy. Mở nhiều thẻ thì chỉ kêu một lần.
+- **Giới hạn:** trình duyệt chỉ cho phát tiếng sau khi đã chạm vào trang một lần. Khoá màn hình hoặc đóng trang thì không kêu; lúc đó dựa vào tin LINE của nhóm nhân viên.
 
 ## 5. Không mất dữ liệu đang gõ
 

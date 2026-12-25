@@ -1,11 +1,13 @@
 "use client";
 import { AccountStatus, OrderEventKind, OrderStatus, PaymentMethod, PaymentStatus, label, orderEventText } from "@maehai/api-client";
-import { ORDER_PILL, StatusPill, formatClock, formatDate, formatDateTime, formatTHB } from "@maehai/ui";
+import { formatClock, formatDate, formatDateTime, formatTHB } from "@maehai/ui";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { to } from "../i18n";
 import { useLang } from "../i18n/context";
 import { ui } from "../i18n/ui";
+import { OrderPill, isChecking, mayReorder } from "./OrderPill";
 import { PayQr } from "./PayQr";
+import { Reorder } from "./Reorder";
 import { API_URL, LANG_HEADERS, api, errorText, type Order, type Payment } from "../lib/client-api";
 
 const POLL_STATUSES = new Set<string>([OrderStatus.PENDING_QUOTE, OrderStatus.WAITING_PAYMENT]);
@@ -40,9 +42,13 @@ export function OrderView({ number, token }: { number: string; token: string }) 
 
   useEffect(() => { void load(); }, [load]);
   useEffect(() => {
-    if (!order || !POLL_STATUSES.has(order.status) && order.payment?.status !== PaymentStatus.SLIP_SUBMITTED) return;
-    const id = setInterval(load, 5000);
-    return () => clearInterval(id);
+    if (!order || order.status === OrderStatus.CANCELLED && order.payment?.status !== PaymentStatus.SLIP_SUBMITTED || order.status === OrderStatus.DONE) return;
+    // Money is quick; after that the shop is packing, and once a minute is enough to say that it is ready.
+    const quick = POLL_STATUSES.has(order.status) || order.payment?.status === PaymentStatus.SLIP_SUBMITTED;
+    const id = setInterval(load, quick ? 5000 : 60_000);
+    const back = () => { if (document.visibilityState === "visible") void load(); };
+    document.addEventListener("visibilitychange", back);
+    return () => { clearInterval(id); document.removeEventListener("visibilitychange", back); };
   }, [order, load]);
 
   if (missing) {
@@ -52,14 +58,13 @@ export function OrderView({ number, token }: { number: string; token: string }) 
   }
   if (!order) return <section className="sec sec--narrow"><p className="ink-muted" aria-live="polite">{netError ? t.retrying : t.loading}</p></section>;
 
-  // Money sent, slip not checked yet: "waiting for payment" would make people pay twice.
-  const checking = order.status === OrderStatus.WAITING_PAYMENT && order.payment?.status === PaymentStatus.SLIP_SUBMITTED;
+  const checking = isChecking(order);
 
   return (
     <section className="sec sec--tight order-grid" style={{ gap: 20 }}>
       <div className="order-main">
       <div className="panel">
-        <div className="rowline"><span className="mh-code">{order.number}</span><StatusPill status={checking ? "review" : ORDER_PILL[order.status]} label={checking ? t.checkingSlip : t.status[ORDER_PILL[order.status]]} /></div>
+        <div className="rowline"><span className="mh-code">{order.number}</span><OrderPill order={order} /></div>
         <p className="sm ink-muted">{checking ? t.checkingSlip : label("OrderStatus", order.status, lang)} · {t.date(formatDate(order.requested_date, lang))} · {order.shipping_method.name}</p>
       </div>
 
@@ -67,6 +72,9 @@ export function OrderView({ number, token }: { number: string; token: string }) 
         <div className="notice notice--info" role="status"><p>{t.quoting}</p></div>
       )}
       {order.status === OrderStatus.WAITING_PAYMENT && (order.needs_terms ? <TermsPanel order={order} onAccepted={setOrder} /> : <PayPanel order={order} onChange={load} />)}
+      {order.status === OrderStatus.READY && (
+        <div className="notice notice--ok" role="status"><p><b>{t.ready}</b> {t.readyBody(order.shipping_method.name, order.number)}</p></div>
+      )}
       {order.status === OrderStatus.CANCELLED && (order.refund
         ? <div className="notice notice--ok"><p>{t.refunded(formatTHB(order.refund.amount_satang), formatDate(order.refund.paid_on, lang))}</p></div>
         : <div className="notice notice--warn"><p>{t.cancelled}</p></div>)}
@@ -95,6 +103,7 @@ export function OrderView({ number, token }: { number: string; token: string }) 
         {order.discount_satang > 0 && <div className="rowline"><span className="ink-muted">{t.promo}</span><span className="num" style={{ color: "var(--band-red)" }}>−{formatTHB(order.discount_satang)}</span></div>}
         <div className="rowline"><span className="ink-muted">{t.fee}</span><span className="num">{order.shipping_fee_satang === null ? t.feeWaiting : formatTHB(order.shipping_fee_satang)}</span></div>
         <div className="rowline"><span className="bold">{t.total}</span><span className="mh-price num">{order.total_satang === null ? "—" : formatTHB(order.total_satang)}</span></div>
+        {mayReorder(order) && <Reorder items={order.items} />}
       </div>
 
       <div className="panel">

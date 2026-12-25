@@ -63,6 +63,10 @@ def date_changed(order, was) -> None:
     _customer("date_changed", texts.customer_date_changed(order, was), order)
 
 
+def ready(order) -> None:
+    _customer("ready", texts.customer_ready(order), order)
+
+
 def shipped(order) -> None:
     _customer("shipped", texts.customer_shipped(order), order)
 

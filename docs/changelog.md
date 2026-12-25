@@ -4,6 +4,9 @@ Mới nhất ở trên. Mỗi dòng: thay đổi gì, kèm link spec hoặc ghi 
 Các mục trước 23/12/2026 được tóm tắt lại từ git, bắt đầu từ 13/10/2026; cũ hơn thì xem `git log`.
 
 ## 25/12/2026
+- Đơn hàng: thêm trạng thái "พร้อมรับที่ร้าน" cho đơn khách tự đến lấy; khách nhận tin LINE khi hàng sẵn sàng ([spec](specs/back-office.md), mục 2).
+- Quản trị: đơn mới và slip mới tự hiện kèm âm thanh, danh sách đơn tự cập nhật; tắt tiếng ở trang đơn hàng ([spec](specs/back-office.md), mục 4).
+- Shop: trang "ติดตาม" hiện các đơn gần đây trên máy, có nút "สั่งซ้ำ" theo giá hôm nay ([spec](specs/checkout.md), mục 7).
 - Shop và trang quản trị: cài được lên màn hình chính điện thoại như app; mất mạng thì hiện trang báo rõ ràng ([spec](specs/mobile-app.md)).
 - Shop trên điện thoại: thanh mua hàng không còn che cuối trang; footer gọn hơn, bấm gọi được; trang thanh toán bỏ thanh menu dưới; khung xin đồng ý thống kê gọn hơn ([spec](specs/mobile-app.md), mục 4).
 

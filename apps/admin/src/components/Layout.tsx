@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation } from "react-router-dom";
 import { KEY } from "../lib/queries";
 import { api, unwrap } from "../lib/api";
+import { useArrivals } from "../lib/arrivals";
 import { useAuth } from "../lib/auth";
 import { showDateTime } from "../lib/datetime";
 import { Account } from "../pages/Account";
@@ -40,9 +41,14 @@ export function Layout() {
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const todo = useQuery({
-    queryKey: [KEY.todo], enabled: !!user && !user.must_change_password, refetchInterval: 30_000,
+    queryKey: [KEY.todo], enabled: !!user && !user.must_change_password, refetchInterval: 20_000,
+    refetchIntervalInBackground: true,         // a new order rings while another tab or program is in front
     queryFn: async () => unwrap(await api.GET("/api/admin/reports/todo")),
   });
+  useArrivals(todo.data);
+  // How much waits is in the title too, for when the back office is a tab among others.
+  const waiting = (todo.data?.slips_to_check ?? 0) * +can(Perm.PAYMENTS_REVIEW) + (todo.data?.pending_quote ?? 0) * +can(Perm.ORDERS_QUOTE);
+  useEffect(() => { document.title = `${waiting ? `(${waiting}) ` : ""}Maehai Admin`; }, [waiting]);
   // Opening a page closes the menu drawer on phones.
   useEffect(() => { setMenuOpen(false); }, [location.pathname]);
   if (loading) return <p className="ink-muted" style={{ padding: 32 }}>{t("กำลังโหลด…")}</p>;
@@ -50,7 +56,7 @@ export function Layout() {
   if (user.must_change_password) return <Account />;     // nothing else works until the temporary password is replaced
 
   const badges = {
-    orders: (can(Perm.PAYMENTS_REVIEW) ? todo.data?.slips_to_check ?? 0 : 0) + (can(Perm.ORDERS_QUOTE) ? todo.data?.pending_quote ?? 0 : 0),
+    orders: waiting,
     stock: todo.data?.low_stock ?? 0,
   };
   const link = ({ isActive }: { isActive: boolean }) => `nav${isActive ? " nav--on" : ""}`;

@@ -3736,6 +3736,8 @@ export interface components {
         ItemOut: {
             /** Sku */
             sku: string;
+            /** Slug */
+            slug: string;
             /** Product Name */
             product_name: string;
             /** Variant Label */
@@ -5409,6 +5411,16 @@ export interface components {
             /** By */
             by: string;
         };
+        /**
+         * Arrival
+         * @description The latest of its kind. A higher id than last time means something came in.
+         */
+        Arrival: {
+            /** Id */
+            id: number;
+            /** Order */
+            order: string;
+        };
         /** Todo */
         Todo: {
             /** Slips To Check */
@@ -5419,6 +5431,13 @@ export interface components {
             waiting_payment: number;
             /** To Pack */
             to_pack: number;
+            /**
+             * Ready
+             * @default 0
+             */
+            ready: number;
+            newest_order?: components["schemas"]["Arrival"] | null;
+            newest_slip?: components["schemas"]["Arrival"] | null;
             /**
              * Low Stock
              * @default 0

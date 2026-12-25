@@ -1,6 +1,6 @@
 # Spec: Đặt hàng và trả tiền trên shop
 
-Trạng thái: đã làm (U1–U5, U8 của [báo cáo UX](../notes/2026-12-24-smoke-test-ux.md)). Cập nhật: 24/12/2026
+Trạng thái: đã làm (U1–U5, U8 của [báo cáo UX](../notes/2026-12-24-smoke-test-ux.md)). Cập nhật: 25/12/2026
 
 Mã giảm giá: [coupons.md](coupons.md). Tồn và giữ hàng: [inventory.md](inventory.md).
 
@@ -34,3 +34,10 @@ Mã giảm giá: [coupons.md](coupons.md). Tồn và giữ hàng: [inventory.md]
 - Đơn đã trả và không bị huỷ có trang "ใบเสร็จรับเงิน" để in hoặc lưu PDF. Khách mở từ trang đơn, nhân viên mở từ trang đơn hàng.
 - Chỉ hiện khi máy chủ có đủ `SHOP_LEGAL_NAME`, `SHOP_ADDRESS`, `SHOP_TAX_ID`. Thiếu một thứ thì không có biên lai.
 - Số biên lai là số đơn. Có ghi rõ **không phải hoá đơn thuế** (ใบกำกับภาษี). Kế toán cần xác nhận mẫu và cách đánh số trước khi dùng.
+
+## 7. Đơn gần đây và đặt lại (25/12/2026)
+
+- Trang "ติดตาม" hiện tối đa 5 đơn gần nhất **đã đặt hoặc đã tra trên máy này**, theo trạng thái hiện tại. Máy chỉ nhớ số đơn và mã của link; tên, số điện thoại và địa chỉ không lưu ở đây. Có nút "ลบออกจากเครื่องนี้" cho máy dùng chung.
+- Mở đơn bằng link không làm máy nhớ đơn đó, để máy của nhân viên không giữ đơn của khách.
+- "สั่งซ้ำ" có ở danh sách này và ở trang đơn, trừ khi đơn còn chờ trả tiền. Nút bỏ các món vào giỏ theo **giá hôm nay**, không quá số còn bán, và ghi rõ món nào thiếu hoặc không còn bán. Khách vẫn đặt và chọn ngày như bình thường.
+- Trang đơn tự cập nhật mỗi 5 giây khi chờ tiền, mỗi phút khi tiệm đang chuẩn bị.

@@ -231,6 +231,8 @@ def staff_set_status(order: Order, to: str, actor: str, tracking_ref: str = "", 
         raise ApiError(409, msg.BAD_STATUS_MOVE(from_status=order.status, to_status=to))
     if to == OrderStatus.SHIPPED and order.shipping_method.kind == ShippingMethod.Kind.PICKUP:
         raise ApiError(409, msg.PICKUP_NOT_SHIPPED)
+    if to == OrderStatus.READY and order.shipping_method.kind != ShippingMethod.Kind.PICKUP:
+        raise ApiError(409, msg.ONLY_PICKUP_IS_READY)
     if to == OrderStatus.CANCELLED:
         from maehai.payments.models import PaymentStatus
         # Closing the open QR first: a slip sent at this very moment is then either refused or seen by the check below.
@@ -246,6 +248,8 @@ def staff_set_status(order: Order, to: str, actor: str, tracking_ref: str = "", 
         stock.release_for_order(order)
         coupon_services.release_for_order(order)
         notify.cancelled(order)
+    elif to == OrderStatus.READY:
+        notify.ready(order)                   # still at the shop: the stock stays set aside until it is handed over
     elif to in (OrderStatus.SHIPPED, OrderStatus.DONE):
         stock.commit_for_order(order, actor)   # no-op if already committed when it shipped
         if to == OrderStatus.SHIPPED:
@@ -254,7 +258,7 @@ def staff_set_status(order: Order, to: str, actor: str, tracking_ref: str = "", 
 
 
 def find_by_token(number: str, token: str) -> Order:
-    order = Order.objects.select_related("shipping_method").prefetch_related("items", "events", "payments__refunds", "payments__slips", "payments__receiving_account").filter(number=number).first()
+    order = Order.objects.select_related("shipping_method").prefetch_related("items__variant__product", "events", "payments__refunds", "payments__slips", "payments__receiving_account").filter(number=number).first()
     # Constant-ish response: same 404 for unknown number and wrong token.
     if order is None or not secrets.compare_digest(order.public_token, token):
         raise ApiError(404, msg.ORDER_NOT_FOUND)

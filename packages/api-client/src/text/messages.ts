@@ -130,6 +130,7 @@ export const MESSAGES: Record<MessageCode, Text> = {
   FEE_WAIVED: { th: "คำสั่งซื้อนี้ใช้โค้ดส่งฟรี จึงไม่มีค่าจัดส่งให้แจ้ง", en: "This order has a free delivery code, so there is no fee to set" },
   PRICE_CHANGED: { th: "ราคาสินค้าเปลี่ยนจาก {was_satang} เป็น {now_satang} ตรวจยอดใหม่แล้วกดยืนยันอีกครั้ง", en: "The price changed from {was_satang} to {now_satang}. Check the new total, then confirm again" },
   PICKUP_NOT_SHIPPED: { th: "ออเดอร์รับที่ร้านไม่ต้องฝากขนส่ง เมื่อส่งมอบแล้วให้กด “ลูกค้ารับของแล้ว”", en: "A pickup order is not shipped. Press “Customer has received it” once it is handed over" },
+  ONLY_PICKUP_IS_READY: { th: "ใช้ “พร้อมรับที่ร้าน” ได้เฉพาะออเดอร์ที่ลูกค้ามารับเอง", en: "Only an order the customer collects can be ready for pickup" },
   CHECK_SLIP_BEFORE_CANCEL: { th: "ลูกค้าแนบสลิปแล้ว ตรวจสลิปก่อนยกเลิก: ได้รับเงินให้ยืนยัน ไม่ได้รับเงินให้ส่งกลับ", en: "The customer has sent a slip. Check it before cancelling: confirm it if the money arrived, send it back if not" },
   CHECK_SLIP_FIRST: { th: "ลูกค้าแนบสลิปแล้ว ตรวจสลิปก่อนจึงจะแก้ค่าจัดส่งได้", en: "The customer has sent a slip. Check it before changing the delivery fee" },
   // payments and refunds

@@ -108,6 +108,11 @@ def customer_date_changed(order, was: date) -> str:
             f"ถ้าไม่สะดวกวันนี้ ตอบกลับทาง LINE นี้ได้เลย\n{order_url(order)}")
 
 
+def customer_ready(order) -> str:
+    return (f"สินค้าพร้อมให้รับแล้ว\nคำสั่งซื้อ {order.number} · {order.shipping_method.name}\nนัดรับ {thai_date(order.requested_date)}\n"
+            f"แจ้งเลขที่สั่งซื้อกับพนักงานที่ร้าน\n{order_url(order)}")
+
+
 def customer_shipped(order) -> str:
     ref = f"\nเลขใบฝากส่ง/พัสดุ: {order.tracking_ref}" if order.tracking_ref else ""
     return f"ร้านจัดส่งสินค้าแล้ว\nคำสั่งซื้อ {order.number} ผ่าน {order.shipping_method.name}{ref}\nดูรายละเอียด: {order_url(order)}"
@@ -118,7 +123,7 @@ def customer_cancelled(order) -> str:
 
 
 def link_ok(order) -> str:
-    return f"เชื่อมต่อ LINE กับคำสั่งซื้อ {order.number} แล้ว\nร้านจะแจ้งเมื่อมีค่าจัดส่ง ได้รับเงิน และจัดส่งสินค้า"
+    return f"เชื่อมต่อ LINE กับคำสั่งซื้อ {order.number} แล้ว\nร้านจะแจ้งเมื่อมีค่าจัดส่ง ได้รับเงิน และสินค้าพร้อมรับหรือจัดส่งแล้ว"
 
 
 def customer_restocked(variant) -> str:

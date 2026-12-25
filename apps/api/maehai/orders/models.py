@@ -14,6 +14,7 @@ class OrderStatus(models.TextChoices):
     WAITING_PAYMENT = "waiting_payment", "Waiting for payment"
     PAID = "paid", "Paid"
     PACKING = "packing", "Being prepared"
+    READY = "ready", "Ready for pickup"            # only orders the customer collects
     SHIPPED = "shipped", "Shipped"
     DONE = "done", "Completed"
     CANCELLED = "cancelled", "Cancelled"
@@ -27,10 +28,12 @@ class OrderChannel(models.TextChoices):
     PHONE = "phone", "Phone"
 
 
-# The money is in and the order was not cancelled since. Reports and campaign results count these.
 # Nothing has left the shop yet: the branch and the date can still change.
-STILL_HERE_STATUSES = (OrderStatus.PENDING_QUOTE, OrderStatus.WAITING_PAYMENT, OrderStatus.PAID, OrderStatus.PACKING)
-MONEY_IN_STATUSES = (OrderStatus.PAID, OrderStatus.PACKING, OrderStatus.SHIPPED, OrderStatus.DONE)
+STILL_HERE_STATUSES = (OrderStatus.PENDING_QUOTE, OrderStatus.WAITING_PAYMENT, OrderStatus.PAID, OrderStatus.PACKING, OrderStatus.READY)
+# Cancelling one of these means the shop owes money back.
+PAID_STILL_HERE_STATUSES = (OrderStatus.PAID, OrderStatus.PACKING, OrderStatus.READY)
+# The money is in and the order was not cancelled since. Reports and campaign results count these.
+MONEY_IN_STATUSES = (*PAID_STILL_HERE_STATUSES, OrderStatus.SHIPPED, OrderStatus.DONE)
 
 
 class OrderEventKind(StrEnum):
@@ -54,7 +57,8 @@ TRANSITIONS: dict[str, set[str]] = {
     OrderStatus.PENDING_QUOTE: {OrderStatus.WAITING_PAYMENT, OrderStatus.CANCELLED},
     OrderStatus.WAITING_PAYMENT: {OrderStatus.PAID, OrderStatus.CANCELLED},
     OrderStatus.PAID: {OrderStatus.PACKING, OrderStatus.CANCELLED},
-    OrderStatus.PACKING: {OrderStatus.SHIPPED, OrderStatus.DONE, OrderStatus.CANCELLED},
+    OrderStatus.PACKING: {OrderStatus.READY, OrderStatus.SHIPPED, OrderStatus.DONE, OrderStatus.CANCELLED},
+    OrderStatus.READY: {OrderStatus.DONE, OrderStatus.CANCELLED},
     OrderStatus.SHIPPED: {OrderStatus.DONE},
     OrderStatus.DONE: set(),
     OrderStatus.CANCELLED: set(),

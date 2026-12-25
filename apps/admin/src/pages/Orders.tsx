@@ -9,6 +9,7 @@ import { KEY } from "../lib/queries";
 import { ErrorNotice } from "../components/Notice";
 import { api, unwrap } from "../lib/api";
 import { useAuth } from "../lib/auth";
+import { setSound, useSound } from "../lib/chime";
 import { SLIP_TAB, STATUS_TABS, orderPill } from "../lib/status";
 import { showDate, t, label } from "../i18n";
 
@@ -21,6 +22,7 @@ export function Orders() {
   const channel = params.get("channel") ?? "";
   const refundDue = params.get("refund") === "due";
   const { can } = useAuth();
+  const sound = useSound();
   const [offset, setOffset] = useState(0);
   const [draft, setDraft] = useState(q);
 
@@ -33,7 +35,7 @@ export function Orders() {
   // An order whose slip has arrived is no longer waiting for the customer, so it is only under its own tab.
   const filter = status === SLIP_TAB ? { slip: true } : status === OrderStatus.WAITING_PAYMENT ? { status, slip: false } : { status: status || undefined };
   const list = useQuery({
-    queryKey: [KEY.orders, status, q, channel, refundDue, offset], placeholderData: (prev) => prev,
+    queryKey: [KEY.orders, status, q, channel, refundDue, offset], placeholderData: (prev) => prev, refetchInterval: 30_000,
     queryFn: async () => unwrap(await api.GET("/api/admin/orders", { params: { query: { ...filter, q: q || undefined, channel: channel || undefined, refund_due: refundDue || undefined, limit: PAGE, offset } } })),
   });
   const total = list.data?.count ?? 0;
@@ -58,6 +60,7 @@ export function Orders() {
           <Options all={t("ทุกช่องทาง")} items={CHANNELS} />
         </select>
         <button type="button" className="mh-chip" aria-pressed={refundDue} onClick={() => set({ refund: refundDue ? "" : "due" })}>{t("รอคืนเงิน")}</button>
+        <button type="button" className="mh-chip" aria-pressed={sound} onClick={() => setSound(!sound)}>{sound ? t("เสียงเตือน: เปิด") : t("เสียงเตือน: ปิด")}</button>
       </form>
       <ErrorNotice error={list.error} />
       <div className="mh-tablewrap orders-table">

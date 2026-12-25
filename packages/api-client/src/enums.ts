@@ -179,6 +179,7 @@ export const OrderStatus = {
   WAITING_PAYMENT: "waiting_payment",
   PAID: "paid",
   PACKING: "packing",
+  READY: "ready",
   SHIPPED: "shipped",
   DONE: "done",
   CANCELLED: "cancelled",
@@ -567,6 +568,7 @@ export type MessageCode =
   | "FEE_WAIVED"
   | "PRICE_CHANGED"
   | "PICKUP_NOT_SHIPPED"
+  | "ONLY_PICKUP_IS_READY"
   | "CHECK_SLIP_BEFORE_CANCEL"
   | "CHECK_SLIP_FIRST"
   | "NOT_PAYABLE"

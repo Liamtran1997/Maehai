@@ -61,3 +61,46 @@ test("customer sees the order as paid", async ({ page }) => {
   await page.goto(orderUrl);
   await expect(page.getByText("ชำระแล้ว").first()).toBeVisible();
 });
+
+test("staff pack it and say it is ready; the customer finds it by number, sees that, and orders the same again", async ({ page }) => {
+  await page.goto(`${ADMIN}/login`);
+  await page.getByLabel("ชื่อผู้ใช้").fill("owner");
+  await page.getByLabel("รหัสผ่าน").fill("E2e-owner-pass-1");
+  await page.getByRole("button", { name: "เข้าสู่ระบบ" }).click();
+  await expect(page.getByRole("heading", { name: "ภาพรวม" })).toBeVisible();
+  await page.goto(`${ADMIN}/orders/${orderNumber}`);
+  await page.getByRole("button", { name: "เริ่มจัดเตรียม" }).click();
+  await page.getByRole("button", { name: "พร้อมรับที่ร้าน แจ้งลูกค้า" }).click();
+  await expect(page.getByText("โทรแจ้งว่าของพร้อมรับแล้ว")).toBeVisible();      // this customer has not connected LINE
+
+  await page.goto("/track");
+  await page.getByLabel("เลขที่สั่งซื้อ").fill(orderNumber);
+  await page.getByLabel("เบอร์โทรศัพท์ที่ใช้สั่ง").fill("0812345678");
+  await page.getByRole("button", { name: "ค้นหา", exact: true }).click();
+  await page.waitForURL(/\/orders\/MH-/);
+  await expect(page.getByText("สินค้าพร้อมให้รับแล้ว")).toBeVisible();
+
+  await page.goto("/track");                                                       // now this device knows the order
+  await expect(page.getByRole("heading", { name: "คำสั่งซื้อล่าสุดบนเครื่องนี้" })).toBeVisible();
+  await page.getByRole("button", { name: "สั่งซ้ำ" }).click();
+  await page.getByRole("link", { name: "ดูตะกร้า" }).click();
+  await expect(page.getByText("หมูยอพริกไทยดำ").first()).toBeVisible();
+});
+
+test("an order that comes in shows up in the back office by itself", async ({ page, request }) => {
+  const api = "http://localhost:8000";
+  await page.goto(`${ADMIN}/login`);
+  await page.getByLabel("ชื่อผู้ใช้").fill("owner");
+  await page.getByLabel("รหัสผ่าน").fill("E2e-owner-pass-1");
+  await page.getByRole("button", { name: "เข้าสู่ระบบ" }).click();
+  await expect(page.getByRole("heading", { name: "ภาพรวม" })).toBeVisible();
+  await page.goto(`${ADMIN}/orders`);
+  await expect(page.getByRole("link", { name: orderNumber }).first()).toBeAttached();
+  await page.waitForResponse((r) => r.url().includes("/reports/todo") && r.ok());    // from here on, anything is news
+  const { earliest_date } = await (await request.get(`${api}/api/shipping/schedule`)).json();
+  const placed = await request.post(`${api}/api/orders`, { data: { items: [{ sku: "moo-yo-black-pepper-2", quantity: 1 }], customer_name: "ลูกค้าใหม่", phone: "0899999999",
+    shipping_method: "pickup-srinarong", requested_date: earliest_date, accepted_terms: true } });
+  const { number } = await placed.json();
+  await expect(page.getByRole("link", { name: `คำสั่งซื้อใหม่ ${number}` })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("link", { name: number, exact: true }).first()).toBeAttached();
+});

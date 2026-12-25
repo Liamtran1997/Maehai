@@ -51,7 +51,7 @@ def _item_out(i, *, staff: bool) -> dict:
             name, size = i.variant.product.name_en or name, i.variant.label_en or size
         if i.promotion_id:
             promotion = i.promotion.name_en or promotion
-    return {"sku": i.sku, "product_name": name, "variant_label": size, "unit_price_satang": i.unit_price_satang,
+    return {"sku": i.sku, "slug": i.variant.product.slug, "product_name": name, "variant_label": size, "unit_price_satang": i.unit_price_satang,
             "quantity": i.quantity, "list_price_satang": i.list_price_satang, "promotion_name": promotion,
             "line_total_satang": i.line_total_satang}
 
