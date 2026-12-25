@@ -4,6 +4,7 @@ Mới nhất ở trên. Mỗi dòng: thay đổi gì, kèm link spec hoặc ghi 
 Các mục trước 23/12/2026 được tóm tắt lại từ git, bắt đầu từ 13/10/2026; cũ hơn thì xem `git log`.
 
 ## 25/12/2026
+- Shop, trang sản phẩm trên máy tính: ảnh món không còn đè lên phần món liên quan khi cuộn.
 - Shop: nút "+" bỏ thẳng món một cỡ vào giỏ; món nhiều cỡ ghi "เริ่มต้น" và nút "เลือก" ([spec](specs/checkout.md), mục 8).
 - Shop, giỏ hàng: gõ được số lượng, có nút xoá và lấy lại ([spec](specs/checkout.md), mục 8).
 - Shop: xem trước ảnh slip khi gửi, báo ngay nếu ảnh quá lớn ([spec](specs/checkout.md), mục 9).

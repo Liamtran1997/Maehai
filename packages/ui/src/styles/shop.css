@@ -263,13 +263,14 @@
 .pdp-info .bandtag { display: inline-flex; align-self: flex-start; align-items: center; gap: 8px; padding: 2px 12px 2px 8px; border-radius: 999px; background: var(--warning-bg); color: var(--warning); font: 600 14px/1.7 var(--font-sans); }
 .pdp-media { margin: 0 16px; }
 @media (min-width: 900px) {
-  .pdp { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 48px; align-items: start; padding: 0 24px 72px; }
-  .pdp .crumbs { grid-column: 1 / -1; padding: 8px 0 24px; }
+  .pdp { padding: 0 24px 72px; }
+  .pdp-top { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 48px; align-items: start; }
+  .pdp .crumbs { padding: 8px 0 24px; }
   .pdp-media { margin: 0; }
   .pdp-gallery { position: sticky; top: 96px; }
   .pdp-info { padding: 0; }
   .pdp-info h1 { font-size: 40px; }
-  .pdp-rel { grid-column: 1 / -1; margin-top: 64px; }
+  .pdp-rel { margin-top: 64px; }
 }
 .pdp-rel { padding: 8px 16px 32px; display: flex; flex-direction: column; gap: 16px; }
 .pdp-rel h2 { font: 500 22px/1.45 var(--font-display); }

@@ -36,6 +36,23 @@ test("the bars at the bottom never cover the end of the page", async ({ page }) 
   }
 });
 
+test("on a computer the product photo stops before the related products", async ({ page }) => {
+  await page.setViewportSize({ width: 1575, height: 869 });
+  await page.goto("/products/naem-pork");
+  await expect(page.locator(".pdp-rel")).toBeVisible();
+  const overlap = await page.evaluate(async () => {
+    const at = (s: string) => document.querySelector(s)!.getBoundingClientRect();
+    let worst = -Infinity;
+    for (let y = 0; y < document.documentElement.scrollHeight; y += 40) {
+      window.scrollTo(0, y);
+      await new Promise((r) => requestAnimationFrame(r));
+      worst = Math.max(worst, at(".pdp-gallery").bottom - at(".pdp-rel").top);
+    }
+    return worst;
+  });
+  expect(overlap).toBeLessThanOrEqual(0);
+});
+
 test("checkout has no tab bar over the order button", async ({ page }) => {
   await page.goto("/checkout");
   await expect(page.locator("body")).toBeVisible();

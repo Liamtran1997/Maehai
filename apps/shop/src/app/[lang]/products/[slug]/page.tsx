@@ -49,44 +49,47 @@ export default async function ProductPage({ params }: { params: Promise<{ lang: 
         <nav className="crumbs" aria-label={t.crumbs}>
           <a href={to(lang, "/")}>{u.home}</a> › <a href={to(lang, `/products?category=${p.category.slug}`)}>{p.category.name}</a> › <span aria-current="page">{p.name}</span>
         </nav>
-        <div className="pdp-gallery">
-          <Gallery images={p.images} name={p.name} bands={toBands(p.bands)} badge={badge} />
-        </div>
-        <div className="pdp-info">
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            {p.bands.length > 0 && (
-              <span className="bandtag">
-                {p.bands.map((b) => <span key={b} className="bandmark"><i className={`c-${b}`} /></span>)}
-                {p.subtitle || t.bands}
-              </span>
-            )}
-            <h1>{p.name}</h1>
-            {p.subtitle && p.bands.length === 0 && <p className="ink-muted">{p.subtitle}</p>}
+        {/* A box of its own: the photo follows the scroll and has to stop where the product ends. */}
+        <div className="pdp-top">
+          <div className="pdp-gallery">
+            <Gallery images={p.images} name={p.name} bands={toBands(p.bands)} badge={badge} />
           </div>
-
-          {p.promotion && (
-            <div className="notice notice--warn" role="note">
-              <p><b>{discountText(p.promotion.discount, lang)}</b> · {p.promotion.name}{p.promotion.ends_at && t.until(formatDate(p.promotion.ends_at, lang))}</p>
+          <div className="pdp-info">
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {p.bands.length > 0 && (
+                <span className="bandtag">
+                  {p.bands.map((b) => <span key={b} className="bandmark"><i className={`c-${b}`} /></span>)}
+                  {p.subtitle || t.bands}
+                </span>
+              )}
+              <h1>{p.name}</h1>
+              {p.subtitle && p.bands.length === 0 && <p className="ink-muted">{p.subtitle}</p>}
             </div>
-          )}
-          <AddToCart slug={p.slug} productName={p.name} variants={p.variants} imageUrl={p.images[0]?.url ?? null} />
 
-          <ul className="promise">
-            <li>{ico("M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2")}<div><b>{t.promise[0].title}</b><span>{t.promise[0].body}</span></div></li>
-            <li>{ico("M3 7h11v9H3zM14 10h4l3 3v3h-7")}<div><b>{t.promise[1].title}</b><span>{t.promise[1].body}</span></div></li>
-            <li>{ico("M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6zM9 12l2 2 4-4")}<div><b>{t.promise[2].title}</b><span>{t.promise[2].body}</span></div></li>
-          </ul>
+            {p.promotion && (
+              <div className="notice notice--warn" role="note">
+                <p><b>{discountText(p.promotion.discount, lang)}</b> · {p.promotion.name}{p.promotion.ends_at && t.until(formatDate(p.promotion.ends_at, lang))}</p>
+              </div>
+            )}
+            <AddToCart slug={p.slug} productName={p.name} variants={p.variants} imageUrl={p.images[0]?.url ?? null} />
 
-          {info.length > 0 && (
-            <div className="accordion">
-              {info.map((x, i) => (
-                <details key={x.title} open={i === 0}>
-                  <summary>{x.title}{chev}</summary>
-                  <p className={`acc-body${x.num ? " num" : ""}`}>{x.body}</p>
-                </details>
-              ))}
-            </div>
-          )}
+            <ul className="promise">
+              <li>{ico("M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2")}<div><b>{t.promise[0].title}</b><span>{t.promise[0].body}</span></div></li>
+              <li>{ico("M3 7h11v9H3zM14 10h4l3 3v3h-7")}<div><b>{t.promise[1].title}</b><span>{t.promise[1].body}</span></div></li>
+              <li>{ico("M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6zM9 12l2 2 4-4")}<div><b>{t.promise[2].title}</b><span>{t.promise[2].body}</span></div></li>
+            </ul>
+
+            {info.length > 0 && (
+              <div className="accordion">
+                {info.map((x, i) => (
+                  <details key={x.title} open={i === 0}>
+                    <summary>{x.title}{chev}</summary>
+                    <p className={`acc-body${x.num ? " num" : ""}`}>{x.body}</p>
+                  </details>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
         {related.length > 0 && (
           <section className="pdp-rel" aria-labelledby="related">
